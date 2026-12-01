@@ -306,6 +306,34 @@ svg.fleches path { fill: none; stroke-width: 2; stroke-linecap: round; }
 .ch-tuile-barre span { display: block; height: 100%; background: var(--bleu); opacity: .55; border-radius: 0 3px 3px 0; }
 .ch-tuile.vide-tuile .ch-tuile-titre, .ch-tuile.vide-tuile .ch-tuile-compte { color: var(--gris); }
 .ch-tuile.vide-tuile .ch-tuile-fleche { background: var(--filet); color: var(--gris); }
+/* tuiles « couverture » des chapitres : fond sombre teinté, motif du chapitre, titre en petites capitales, savants et dates
+   (inspirées des pages de garde des cours de M. Colin ; 1er déc. 2026) */
+.ch-tuile.ch-couv { --h: 230; min-height: 214px; padding: 20px 20px 18px; color: #fff; gap: 8px; isolation: isolate;
+  background: radial-gradient(120% 90% at 100% 0%, hsl(var(--h) 75% 42% / .55), transparent 62%),
+              linear-gradient(145deg, hsl(var(--h) 52% 24%), hsl(calc(var(--h) + 22) 58% 11%)); }
+.ch-tuile.ch-couv:hover { background: radial-gradient(120% 90% at 100% 0%, hsl(var(--h) 80% 50% / .65), transparent 62%),
+              linear-gradient(145deg, hsl(var(--h) 56% 28%), hsl(calc(var(--h) + 22) 60% 13%)); box-shadow: 0 14px 34px hsl(var(--h) 60% 15% / .45); }
+.ch-couv-motif { position: absolute; right: -6px; top: 6px; width: 54%; max-width: 170px; z-index: -1; opacity: .34; pointer-events: none; }
+.ch-couv-motif svg { display: block; width: 100%; height: auto; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ch-couv-motif .ax { stroke-opacity: .55; stroke-width: 1; }
+.ch-couv-motif .fin { stroke: hsl(calc(var(--h) + 150) 90% 78%); stroke-dasharray: 4 4; stroke-width: 1.3; }
+.ch-couv-motif .pt { fill: hsl(calc(var(--h) + 150) 90% 78%); stroke: none; }
+.ch-couv-motif .aire { fill: #fff; fill-opacity: .18; stroke: none; }
+.ch-couv-motif .bar rect { fill: #fff; fill-opacity: .3; stroke: none; }
+.ch-couv .ch-tuile-n { color: hsl(var(--h) 85% 84%); font-variant: small-caps; letter-spacing: .08em; font-family: Georgia, "Latin Modern Roman", "Times New Roman", serif; }
+.ch-couv .ch-tuile-titre { font-family: Georgia, "Latin Modern Roman", "Times New Roman", serif; font-weight: 700; font-variant: small-caps; letter-spacing: .01em; font-size: 1.3rem; line-height: 1.15; max-width: 14em; text-wrap: balance; text-shadow: 0 1px 10px hsl(var(--h) 70% 8% / .6); }
+.ch-couv-savants { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: auto; padding-top: 10px; font-family: Georgia, "Latin Modern Roman", "Times New Roman", serif; }
+.ch-couv-savant { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.ch-couv-savant b { font-size: .74rem; font-weight: 700; font-variant: small-caps; letter-spacing: .03em; color: #fff; }
+.ch-couv-savant i { font-size: .68rem; font-style: normal; color: hsl(var(--h) 60% 82% / .85); }
+.ch-couv .ch-tuile-pied { padding-top: 10px; border-top: 1px solid rgba(255,255,255,.16); margin-top: 10px; }
+.ch-couv .ch-tuile-compte { color: hsl(var(--h) 90% 86%); }
+.ch-couv .ch-tuile-fleche { background: rgba(255,255,255,.16); color: #fff; }
+.ch-couv .ch-tuile-barre span { background: hsl(calc(var(--h) + 150) 90% 72%); opacity: .9; }
+.ch-couv.vide-tuile { filter: saturate(.45) brightness(.85); }
+.ch-couv.vide-tuile .ch-tuile-titre, .ch-couv.vide-tuile .ch-tuile-compte { color: #fff; }
+.ch-couv.vide-tuile .ch-tuile-compte { color: rgba(255,255,255,.7); }
+@media (max-width: 640px) { .ch-tuile.ch-couv { min-height: 0; padding: 16px 18px 15px; } .ch-couv-motif { width: 50%; top: 4px; } .ch-couv-savants { padding-top: 6px; } }
 .ch-retour { display: inline-flex; align-items: center; gap: 6px; margin: 26px 0 4px; padding: 8px 14px 8px 10px; border: 0; border-radius: 999px;
   background: var(--fond-2); color: var(--bleu); font: 500 var(--t-petit) var(--f-texte); cursor: pointer; transition: background-color .25s; }
 .ch-retour span { font-size: 1.3rem; line-height: .7; }

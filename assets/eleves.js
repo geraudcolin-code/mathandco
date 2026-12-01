@@ -189,8 +189,18 @@
     var tout = tousItems(ch, true), total = tout.length, dispo = tout.filter(ouverte).length;   // les DS ne comptent pas : ils restent fermés jusqu'à leur correction
     var b = el('button', 'ch-tuile'); b.type = 'button'; b.dataset.cle = cle(c, ch);
     if (!ADMIN && dispo === 0) b.classList.add('vide-tuile');
+    var cv = window.COUVERTURE ? window.COUVERTURE(c, ch) : null;       // tuile « couverture » (1er déc. 2026)
+    if (cv && ch.numero) {
+      b.classList.add('ch-couv'); b.style.setProperty('--h', cv.teinte);
+      if (cv.motif) { var mo = el('span', 'ch-couv-motif'); mo.innerHTML = cv.motif; b.appendChild(mo); }
+    }
     b.appendChild(el('span', 'ch-tuile-n', nomCh(ch)));
     b.appendChild(el('span', 'ch-tuile-titre', ch.titre || nomCh(ch)));
+    if (cv && ch.numero && cv.savants.length) {
+      var sv = el('span', 'ch-couv-savants');
+      cv.savants.slice(0, 3).forEach(function (x) { var u = el('span', 'ch-couv-savant'); u.appendChild(el('b', null, x[0])); u.appendChild(el('i', null, x[1])); sv.appendChild(u); });
+      b.appendChild(sv);
+    }
     var pied = el('span', 'ch-tuile-pied');
     var lib = ADMIN ? dispo + ' ouvert' + (dispo > 1 ? 's' : '') + ' sur ' + total
       : dispo === 0 ? 'Bientôt disponible'
@@ -409,7 +419,6 @@
       btn.disabled = false; msg.className = 'message erreur'; msg.textContent = 'Mot de passe incorrect. Vérifiez les majuscules et réessayez.';
       form.classList.remove('secoue'); void form.offsetWidth; form.classList.add('secoue'); champ.select();
     }
-    $('resume').hidden = !$('resume').textContent;
   });
 
   $('sortir').addEventListener('click', function () {

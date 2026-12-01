@@ -327,7 +327,7 @@
       ? 'Impossible de vérifier quelles corrections sont ouvertes : rechargez la page dans un instant.'
       : ADMIN
         ? 'Vue du professeur : ' + dispo + ' corrections ouvertes aux élèves sur ' + tous.length + '. Les corrections fermées portent la mention « Fermée aux élèves ».'
-        : dispo + ' éléments disponibles. Choisissez un chapitre ; les autres s\'ouvrent après leur correction en classe.';
+        : '';   // plus de compteur ni de phrase d'accueil pour les élèves (1er déc. 2026)
     if (PROF && !document.getElementById('vue-prof')) {
       var bv = el('button', 'bouton petit secondaire'); bv.id = 'vue-prof'; bv.type = 'button';
       bv.textContent = ADMIN ? 'Voir comme un élève' : 'Revenir à la vue du professeur';
@@ -338,6 +338,7 @@
       $('resume').parentNode.appendChild(bv);
       if (!ADMIN) $('resume').textContent = 'Vue élève (vous êtes professeur) : ' + $('resume').textContent;
     }
+    $('resume').hidden = !$('resume').textContent;
     lireAdresse();
     appliquer();
   }
@@ -408,6 +409,7 @@
       btn.disabled = false; msg.className = 'message erreur'; msg.textContent = 'Mot de passe incorrect. Vérifiez les majuscules et réessayez.';
       form.classList.remove('secoue'); void form.offsetWidth; form.classList.add('secoue'); champ.select();
     }
+    $('resume').hidden = !$('resume').textContent;
   });
 
   $('sortir').addEventListener('click', function () {

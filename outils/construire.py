@@ -533,7 +533,6 @@ def catalogue(mdp, mdp_prof=None):
         cartes.append(
             f'<a class="classe" href="eleves.html#{c["id"]}">\n'
             f'  <h3>{H.escape(c["nom"])}</h3>\n'
-            f'  <p class="classe-total">{n} corrections animées</p>\n'
             f'  <ul>{lignes}</ul>\n'
             f'  <span class="classe-lien">Ouvrir les corrections</span>\n</a>')
     acc = os.path.join(RACINE, 'index.html')

@@ -6,8 +6,8 @@
   var CLE = 'colineaire-theme', DEFAUT = 'classique';
   var lire = function () { try { return localStorage.getItem(CLE); } catch (e) { return null; } };
   var ecrire = function (v) { try { localStorage.setItem(CLE, v); } catch (e) {} };
-  var MODES = ['classique', 'cyber', 'pample', 'braq'];
-  // « Event » : retiré le 20 nov. 2026, remis le 1er déc. 2026 (demandes de M. Colin).
+  var MODES = ['classique', 'cyber', 'pample'];
+  // « Event » : retiré le 20 nov. 2026, remis puis retiré de nouveau le 1er déc. 2026 (M. Colin). Pour le remettre : ajouter 'braq' à MODES.
   var p = new URLSearchParams(location.search).get('theme');
   if (p === 'pamplemousse') p = 'pample';
   if (p === 'event' || p === 'braquage' || p === 'gta') p = 'braq';

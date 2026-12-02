@@ -1,6 +1,6 @@
 /* Tuiles « couverture » des chapitres (espace élèves) : inspirées des pages de garde des cours de M. Colin
-   (titre en petites capitales, savants et leurs dates, fond sombre dégradé). Demande de M. Colin, 1er déc. 2026.
-   COUVERTURE(classe, chapitre) -> { teinte, motif (SVG en texte), savants: [[nom, dates], …] } */
+   (titre en petites capitales, fond sombre dégradé ; sans noms de savants : demande de M. Colin, 2 déc. 2026). Demande de M. Colin, 1er déc. 2026.
+   COUVERTURE(classe, chapitre) -> { teinte, motif (SVG en texte) } */
 (function () {
   var S = function (d) { return '<svg viewBox="0 0 160 100" aria-hidden="true" focusable="false">' + d + '</svg>'; };
   var axes = '<path class="ax" d="M10 88H152M18 94V8"/>';
@@ -26,33 +26,33 @@
     continuite: S(axes + '<path d="M24 74C48 74 56 30 80 30S104 70 148 22"/><circle cx="80" cy="30" r="4" class="pt"/>'),
     plan: S('<path d="M14 70L70 90L146 62L90 38Z"/><path class="fin" d="M80 64V8"/><circle cx="80" cy="64" r="3.5" class="pt"/>')
   };
-  var T = function (re, motif, savants) { return { re: re, motif: motif, savants: savants }; };
+  var T = function (re, motif) { return { re: re, motif: motif }; };
   var TABLE = [
-    T(/second degr/i, 'parabole', [['Al-Khwarizmi', 'vers 780 – 850'], ['François Viète', '1540 – 1603']]),
-    T(/suites et récurrence/i, 'suite', [['Blaise Pascal', '1623 – 1662'], ['Giuseppe Peano', '1858 – 1932'], ['Jacques Bernoulli', '1654 – 1705']]),
-    T(/limites de suites/i, 'suite', [['Archimède', 'vers −287 ; −212'], ['Nicolas Oresme', '1320 – 1382'], ['A.-L. Cauchy', '1789 – 1857']]),
-    T(/limites de fonctions/i, 'limite', [['A.-L. Cauchy', '1789 – 1857'], ['Karl Weierstrass', '1815 – 1897'], ['G. W. Leibniz', '1646 – 1716']]),
-    T(/suites arithm|suites num/i, 'suite', [['Archimède', 'vers −287 ; −212'], ['Nicolas Oresme', '1320 – 1382'], ['A.-L. Cauchy', '1789 – 1857']]),
-    T(/probabilités cond/i, 'proba', [['Thomas Bayes', '1701 – 1761'], ['P.-S. Laplace', '1749 – 1827']]),
-    T(/bernoulli|succession d/i, 'proba', [['Jacques Bernoulli', '1654 – 1705'], ['Abraham de Moivre', '1667 – 1754']]),
-    T(/dérivation|dérivée/i, 'derivee', [['Pierre de Fermat', '1601 – 1665'], ['Isaac Newton', '1643 – 1727'], ['G. W. Leibniz', '1646 – 1716']]),
-    T(/exponentielle/i, 'expo', [['Leonhard Euler', '1707 – 1783'], ['Jacques Bernoulli', '1654 – 1705']]),
-    T(/logarithme/i, 'ln', [['John Napier', '1550 – 1617'], ['Henry Briggs', '1561 – 1630']]),
-    T(/trigonom|fonctions trig/i, 'trigo', [['Hipparque', 'vers −190 ; −120'], ['Leonhard Euler', '1707 – 1783'], ['Joseph Fourier', '1768 – 1830']]),
-    T(/produit scalaire/i, 'scalaire', [['Hermann Grassmann', '1809 – 1877'], ['W. R. Hamilton', '1805 – 1865']]),
-    T(/vecteurs, droites|espace/i, 'espace', [['Hermann Grassmann', '1809 – 1877'], ['W. R. Hamilton', '1805 – 1865']]),
-    T(/vecteurs/i, 'vecteurs', [['W. R. Hamilton', '1805 – 1865'], ['Hermann Grassmann', '1809 – 1877']]),
-    T(/paramétri|cartésien/i, 'plan', [['René Descartes', '1596 – 1650'], ['Gaspard Monge', '1746 – 1818']]),
-    T(/repère|géométrie repérée/i, 'repere', [['René Descartes', '1596 – 1650'], ['Pierre de Fermat', '1601 – 1665']]),
-    T(/continuité/i, 'continuite', [['Bernard Bolzano', '1781 – 1848'], ['A.-L. Cauchy', '1789 – 1857']]),
-    T(/combinatoire|dénombrement/i, 'denombrement', [['Blaise Pascal', '1623 – 1662'], ['Leonhard Euler', '1707 – 1783']]),
-    T(/primitives|différentielles/i, 'integrale', [['Isaac Newton', '1643 – 1727'], ['Leonhard Euler', '1707 – 1783']]),
-    T(/intégral/i, 'integrale', [['Bernhard Riemann', '1826 – 1866'], ['Isaac Newton', '1643 – 1727']]),
-    T(/sommes de variables/i, 'cloche', [['P.-S. Laplace', '1749 – 1827'], ['Abraham de Moivre', '1667 – 1754']]),
-    T(/concentration|grands nombres/i, 'cloche', [['Jacques Bernoulli', '1654 – 1705'], ['P. Tchebychev', '1821 – 1894'], ['A. Markov', '1856 – 1922']]),
-    T(/variables aléatoires/i, 'alea', [['Blaise Pascal', '1623 – 1662'], ['Christiaan Huygens', '1629 – 1695']]),
-    T(/littéral|équations/i, 'litteral', [['Al-Khwarizmi', 'vers 780 – 850'], ['François Viète', '1540 – 1603']]),
-    T(/nombres et calcul/i, 'nombres', [['Euclide', 'vers −325 ; −265'], ['Ératosthène', 'vers −276 ; −194']])
+    T(/second degr/i, 'parabole'),
+    T(/suites et récurrence/i, 'suite'),
+    T(/limites de suites/i, 'suite'),
+    T(/limites de fonctions/i, 'limite'),
+    T(/suites arithm|suites num/i, 'suite'),
+    T(/probabilités cond/i, 'proba'),
+    T(/bernoulli|succession d/i, 'proba'),
+    T(/dérivation|dérivée/i, 'derivee'),
+    T(/exponentielle/i, 'expo'),
+    T(/logarithme/i, 'ln'),
+    T(/trigonom|fonctions trig/i, 'trigo'),
+    T(/produit scalaire/i, 'scalaire'),
+    T(/vecteurs, droites|espace/i, 'espace'),
+    T(/vecteurs/i, 'vecteurs'),
+    T(/paramétri|cartésien/i, 'plan'),
+    T(/repère|géométrie repérée/i, 'repere'),
+    T(/continuité/i, 'continuite'),
+    T(/combinatoire|dénombrement/i, 'denombrement'),
+    T(/primitives|différentielles/i, 'integrale'),
+    T(/intégral/i, 'integrale'),
+    T(/sommes de variables/i, 'cloche'),
+    T(/concentration|grands nombres/i, 'cloche'),
+    T(/variables aléatoires/i, 'alea'),
+    T(/littéral|équations/i, 'litteral'),
+    T(/nombres et calcul/i, 'nombres')
   ];
   var BASE = { seconde: 168, premiere: 226, 'premiere-ms': 336, terminale: 252 };
   window.COUVERTURE = function (classe, ch) {
@@ -60,6 +60,6 @@
     var t = null;
     for (var i = 0; i < TABLE.length; i++) if (TABLE[i].re.test(titre)) { t = TABLE[i]; break; }
     var n = +ch.numero || 0;
-    return { teinte: (base + ((n * 23) % 44) - 22 + 360) % 360, motif: t ? MOTIFS[t.motif] : '', savants: t ? t.savants : [] };
+    return { teinte: (base + ((n * 23) % 44) - 22 + 360) % 360, motif: t ? MOTIFS[t.motif] : '' };
   };
 })();

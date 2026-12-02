@@ -196,11 +196,6 @@
     }
     b.appendChild(el('span', 'ch-tuile-n', nomCh(ch)));
     b.appendChild(el('span', 'ch-tuile-titre', ch.titre || nomCh(ch)));
-    if (cv && ch.numero && cv.savants.length) {
-      var sv = el('span', 'ch-couv-savants');
-      cv.savants.slice(0, 3).forEach(function (x) { var u = el('span', 'ch-couv-savant'); u.appendChild(el('b', null, x[0])); u.appendChild(el('i', null, x[1])); sv.appendChild(u); });
-      b.appendChild(sv);
-    }
     var pied = el('span', 'ch-tuile-pied');
     var lib = ADMIN ? dispo + ' ouvert' + (dispo > 1 ? 's' : '') + ' sur ' + total
       : dispo === 0 ? 'Bientôt disponible'

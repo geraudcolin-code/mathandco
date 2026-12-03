@@ -10,7 +10,7 @@
     { id: 'jeu-9h-10h30',  jour: 'Jeudi',    heures: '9h – 10h30' },
     { id: 'jeu-10h30-12h', jour: 'Jeudi',    heures: '10h30 – 12h' }
   ];
-  var IDEES = ['Automatismes', 'Second degré', 'Suites', 'Probabilités', 'Dérivation', 'Géométrie'];
+  var IDEES = ['Automatismes', 'Second degré', 'Suites', 'Probabilités', 'Dérivation', 'Géométrie', 'Récurrence', 'Géométrie dans l’espace', 'Vrai ou faux'];
   var S = crypto.subtle;
   var $ = function (id) { return document.getElementById(id); };
   var liste = $('creneaux'), aucun = $('aucun'), besoin = $('besoin'), msg = $('msg'), form = $('formulaire');

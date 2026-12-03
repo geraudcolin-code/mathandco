@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Préparer le bac blanc, Colinéaire</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=20261124b">
+<link rel="stylesheet" href="assets/theme-cyber.css?v=20261118t">
+<link rel="stylesheet" href="assets/theme-pample.css?v=20261114a">
+<link rel="stylesheet" href="assets/theme-braquage.css?v=20261118a">
+<script src="assets/theme.js?v=20261201b"></script>
+<style>
+.cx { max-width: 640px; margin: 0 auto; padding: 8px 0 56px; }
+.cx h1 { margin: 0 0 6px; }
+.cx-intro { color: var(--gris); margin: 0 0 22px; }
+.cx fieldset { border: 0; margin: 0 0 20px; padding: 0; min-width: 0; }
+.cx legend { font-weight: 700; margin: 0 0 10px; padding: 0; }
+.cx-ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
+.cx label.cx-champ { display: grid; gap: 4px; font-weight: 600; font-size: .92rem; min-width: 0; }
+.cx input[type=text], .cx textarea { font: inherit; font-weight: 400; padding: 12px; border: 1.5px solid var(--filet); border-radius: 12px; background: var(--fond); color: var(--encre); width: 100%; box-sizing: border-box; }
+.cx textarea { min-height: 120px; resize: vertical; }
+.cx input[type=text]:focus, .cx textarea:focus { outline: 2px solid var(--bleu); outline-offset: 1px; }
+.cx-carte { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px; margin: 0 0 10px; border: 1.5px solid var(--filet); border-radius: 14px; background: var(--fond); cursor: pointer; transition: border-color .15s, background .15s; }
+.cx-carte input { position: absolute; opacity: 0; pointer-events: none; }
+.cx-coche { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--filet); display: grid; place-items: center; }
+.cx-carte input:checked ~ .cx-coche { background: var(--bleu); border-color: var(--bleu); }
+.cx-carte input:checked ~ .cx-coche::after { content: ''; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.cx-carte:has(input:checked) { border-color: var(--bleu); background: color-mix(in srgb, var(--bleu) 7%, var(--fond)); }
+.cx-carte:has(input:focus-visible) { outline: 2px solid var(--bleu); outline-offset: 2px; }
+.cx-texte { display: grid; line-height: 1.3; font-size: 1.05rem; } .cx-texte span { color: var(--gris); }
+.cx-carte.cx-non { border-style: dashed; } .cx-carte.cx-non .cx-texte { font-size: 1rem; }
+.cx-idees { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.cx-idee { font: inherit; font-size: .88rem; border: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.cx-aide { color: var(--gris); font-size: .9rem; margin: 0 0 8px; }
+.cx-msg { padding: 12px 14px; border-radius: 12px; margin: 0 0 14px; } .cx-err { background: color-mix(in srgb, var(--rouge) 10%, var(--fond)); color: var(--rouge); font-weight: 600; }
+.cx .bouton { width: 100%; justify-content: center; font-size: 1.05rem; padding: 14px; }
+.cx-merci { text-align: center; padding: 28px 8px; } .cx-merci h2 { margin: 0 0 8px; } .cx-merci p { margin: 0 0 16px; }
+.cx-piege { position: absolute; left: -9999px; height: 0; overflow: hidden; }
+@media (max-width: 480px) { .cx-ligne { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="nav gouttiere" id="nav">
+  <div class="colonne nav-int">
+    <a class="logo" href="./" aria-label="Colinéaire, accueil">Colin<span class="esperluette">éaire</span></a>
+  </div>
+</header>
+<main>
+  <section class="gouttiere">
+    <div class="colonne cx">
+      <h1>Préparer le bac blanc</h1>
+      <p class="cx-intro">M. Colin propose de venir t’aider à préparer le bac blanc. Choisis le ou les créneaux qui t’arrangent, et dis-lui ce que tu veux travailler : il prépare les exercices en fonction des demandes.</p>
+
+      <form id="formulaire" autocomplete="off" novalidate>
+        <fieldset>
+          <legend>Qui es-tu ?</legend>
+          <div class="cx-ligne">
+            <label class="cx-champ">Prénom<input id="prenom" type="text" autocomplete="given-name" required maxlength="60"></label>
+            <label class="cx-champ">Nom<input id="nom" type="text" autocomplete="family-name" required maxlength="60"></label>
+          </div>
+          <label class="cx-champ">Classe (facultatif)<input id="classe" type="text" maxlength="30" placeholder="ex. 1re 3"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Quand peux-tu venir ?</legend>
+          <div id="creneaux"></div>
+          <label class="cx-carte cx-non"><input type="checkbox" id="aucun"><span class="cx-coche" aria-hidden="true"></span><span class="cx-texte"><strong>Je ne viendrai pas</strong></span></label>
+        </fieldset>
+
+        <fieldset id="bloc-besoin" hidden>
+          <legend>De quoi aurais-tu besoin ?</legend>
+          <p class="cx-aide">Touche un thème pour l’ajouter, ou écris librement (type d’exercice, notion que tu bloques, etc.).</p>
+          <div class="cx-idees" id="idees"></div>
+          <label class="cx-champ"><span style="position:absolute;left:-9999px">Ce dont tu as besoin</span>
+            <textarea id="besoin" maxlength="1200" placeholder="ex. un exercice type bac blanc sur les suites, revoir les probabilités conditionnelles…"></textarea></label>
+        </fieldset>
+
+        <div class="cx-piege" aria-hidden="true"><label>Ne pas remplir<input id="site" type="text" tabindex="-1" autocomplete="off"></label></div>
+        <p id="msg" class="cx-msg" role="alert" hidden></p>
+        <button class="bouton" id="envoyer" type="submit">Envoyer</button>
+      </form>
+
+      <div id="merci" class="cx-merci" hidden>
+        <h2>Merci !</h2>
+        <p id="merci-texte"></p>
+        <button type="button" class="bouton secondaire" id="refaire">Modifier mon choix</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="assets/creneaux.js?v=20261204a"></script>
+</body>
+</html>

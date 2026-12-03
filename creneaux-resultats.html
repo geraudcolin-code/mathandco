@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inscriptions au bac blanc, Colinéaire</title>
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=20261124b">
+<link rel="stylesheet" href="assets/theme-cyber.css?v=20261118t">
+<link rel="stylesheet" href="assets/theme-pample.css?v=20261114a">
+<link rel="stylesheet" href="assets/theme-braquage.css?v=20261118a">
+<script src="assets/theme.js?v=20261201b"></script>
+<style>
+.cr-outils { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
+.cr-resume { color: var(--gris); margin: 0 0 16px; }
+.cr-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; }
+.cr-carte { border: 1px solid var(--filet); border-radius: 14px; background: var(--fond); padding: 14px 16px; min-width: 0; }
+.cr-carte h2 { margin: 0 0 10px; font-size: 1.15rem; display: flex; justify-content: space-between; gap: 8px; }
+.cr-n { background: var(--bleu); color: #fff; border-radius: 999px; padding: 0 10px; font-size: .95rem; line-height: 1.7; }
+.cr-non .cr-n { background: var(--gris); }
+.cr-eleve { padding: 8px 0; border-top: 1px solid var(--filet); overflow-wrap: anywhere; }
+.cr-besoin { margin: 2px 0 0; color: var(--gris); white-space: pre-wrap; }
+.cr-vide { color: var(--gris); margin: 0; }
+</style>
+</head>
+<body>
+<header class="nav gouttiere" id="nav">
+  <div class="colonne nav-int">
+    <a class="logo" href="./" aria-label="Colinéaire, accueil">Colin<span class="esperluette">éaire</span></a>
+    <nav class="nav-liens" aria-label="Navigation"><a href="admin.html">Espace professeur</a></nav>
+  </div>
+</header>
+<main>
+  <section class="porte gouttiere" id="porte">
+    <form id="formulaire" autocomplete="off">
+      <h1>Inscriptions au bac blanc</h1>
+      <p class="aide">Les inscriptions sont chiffrées : seul le mot de passe professeur les rend lisibles.</p>
+      <div class="champ">
+        <label for="mdp" style="position:absolute;left:-9999px">Mot de passe professeur</label>
+        <input id="mdp" type="password" placeholder="Mot de passe professeur" required autocomplete="current-password">
+        <button class="bouton" type="submit">Ouvrir</button>
+      </div>
+      <p id="erreur" class="erreur" role="alert" hidden>Mot de passe incorrect.</p>
+    </form>
+  </section>
+  <section class="gouttiere" id="contenu" hidden>
+    <div class="colonne">
+      <h1>Inscriptions au bac blanc</h1>
+      <div class="cr-outils">
+        <button class="bouton petit" id="actualiser" type="button">Actualiser</button>
+        <button class="bouton petit secondaire" id="exporter" type="button">Exporter en CSV</button>
+      </div>
+      <p class="cr-resume" id="resume"></p>
+      <div class="cr-grille" id="corps"></div>
+    </div>
+  </section>
+</main>
+<script src="assets/creneaux-resultats.js?v=20261204a"></script>
+</body>
+</html>

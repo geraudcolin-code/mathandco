@@ -3,14 +3,19 @@
 //   POST {quiz, epk, iv, ct}  → range un résultat CHIFFRÉ par la page de l'élève (clé publique du professeur) ;
 //   GET  ?quiz=…              → rend les résultats chiffrés : seule la page notes.html, avec le mot de passe du
 //                               professeur, sait les déchiffrer (pseudo, note, détail ne sont jamais lisibles ici).
+// /api/creneaux (4 déc. 2026, inscriptions aux créneaux de préparation au bac blanc) : même principe (paquet chiffré par
+//   la page de l'élève avec la clé publique du professeur, lisible seulement dans creneaux-resultats.html).
 const TABLE = `CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, quiz TEXT NOT NULL,
   recu TEXT NOT NULL, paquet TEXT NOT NULL)`;
+const TABLE_CRENEAUX = `CREATE TABLE IF NOT EXISTS creneaux (id INTEGER PRIMARY KEY AUTOINCREMENT, recu TEXT NOT NULL, paquet TEXT NOT NULL)`;
+const MAX_CRENEAUX = 3000;   // garde-fou contre un envoi massif
 const QUIZ = /^[a-z0-9-]{3,60}$/;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/creneaux') return creneaux(req, env);
     if (url.pathname !== '/api/quiz-notes') return new Response('Page introuvable', { status: 404 });
     await env.DB.prepare(TABLE).run();
     if (req.method === 'POST') {
@@ -36,3 +41,24 @@ export default {
     return json({ erreur: 'méthode' }, 405);
   }
 };
+
+async function creneaux(req, env) {
+  await env.DB.prepare(TABLE_CRENEAUX).run();
+  if (req.method === 'POST') {
+    const t = await req.text();
+    if (t.length > 12000) return json({ erreur: 'trop long' }, 413);
+    let o; try { o = JSON.parse(t); } catch (e) { return json({ erreur: 'illisible' }, 400); }
+    if (!o || typeof o.ct !== 'string' || typeof o.iv !== 'string' || !o.epk || typeof o.epk.x !== 'string')
+      return json({ erreur: 'incomplet' }, 400);
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM creneaux').first();
+    if (n && n.n >= MAX_CRENEAUX) return json({ erreur: 'plein' }, 429);
+    const paquet = JSON.stringify({ epk: { x: o.epk.x, y: String(o.epk.y) }, iv: o.iv, ct: o.ct });
+    await env.DB.prepare('INSERT INTO creneaux (recu, paquet) VALUES (?, ?)').bind(new Date().toISOString(), paquet).run();
+    return json({ ok: true });
+  }
+  if (req.method === 'GET') {
+    const r = await env.DB.prepare('SELECT id, recu, paquet FROM creneaux ORDER BY id').all();
+    return json(r.results.map(x => ({ id: x.id, recu: x.recu, paquet: JSON.parse(x.paquet) })));
+  }
+  return json({ erreur: 'méthode' }, 405);
+}

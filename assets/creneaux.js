@@ -61,11 +61,10 @@
     e.preventDefault();
     if ($('site').value) return;                                   // piège à robots
     var choisis = cases().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
-    if (!choisis.length && !aucun.checked) { erreur('Choisis un créneau, ou coche « Je ne viendrai pas ».'); return; }
-    var o = { v: 1, prenom: $('prenom').value.trim().slice(0, 60), nom: $('nom').value.trim().slice(0, 60),
-              classe: $('classe').value.trim().slice(0, 30), creneaux: choisis, aucun: !choisis.length,
+    if (!choisis.length && !aucun.checked) { erreur('Choisis un créneau, ou coche « Non, je ne viendrai pas ».'); return; }
+    var o = { v: 1, prenom: $('prenom').value.trim().slice(0, 60), nom: '', classe: '', creneaux: choisis, aucun: !choisis.length,
               besoin: besoin.value.trim().slice(0, 1200), envoye: new Date().toISOString() };
-    if (!o.prenom || !o.nom) { erreur('Indique ton prénom et ton nom.'); return; }
+    if (!o.prenom) { erreur('Indique ton prénom.'); return; }
     var bouton = $('envoyer'); bouton.disabled = true; msg.hidden = true;
     fetch('assets/notes-cle.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
       .then(function (d) { return chiffrer(d.pub, o); })

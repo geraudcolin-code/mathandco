@@ -32,7 +32,7 @@
       }).catch(function () { return null; });
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function nomComplet(i) { return i.prenom + ' ' + i.nom + (i.classe ? ' (' + i.classe + ')' : ''); }
+  function nomComplet(i) { return [i.prenom, i.nom].filter(Boolean).join(' ') + (i.classe ? ' (' + i.classe + ')' : ''); }
 
   function afficher() {
     var corps = $('corps'); corps.textContent = '';

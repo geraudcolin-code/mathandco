@@ -54,22 +54,16 @@
   <section class="gouttiere">
     <div class="colonne cx">
       <h1>Préparer le bac blanc</h1>
-      <p class="cx-intro">M. Colin propose de venir t’aider à préparer le bac blanc. Choisis le ou les créneaux qui t’arrangent, et dis-lui ce que tu veux travailler : il prépare les exercices en fonction des demandes.</p>
 
       <form id="formulaire" autocomplete="off" novalidate>
         <fieldset>
-          <legend>Qui es-tu ?</legend>
-          <div class="cx-ligne">
-            <label class="cx-champ">Prénom<input id="prenom" type="text" autocomplete="given-name" required maxlength="60"></label>
-            <label class="cx-champ">Nom<input id="nom" type="text" autocomplete="family-name" required maxlength="60"></label>
-          </div>
-          <label class="cx-champ">Classe (facultatif)<input id="classe" type="text" maxlength="30" placeholder="ex. 1re 3"></label>
+          <label class="cx-champ">Prénom<input id="prenom" type="text" autocomplete="given-name" required maxlength="60"></label>
         </fieldset>
 
         <fieldset>
-          <legend>Quand peux-tu venir ?</legend>
+          <legend>Souhaites-tu venir réviser, et si oui quel jour ?</legend>
           <div id="creneaux"></div>
-          <label class="cx-carte cx-non"><input type="checkbox" id="aucun"><span class="cx-coche" aria-hidden="true"></span><span class="cx-texte"><strong>Je ne viendrai pas</strong></span></label>
+          <label class="cx-carte cx-non"><input type="checkbox" id="aucun"><span class="cx-coche" aria-hidden="true"></span><span class="cx-texte"><strong>Non, je ne viendrai pas</strong></span></label>
         </fieldset>
 
         <fieldset id="bloc-besoin" hidden>
@@ -93,6 +87,6 @@
     </div>
   </section>
 </main>
-<script src="assets/creneaux.js?v=20261204a"></script>
+<script src="assets/creneaux.js?v=20261204b"></script>
 </body>
 </html>

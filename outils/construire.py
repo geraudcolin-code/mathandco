@@ -95,6 +95,7 @@ CHAPITRES = {
     ('seconde', 2): 'Vecteurs',
     ('seconde', 3): 'Calcul littéral, équations et inéquations',
     ('seconde', 4): 'Repère et coordonnées',
+    ('seconde', 5): 'Équations de droites',
     ('premiere', 1): 'Second degré',
     ('premiere', 2): 'Suites numériques',
     ('premiere', 3): 'Probabilités conditionnelles et indépendance',

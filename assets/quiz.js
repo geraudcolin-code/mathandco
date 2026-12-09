@@ -1127,7 +1127,8 @@
       case 'repere':
         return q.mode === 'droite' ? (q.droite.x != null ? [[q.droite.x, 0], [q.droite.x, 1]] : [[0, q.droite.p], [3, 3 * q.droite.m + q.droite.p]])
           : q.mode === 'graduee' ? [[q.point, 0]] : [q.point.slice()];
-      case 'droite': return { morceaux: solDroite(q), indecis: false, texte: q.ecriture === 'ensemble' ? q.valeurs.map(num).join(';') : (q.attendu || '') };
+      case 'droite': return { morceaux: solDroite(q), indecis: false, texte: q.ecriture === 'ensemble' ? q.valeurs.map(num).join(';')
+        : q.ecriture === 'libre' && q.valeurs ? '\\left\\{' + q.valeurs.map(num).join(';') + '\\right\\}' : (q.attendu || '') };
       case 'qcm': return q.bonnes ? q.bonnes.slice() : q.bonne;
       case 'vf': return !!q.attendu;
       case 'associer': return q.attendu.slice();
@@ -1161,7 +1162,7 @@
       [k('<'), k('>'), k('\\le'), k('\\ge'), k('='), k('\\ne'), k('\\approx'), k('\\equiv')],
       [k('\\in'), k('\\notin'), k('\\subset'), k('\\cup'), k('\\cap'), k('\\varnothing'), k('\\lbrack', { tooltip: 'crochet [' }), k('\\rbrack', { tooltip: 'crochet ]' })],
       [k('\\mathbb{R}'), k('\\mathbb{N}'), k('\\mathbb{Z}'), k('\\mathbb{Q}'), k('\\mathbb{C}'), k('\\mathbb{R}^*'), k(';'), k('\\overline{#0}', { tooltip: 'barre (événement contraire)' })],
-      [k('\\Rightarrow'), k('\\Leftrightarrow'), k('\\forall'), k('\\exists'), k('-\\infty', { tooltip: 'moins l’infini' }), k('+\\infty', { tooltip: 'plus l’infini' }), k('\\perp'), '[backspace]']
+      [k('\\Rightarrow'), k('\\Leftrightarrow'), k('\\forall'), k('\\exists'), k('-\\infty', { tooltip: 'moins l’infini' }), k('+\\infty', { tooltip: 'plus l’infini' }), k('\\left\\{#0\\right\\}', { tooltip: 'accolades { } (ensemble)' }), '[backspace]']
     ] },
     'alphabetic',
     'greek'
@@ -1815,13 +1816,24 @@
   function verifierDroite(q, rep) {
     rep = rep || {};
     var r = (rep.morceaux || []).slice().sort(function (u, v) { return u.a - v.a; }), s = solDroite(q);
-    if (!r.length && !rep.indecis) return { etat: 'lecture', msg: 'Colorie les solutions sur la droite graduée (ou entoure-les si ce sont des nombres isolés).' };
+    var t0 = String(rep.texte || '').replace(/\s|\\[,;: ]/g, '');
+    if (!r.length && !rep.indecis) {
+      // M. Colin (9 déc. 2026) : colorier n'est pas obligatoire quand S est demandé ; seule l'écriture de S est alors jugée
+      if (q.ecriture) {
+        if (!t0) return { etat: 'lecture', msg: 'Écris l’ensemble des solutions S. La droite graduée est là pour t’aider, si tu veux.' };
+        var rs = verifierS(q, rep.texte);
+        if (rs.etat === 'faux' && !rs.msg) rs.msg = 'Ce n’est pas le bon ensemble. Tu peux t’aider de la droite graduée.';
+        return rs;
+      }
+      return { etat: 'lecture', msg: 'Colorie les solutions sur la droite graduée (ou entoure-les si ce sont des nombres isolés).' };
+    }
     if (rep.indecis) return { etat: 'lecture', msg: 'Touche chaque extrémité de la partie coloriée pour choisir son crochet : [ si le nombre est compris, ] s’il est exclu.' };
     if (!egalMorceaux(r, s, true)) {
       var pg = (q.piegesDroite || []).filter(function (p) { return egalMorceaux(r, solDroite(p), true); })[0];
       if (pg) return { etat: 'faux', msg: pg.msg };
       if (egalMorceaux(r, s, false)) return { etat: 'faux', msg: 'La partie coloriée est la bonne : vérifie les crochets (chaque extrémité est-elle comprise ou exclue ?).' };
-      var pointsAtt = s.every(function (m) { return m.a === m.b; }), pointsRep = r.every(function (m) { return m.a === m.b; });
+      if (!s.length) return { etat: 'faux', msg: 'Aucun nombre ne convient ici : ne colorie rien, et écris S = ∅ (onglet ≤∈ℝ du clavier).' };
+      var pointsAtt = s.length && s.every(function (m) { return m.a === m.b; }), pointsRep = r.every(function (m) { return m.a === m.b; });
       if (pointsAtt && !pointsRep) return { etat: 'faux', msg: 'Ici, les solutions sont des nombres isolés : entoure-les (touche leur graduation) au lieu de colorier.' };
       if (!pointsAtt && pointsRep) return { etat: 'faux', msg: 'Les solutions ne sont pas seulement des nombres isolés : colorie toute la partie de la droite qui convient.' };
       return { etat: 'faux', msg: q.indiceDroite || 'Ce ne sont pas les bonnes solutions sur la droite graduée.' };
@@ -1829,9 +1841,25 @@
     if (!q.ecriture) return { etat: 'juste' };
     var t = rep.texte || '';
     if (!String(t).replace(/\s|\\[,;: ]/g, '')) return { etat: 'lecture', msg: 'La droite est juste ! Écris maintenant l’ensemble des solutions S.' };
-    var rt = q.ecriture === 'ensemble' ? verifierEnsemble(q, t) : verifierIntervalles(q, t);
+    var rt = verifierS(q, t);
     if (rt.etat === 'faux') return { etat: 'faux', msg: 'La droite est juste, mais pas l’écriture de S. ' + (rt.msg || 'Relis ta droite : quelles sont les bornes et les crochets ?') };
     return rt;
+  }
+  function verifierS(q, t) {
+    if (q.ecriture === 'ensemble') return verifierEnsemble(q, t);
+    if (q.ecriture !== 'libre') return verifierIntervalles(q, t);
+    var s = String(t || '').replace(/^\s*S\s*=\s*/, ''), sol = solDroite(q);
+    var pts = sol.length > 0 && sol.every(function (m) { return m.a === m.b; });
+    var accolades = /\\\{|\\lbrace/.test(s);
+    if (accolades) {
+      if (!pts) return { etat: 'faux', msg: 'Les solutions ne sont pas des nombres isolés : écris un intervalle (ou une réunion d’intervalles).' };
+      return verifierEnsemble({ valeurs: sol.map(function (m) { return m.a; }), forme: q.forme || 'nombre' }, s);
+    }
+    if (pts) {
+      if (/varnothing|emptyset/.test(s)) return { etat: 'faux', msg: q.indiceFaux || '' };
+      return { etat: 'lecture', msg: 'Des nombres isolés s’écrivent entre accolades : S = {… ; …} (touche { } de l’onglet ≤∈ℝ).' };
+    }
+    return verifierIntervalles(q, s);
   }
   Quiz.prototype.droiteSol = function (q, zone, n, entree) {
     var f = q.fenetre || [-5, 5], xmin = f[0], xmax = f[1], pas = q.pas || 1, et = q.etiquettes || 1;
@@ -1875,7 +1903,10 @@
       if (segs[0]) cur = { a: -Infinity, fa: false };
       for (var k = 0; k < N; k++) {
         var e = etatMarque(k), mk = marques[k];
-        if (e === 'interieur') continue;
+        if (e === 'interieur') {                                 // un nombre exclu au milieu : « a[ ∪ ]a »
+          if (mk === 'out') { fermer(V(k), false); cur = { a: V(k), fa: false }; }
+          continue;
+        }
         if (e === 'borne-d') { if (!mk) indecis = true; fermer(V(k), mk === 'in'); }
         else if (e === 'borne-g') { if (!mk) indecis = true; cur = { a: V(k), fa: mk === 'in' }; }
         else if (mk === 'in') m.push({ a: V(k), b: V(k), fa: true, fb: true });
@@ -1897,6 +1928,9 @@
       for (var j = 0; j < N; j++) {
         var e = etatMarque(j), mk = marques[j], x = X(j);
         if (e === 'isole') { if (mk === 'in') dessus.appendChild(svgEl('circle', { cx: x, cy: Y0, r: 11, class: 'd-cercle' })); }
+        else if (e === 'interieur') {
+          if (mk === 'out') { dessus.appendChild(crochet(x - 6, true)); dessus.appendChild(crochet(x + 6, false)); }
+        }
         else if (e === 'borne-g' || e === 'borne-d') {
           if (!mk) dessus.appendChild(svgEl('circle', { cx: x, cy: Y0, r: 12, class: 'd-afaire' }));
           else dessus.appendChild(crochet(x, (e === 'borne-g') === (mk === 'in')));
@@ -1919,7 +1953,8 @@
       if (k >= 0) {
         var e = etatMarque(k);
         if (e === 'isole') marques[k] = marques[k] === 'in' ? '' : 'in';
-        else if (e !== 'interieur') marques[k] = marques[k] === 'in' ? 'out' : 'in';
+        else if (e === 'interieur') marques[k] = marques[k] === 'out' ? '' : 'out';   // exclure un nombre au milieu
+        else marques[k] = marques[k] === 'in' ? 'out' : 'in';
         redessiner(); return;
       }
       var s = segSous(p);
@@ -1939,7 +1974,8 @@
     eff.addEventListener('click', function () { for (var a = 0; a <= N; a++) segs[a] = false; for (var b = 0; b < N; b++) marques[b] = ''; redessiner(); });
     bas.appendChild(info); bas.appendChild(eff); zone.appendChild(bas);
     zone.appendChild(el('p', 'quiz-aide-tab', 'Touche les morceaux de la droite pour les colorier (tu peux glisser le doigt ; toucher à nouveau efface). '
-      + 'Touche une graduation pour l’entourer, ou, au bout d’une partie coloriée, pour choisir le crochet : [ le nombre est compris, ] il est exclu. Les bouts de la droite vont jusqu’à −∞ et +∞.'));
+      + 'Touche une graduation pour l’entourer, ou, au bout d’une partie coloriée, pour choisir le crochet : [ le nombre est compris, ] il est exclu ; au milieu d’une partie coloriée, toucher une graduation l’exclut. Les bouts de la droite vont jusqu’à −∞ et +∞.'
+      + (q.ecriture ? ' Colorier est facultatif : tu peux écrire S directement.' : '')));
     var mf = null;
     if (q.ecriture) {
       var lg = el('div', 'quiz-ligne quiz-droite-s');
@@ -1947,9 +1983,10 @@
       var pf = el('span', 'quiz-prefixe', pre); lg.appendChild(pf);
       mf = entree(nouveauChamp('quiz-champ', 'Ensemble des solutions (question ' + (n + 1) + ')')); lg.appendChild(mf);
       if (q.ecriture === 'ensemble') lg.appendChild(el('span', 'quiz-prefixe quiz-suffixe', '<span class="quiz-accolade">\\(\\}\\)</span>'));
-      zone.appendChild(el('p', 'quiz-droite-puis', q.ecriture === 'ensemble' ? 'Puis écris l’ensemble des solutions :' : 'Puis écris l’ensemble des solutions sous forme d’intervalle(s) :'));
+      zone.appendChild(el('p', 'quiz-droite-puis', q.ecriture === 'intervalles' ? 'Puis écris l’ensemble des solutions sous forme d’intervalle(s) :' : 'Puis écris l’ensemble des solutions :'));
       zone.appendChild(lg); rendre(lg);
       zone.appendChild(el('p', 'quiz-aide-tab', q.ecriture === 'ensemble' ? 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).'
+        : q.ecriture === 'libre' ? 'Selon le cas : des nombres entre accolades {… ; …}, un intervalle ou une réunion d’intervalles, ou ∅ (onglet ≤∈ℝ du clavier ; au clavier de l’ordinateur : « oo » donne ∞).'
         : 'Crochets [ ], infini ∞ et réunion ∪ : onglet ≤∈ℝ du clavier (au clavier de l’ordinateur : « oo » donne ∞).'));
     }
     redessiner();
@@ -3360,6 +3397,20 @@
     return { racine: racine, n: n, k: 0, trans: trans, majs: majs };
   }
   function etapesFigure(q, racine, ctx) {       // la lecture se montre sur la figure (charte § 5)
+    if (q.figuresEtapes && q.figuresEtapes.length) {   // figure qui se construit au fil de la correction (2nde CH01, 9 déc. 2026)
+      var fe = el('figure', 'qv-fig qz-fig-corr qv-e'), ie = el('img'), liste = q.figuresEtapes, marques = [];
+      ie.src = liste[0]; ie.alt = 'Figure de la correction'; ie.decoding = 'async';
+      liste.forEach(function (u) { var pre = new Image(); pre.src = u; });          // pas de clignotement au changement
+      fe.appendChild(ie); fe.dataset.e = ctx.ajouter(); racine.appendChild(fe);
+      ctx.figEtapes = marques;
+      ctx.majs.push(function (k) {
+        var j = 0; marques.forEach(function (m) { if (m[0] <= k) j = m[1]; });
+        var u = liste[Math.min(j, liste.length - 1)];
+        if (ie.getAttribute('src') !== u) ie.setAttribute('src', u);
+        collerFigure(fe);
+      });
+      return;
+    }
     if (!q.figureCorrection) return;
     var f = el('figure', 'qv-fig qv-e'), im = el('img'); im.src = q.figureCorrection; im.alt = 'Figure de la correction'; im.decoding = 'async';
     f.appendChild(im); f.dataset.e = ctx.ajouter(); racine.appendChild(f);
@@ -3425,12 +3476,12 @@
     });
     return { el: b, ligne: function (k, L) { marques.push([k, L]); } };
   }
-  var RE_ETAPES = /<p>([\s\S]*?)<\/p>|\\\[([\s\S]*?)\\\]|<!--\s*(cours|v|tableau|graphique|code|py|dev)\s*(?::\s*([\s\S]*?))?\s*-->/g;
-  var RE_MARQUEUR = /<!--\s*(?:(?:cours|v|py|dev)\s*:|(?:tableau|graphique|code)\s*-->)/;
+  var RE_ETAPES = /<p>([\s\S]*?)<\/p>|\\\[([\s\S]*?)\\\]|<!--\s*(cours|v|tableau|graphique|code|py|dev|fig)\s*(?::\s*([\s\S]*?))?\s*-->/g;
+  var RE_MARQUEUR = /<!--\s*(?:(?:cours|v|py|dev|fig)\s*:|(?:tableau|graphique|code)\s*-->)/;
   function etapesTexte(html, racine, ctx, fig, tab, gr, code) {
     if (RE_MARQUEUR.test(html))                   // un marqueur glissé DANS un paragraphe le coupe en deux
       html = html.replace(/<p>([\s\S]*?)<\/p>/g, function (tout, c) {
-        return RE_MARQUEUR.test(c) ? '<p>' + c.replace(/\s*(<!--\s*(?:cours|v|py|dev)\s*:[\s\S]*?-->|<!--\s*(?:tableau|graphique|code)\s*-->)\s*/g, '</p>$1<p>') + '</p>' : tout;
+        return RE_MARQUEUR.test(c) ? '<p>' + c.replace(/\s*(<!--\s*(?:cours|v|py|dev|fig)\s*:[\s\S]*?-->|<!--\s*(?:tableau|graphique|code)\s*-->)\s*/g, '</p>$1<p>') + '</p>' : tout;
       }).replace(/<p>\s*<\/p>/g, '');
     // debut : première étape du dernier bloc construit (paragraphe, calcul) ; <!--py:k--> écrit APRÈS un bloc pose la flèche
     // sur la ligne k dès la PREMIÈRE étape de ce bloc (« Ligne 3 : … » : la flèche y est quand la phrase commence)
@@ -3448,6 +3499,7 @@
         f1();
       }
       else if (m[3] === 'cours') captureCours(m[4], racine, ctx);
+      else if (m[3] === 'fig') { if (ctx.figEtapes) ctx.figEtapes.push([ctx.n() + 1, parseInt(m[4], 10) || 0]); }   // l'image k dès l'étape suivante
       else if (m[3] === 'tableau') { if (tab) tab(); }
       else if (m[3] === 'graphique') { if (gr) gr(); }
       else if (m[3] === 'code') { if (code) code.poser(); }
@@ -4220,17 +4272,33 @@
       self.maj();
     });
     lg.appendChild(this.bTout);
-    var liste = el('div', 'qr-themes'); this.cases = [];
-    cfg.themes.forEach(function (id) {
-      var d = (window.QUIZ || {})[id]; if (!d) return;
+    var liste = el('div', 'qr-themes' + (cfg.groupes ? ' qr-groupes' : '')); this.cases = []; this.casesGroupes = [];
+    function caseTheme(id, parent) {
+      var d = (window.QUIZ || {})[id]; if (!d) return null;
       var l = el('label', 'qr-theme'), i = el('input'); i.type = 'checkbox'; i.checked = !!self.coches[id]; i.value = id;
       i.addEventListener('change', function () { self.coches[id] = i.checked; self.maj(); });
       l.appendChild(i);
       l.appendChild(el('span', 'qr-case', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'));
       l.appendChild(el('span', 'qr-nom', (cfg.noms && cfg.noms[id]) || d.titre));
       l.appendChild(el('span', 'qr-taille', self.banque(id) + ' questions'));
-      liste.appendChild(l); self.cases.push(i);
-    });
+      parent.appendChild(l); self.cases.push(i);
+      return i;
+    }
+    if (cfg.groupes) {                            // un thème = un groupe de sous-types (2nde CH01, M. Colin 9 déc. 2026)
+      cfg.groupes.forEach(function (g) {
+        var bloc = el('div', 'qr-groupe'), tg = el('label', 'qr-theme qr-groupe-titre'), ig = el('input');
+        ig.type = 'checkbox'; tg.appendChild(ig);
+        tg.appendChild(el('span', 'qr-case', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'));
+        tg.appendChild(el('span', 'qr-nom', g.titre));
+        var tt = el('span', 'qr-taille'); tg.appendChild(tt);
+        bloc.appendChild(tg);
+        var sous = el('div', 'qr-sous'); bloc.appendChild(sous);
+        g.themes.forEach(function (id) { caseTheme(id, sous); });
+        ig.addEventListener('change', function () { g.themes.forEach(function (id) { self.coches[id] = ig.checked; }); self.cases.forEach(function (x) { x.checked = !!self.coches[x.value]; }); self.maj(); });
+        self.casesGroupes.push({ input: ig, g: g, taille: tt });
+        liste.appendChild(bloc);
+      });
+    } else cfg.themes.forEach(function (id) { caseTheme(id, liste); });
     f2.appendChild(liste); carte.appendChild(f2);
     this.resume = el('p', 'qr-resume'); this.resume.setAttribute('aria-live', 'polite'); carte.appendChild(this.resume);
     var a = el('div', 'quiz-actions');
@@ -4245,6 +4313,11 @@
     var self = this, ch = this.choisis(), dispo = ch.reduce(function (s, id) { return s + self.banque(id); }, 0), serv = this.servables(ch);
     var tous = ch.length === this.cfg.themes.length;
     this.bTout.textContent = tous ? 'Tout décocher' : 'Tout cocher';
+    (this.casesGroupes || []).forEach(function (cg) {        // case d'un groupe : cochée, vide ou « en partie » (tiret)
+      var n = cg.g.themes.filter(function (id) { return self.coches[id]; }).length;
+      cg.input.checked = n === cg.g.themes.length; cg.input.indeterminate = n > 0 && n < cg.g.themes.length;
+      cg.taille.textContent = cg.g.themes.reduce(function (t, id) { return t + self.banque(id); }, 0) + ' questions';
+    });
     this.bLancer.disabled = !ch.length;
     this.resume.classList.toggle('alerte', !ch.length);
     this.resume.innerHTML = !ch.length ? 'Coche au moins un thème.'

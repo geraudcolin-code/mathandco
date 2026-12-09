@@ -735,6 +735,15 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
   stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .25s var(--courbe); }
 .qr-theme input:checked ~ .qr-case { background: var(--bleu); border-color: var(--bleu); }
 .qr-theme input:checked ~ .qr-case svg { stroke-dashoffset: 0; }
+.qr-groupes { grid-template-columns: 1fr; gap: 10px; }      /* thèmes à sous-types (2nde CH01, 9 déc. 2026) */
+.qr-groupe { display: grid; gap: 6px; }
+.qr-groupe-titre .qr-nom { font-weight: 700; }
+.qr-sous { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 6px; padding-left: 26px; }
+.qr-sous .qr-theme { padding: 8px 12px; font-size: .95em; }
+.qr-theme input:indeterminate ~ .qr-case { background: var(--bleu); border-color: var(--bleu); }
+.qr-theme input:indeterminate ~ .qr-case svg { display: none; }
+.qr-theme input:indeterminate ~ .qr-case::after { content: ""; width: 9px; height: 2px; background: #fff; border-radius: 1px; }
+.qr-theme:has(input:indeterminate) { border-color: var(--bleu); }
 .qr-nom { font-weight: 600; line-height: 1.25; }
 .qr-taille { font-size: .8rem; color: var(--gris); }
 .qr-resume { margin: 0; color: var(--gris); }

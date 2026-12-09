@@ -93,6 +93,9 @@
     [/style|classique|cyberpunk|pamplemousse|noel/, 'Alors, le style Noël vous plaît ?'],
     [/classe/, 'Choisissez votre classe !']
   ];
+  // quiz : jamais la réponse, seulement des conseils généraux
+  var CONSEILS = ['Prenez le temps de bien lire la question\u00a0!', 'Un brouillon, ça aide\u00a0!', 'Vérifiez vos signes avant de valider\u00a0!',
+    'Relisez votre réponse avant de valider\u00a0!', 'Respirez\u00a0: vous en savez plus que vous ne le croyez\u00a0!', 'Un quiz\u00a0! Allez, on s\u2019entraîne\u00a0!'];
   var CIBLES = 'a, button, .fiche, .ch-tuile, .classe, .accueil-carte, .quiz-carte, .tuile, .bouton, h1, h2, h3, .logo, .dossier-tete, .theme-bascule';
   function sansAccent(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function dire(texte, duree) {
@@ -107,6 +110,7 @@
       el = e && e.closest ? e.closest(CIBLES) : null;
     }
     if (!el || el === derniereCible) return;
+    if (el.closest('[class*="quiz"], math-field')) { derniereCible = el; dire(CONSEILS[(Math.random() * CONSEILS.length) | 0], 3200); return; }
     var txt = sansAccent((el.innerText || '').slice(0, 220) + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.dataset ? (el.dataset.cherche || '') : ''));
     for (var k = 0; k < REGLES.length; k++) if (REGLES[k][0].test(txt)) { derniereCible = el; dire(REGLES[k][1], 3200); return; }
     derniereCible = el;
@@ -161,7 +165,7 @@
     delai -= dt;
     if (delai <= 0 && parts.length < 120) {
       delai = .72 + Math.random() * .58;
-      var sx = T.face > 0 ? T.x + w * .16 : T.x + w * .84, q = Math.random() < .5 ? feuille(sx, T.y + h * .62) : cadeau(sx, T.y + h * .62);
+      var sx = T.face > 0 ? T.x + w * .16 : T.x + w * .84, q = Math.random() < .18 && !document.querySelector('math-field') ? feuille(sx, T.y + h * .62) : cadeau(sx, T.y + h * .62);
       q.dx = Math.cos(T.th) * T.v * .008 + (Math.random() - .5) * .6; parts.push(q);
     }
     // bulle : suit le Père Noël, reste dans l'écran

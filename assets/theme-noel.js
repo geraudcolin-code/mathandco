@@ -29,11 +29,11 @@
     return { t: 'd', tmp: true, dx: 0, x: x, y: y, s: 38 + Math.random() * 12, f: FORMULES[(Math.random() * FORMULES.length) | 0], n: (9 + ((Math.random() * 12) | 0)) + '/20',
       vy: .7 + Math.random() * .6, ph: Math.random() * 6.28, dr: .02 + Math.random() * .02, rot: 0, vr: 0 };
   }
-  function nombre() { return Math.round(Math.min(95, Math.max(32, larg / 16))); }
+  function nombre() { return Math.round(Math.min(66, Math.max(22, larg / 23))); }
   function remplir() {
     parts = [];
     for (var i = 0; i < nombre(); i++) parts.push(flocon(false));
-    var nb = larg < 560 ? 4 : 8;
+    var nb = larg < 560 ? 3 : 6;
     for (var j = 0; j < nb; j++) { var c = cadeau(); c.y = Math.random() * haut; parts.push(c); }
   }
   function taille() {
@@ -157,10 +157,10 @@
     traineau.style.transform = 'translate(' + T.x.toFixed(1) + 'px,' + T.y.toFixed(1) + 'px)';
     T.ret.style.transform = 'scaleX(' + T.face + ')'; T.inc.style.transform = 'rotate(' + (Math.max(-.5, Math.min(.5, phi * .5)) * 57.3).toFixed(1) + 'deg)';
     traineau.classList.toggle('fuit', fuit);
-    // distribution tout au long du vol : une page de DS ou un cadeau toutes les 0,5 à 0,9 s
+    // distribution tout au long du vol : une page de DS ou un cadeau toutes les 0,7 à 1,3 s
     delai -= dt;
-    if (delai <= 0 && parts.length < 170) {
-      delai = .5 + Math.random() * .4;
+    if (delai <= 0 && parts.length < 120) {
+      delai = .72 + Math.random() * .58;
       var sx = T.face > 0 ? T.x + w * .16 : T.x + w * .84, q = Math.random() < .5 ? feuille(sx, T.y + h * .62) : cadeau(sx, T.y + h * .62);
       q.dx = Math.cos(T.th) * T.v * .008 + (Math.random() - .5) * .6; parts.push(q);
     }
@@ -246,7 +246,7 @@
     traineau.style.display = 'block'; delai = .6; minuterieRond = 6 + Math.random() * 5; dernierT = performance.now();
     bouger(.016, dernierT);
   }
-  function pluieCadeaux() { if (!actif() || !cv) return; for (var i = 0; i < 12; i++) parts.push(cadeau(Math.random() * larg, -20 - Math.random() * 160)); }
+  function pluieCadeaux() { if (!actif() || !cv) return; for (var i = 0; i < 8; i++) parts.push(cadeau(Math.random() * larg, -20 - Math.random() * 160)); }
 
   // message de bienvenue (une fois par visite, seulement sur les pages d'entrée : accueil, espace élèves, accès libre, professeur)
   var voeux = null, retour = null;

@@ -1,0 +1,124 @@
+/* Colinéaire — thème « Noël » (9 déc. 2026) : nuit d'hiver étoilée, collines enneigées et sapins en bas de la première bande de
+   chaque page, guirlande lumineuse sous la barre du haut, boutons rouge Noël, tuiles de chapitre rouges et vertes en alternance.
+   Flocons, cadeaux et Père Noël en traîneau : theme-noel.js. Tout est rangé sous :root.noel : sans la classe, ce fichier ne change rien.
+   Activation : boutons « Style » en bas de page, ou ?theme=noel (retenu par le navigateur). Les corrections animées et les polys
+   ne sont pas concernés. Image : assets/noel/horizon.svg. */
+
+:root.noel {
+  --nl-nuit: #0b1d3a; --nl-nuit-2: #14305c; --nl-ciel: #2f5d9b; --nl-glace: #dbe8f8; --nl-or: #f3c34a; --nl-rouge: #c0172f;
+  --nl-rouge-vif: #e03a3a; --nl-sapin: #1b6b4a; --nl-sapin-fonce: #0f4631;
+  --fond: #eaf2fb; --fond-2: #dde9f6; --encre: #14243d; --gris: #53688a; --filet: #cddcef;
+  --bleu: #b3162d; --bleu-fond: #fde3e6; --rouge: #d1243a; --pastille: #fbd5da;
+  --papier: #ffffff; --verre: rgba(11, 29, 58, .88);
+  --ombre: 0 8px 22px rgba(20, 48, 92, .14);
+  --quiz-afaire: #2b78c5; --quiz-afaire-fond: #e3effc;
+  --f-titre: "Fredoka", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: light;
+}
+
+/* ---------- fond : glace pâle ; la première bande de chaque page est une nuit d'hiver (lune, étoiles, collines enneigées) ---------- */
+.noel body { background: var(--fond); }
+.noel main { position: relative; z-index: 1; }
+.noel .pied { position: relative; z-index: 2; }
+.noel .hero, .noel .porte, .noel section:has(> .biblio-tete) { position: relative; isolation: isolate;
+  padding-bottom: calc(clamp(96px, 14vw, 170px) + 22px); background:
+  radial-gradient(circle min(70px, 11vw) at 82% 26%, #fff8dc 0 55%, rgba(255, 248, 220, 0) 58%),
+  radial-gradient(circle min(240px, 36vw) at 82% 26%, rgba(255, 244, 200, .32), transparent 70%),
+  radial-gradient(1.6px 1.6px at 12% 18%, #fff 50%, transparent 52%), radial-gradient(1.4px 1.4px at 28% 40%, #fff 50%, transparent 52%),
+  radial-gradient(1.8px 1.8px at 44% 14%, #fff 50%, transparent 52%), radial-gradient(1.4px 1.4px at 58% 34%, #fff 50%, transparent 52%),
+  radial-gradient(1.6px 1.6px at 70% 12%, #fff 50%, transparent 52%), radial-gradient(1.4px 1.4px at 92% 46%, #fff 50%, transparent 52%),
+  radial-gradient(1.4px 1.4px at 6% 52%, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 36% 62%, #fff 50%, transparent 52%),
+  linear-gradient(180deg, #0b1d3a 0, #14305c 45%, #2f5d9b 80%, #6f9ad0 100%); }
+.noel .hero::after, .noel .porte::after, .noel section:has(> .biblio-tete)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: -1;
+  height: clamp(96px, 14vw, 170px); pointer-events: none; background: url("noel/horizon.svg") center bottom / auto 100% repeat-x; }
+.noel section:has(> .biblio-tete) { padding-top: 34px; }
+.noel .porte { min-height: auto; }
+.noel ::selection { background: var(--nl-rouge); color: #fff; }
+.noel :focus-visible { outline-color: var(--nl-sapin); }
+.noel a { color: var(--bleu); }
+
+/* ---------- typographie : rondeur de fête ---------- */
+.noel h1, .noel h2, .noel h3, .noel .logo, .noel .bouton, .noel .dossier-titre, .noel .fiche .num, .noel .classe-lien,
+.noel .lien-fleche, .noel .chapitre-tete .n, .noel .quiz-titres h2 { font-family: var(--f-titre); }
+.noel .hero h1, .noel .biblio-tete h1, .noel .porte h1 { color: #fff; text-shadow: 0 3px 18px rgba(5, 12, 30, .6); letter-spacing: -.02em; }
+.noel .hero h1 .esperluette { font-family: var(--f-titre); font-style: normal; color: var(--nl-or); -webkit-text-fill-color: var(--nl-or); }
+.noel .hero p, .noel .hero .accroche, .noel .biblio-tete p, .noel .porte p { color: var(--nl-glace); }
+.noel .porte h1 { color: var(--nl-nuit); text-shadow: none; }
+.noel .porte p { color: var(--gris); }
+.noel .lien-fleche { color: #fff; text-shadow: 0 2px 8px rgba(5, 12, 30, .7); }
+.noel .section-tete h2::after, .noel .appel h2::after {
+  content: ""; display: block; width: 96px; height: 8px; margin: 14px auto 0;
+  background: radial-gradient(circle at 4px 4px, var(--nl-rouge) 3.5px, transparent 4px) 0 0 / 72px 8px repeat-x,
+              radial-gradient(circle at 4px 4px, var(--nl-or) 3.5px, transparent 4px) 24px 0 / 72px 8px repeat-x,
+              radial-gradient(circle at 4px 4px, var(--nl-sapin) 3.5px, transparent 4px) 48px 0 / 72px 8px repeat-x; }
+
+/* ---------- barre du haut : nuit bleue, guirlande lumineuse qui clignote ---------- */
+.noel .nav { background: rgba(11, 29, 58, .95); border-bottom: 0; position: sticky; box-shadow: 0 6px 18px rgba(5, 12, 30, .35); }
+.noel .nav::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 16px; pointer-events: none; z-index: 5;
+  background:
+    radial-gradient(circle at 10px 9px, #ff4d5e 0 4px, rgba(255, 77, 94, .35) 4.5px, transparent 8px) 0 0 / 96px 16px repeat-x,
+    radial-gradient(circle at 34px 11px, #ffd24a 0 4px, rgba(255, 210, 74, .35) 4.5px, transparent 8px) 0 0 / 96px 16px repeat-x,
+    radial-gradient(circle at 58px 9px, #4de39a 0 4px, rgba(77, 227, 154, .35) 4.5px, transparent 8px) 0 0 / 96px 16px repeat-x,
+    radial-gradient(circle at 82px 11px, #5aa8ff 0 4px, rgba(90, 168, 255, .35) 4.5px, transparent 8px) 0 0 / 96px 16px repeat-x,
+    linear-gradient(#0b1d3a, #0b1d3a) 0 3px / 100% 2px no-repeat;
+  animation: nl-guirlande 2.4s ease-in-out infinite alternate; }
+@keyframes nl-guirlande { from { filter: brightness(.7) saturate(.9); } to { filter: brightness(1.25) saturate(1.2); } }
+.noel .logo { color: #fff; }
+.noel .logo .esperluette { color: var(--nl-or); font-family: var(--f-titre); font-style: normal; }
+.noel .nav a:not(.bouton), .noel .nav button:not(.bouton), .noel .nav-liens a { color: var(--nl-glace); }
+.noel .nav a:not(.bouton):hover, .noel .nav button:not(.bouton):hover, .noel .nav-liens a:hover { color: var(--nl-or); }
+
+/* ---------- boutons : rouge Noël ---------- */
+.noel .bouton { background: linear-gradient(180deg, var(--nl-rouge-vif), var(--nl-rouge)); color: #fff; border: 0; border-radius: 999px;
+  box-shadow: 0 4px 0 #8e0f22, 0 8px 18px rgba(192, 23, 47, .35); transition: transform .15s, box-shadow .15s; }
+.noel .bouton:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #8e0f22, 0 12px 22px rgba(192, 23, 47, .4); }
+.noel .bouton:active { transform: translateY(3px); box-shadow: 0 1px 0 #8e0f22; }
+.noel .bouton.secondaire { background: #fff; color: var(--nl-sapin-fonce); box-shadow: 0 4px 0 #b8d3c4, 0 8px 18px rgba(15, 70, 49, .2); }
+.noel .bouton.discret { background: transparent; color: #fff; box-shadow: none; border: 2px solid rgba(255, 255, 255, .6); }
+
+/* ---------- cartes : blanc neige, ruban rouge en coin ---------- */
+.noel .classe, .noel .fiche, .noel .ch-tuile, .noel .accueil-carte, .noel .quiz-carte, .noel .tuile, .noel .porte form {
+  background: var(--papier); border: 1px solid #cfe0f4; box-shadow: var(--ombre); border-radius: 18px; }
+.noel .classe:hover, .noel .fiche:hover, .noel .accueil-carte:hover, .noel .quiz-carte:hover { box-shadow: 0 14px 30px rgba(20, 48, 92, .22); transform: translateY(-3px); }
+.noel .porte form { padding: 28px 26px 22px; }
+.noel .section.alt { background: linear-gradient(180deg, #e2edf9, #eaf2fb); }
+.noel .outils { background: rgba(234, 242, 251, .94); border-bottom: 1px solid #cfe0f4; }
+.noel .segments { background: var(--nl-nuit); }
+.noel .segments button { color: var(--nl-glace); font-family: var(--f-titre); }
+.noel .segments button[aria-pressed="true"], .noel .segments button[aria-selected="true"] { background: var(--nl-rouge); color: #fff; }
+.noel .champ input:focus, .noel .recherche:focus { box-shadow: 0 0 0 4px rgba(27, 107, 74, .25); border-color: var(--nl-sapin); }
+/* tuiles de chapitre : rouges, vertes et bleues en alternance (la teinte inline est écrasée exprès) ; on remet le fond « couverture » */
+.noel .ch-tuile.ch-couv { color: #fff; border: 0; border-radius: 18px;
+  background: radial-gradient(120% 90% at 100% 0%, hsl(var(--h) 75% 42% / .55), transparent 62%), linear-gradient(145deg, hsl(var(--h) 52% 24%), hsl(calc(var(--h) + 22) 58% 11%)); }
+.noel .ch-tuile.ch-couv:hover { background: radial-gradient(120% 90% at 100% 0%, hsl(var(--h) 80% 50% / .65), transparent 62%), linear-gradient(145deg, hsl(var(--h) 56% 28%), hsl(calc(var(--h) + 22) 60% 13%)); transform: translateY(-3px); }
+.noel .ch-tuile.ch-couv { --h: 352 !important; }
+.noel .ch-tuile.ch-couv:nth-child(even) { --h: 152 !important; }
+.noel .ch-tuile.ch-couv:nth-child(3n) { --h: 214 !important; }
+
+/* ---------- pied de page : la nuit, sous la neige ---------- */
+.noel .pied { background: linear-gradient(180deg, var(--nl-nuit-2), var(--nl-nuit)); color: var(--nl-glace); border-top: 0; }
+.noel .pied::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 14px; pointer-events: none;
+  background: radial-gradient(circle at 12px 14px, #f4f9ff 0 11px, transparent 12px) 0 0 / 24px 14px repeat-x; }
+.noel .pied a { color: var(--nl-or); }
+.noel .theme-bascule { color: var(--nl-glace); border-color: rgba(219, 232, 248, .4); }
+.noel .theme-bascule[aria-pressed="true"] { background: var(--nl-rouge); color: #fff; border-color: var(--nl-rouge); }
+
+/* ---------- flocons, cadeaux et traîneau (theme-noel.js) ---------- */
+#nl-neige { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+#nl-traineau { position: fixed; top: 11vh; left: -420px; width: clamp(230px, 30vw, 380px); z-index: 61; pointer-events: none; }
+#nl-traineau svg { display: block; width: 100%; height: auto; overflow: visible; animation: nl-balance 1.6s ease-in-out infinite alternate; transform-origin: 50% 60%; }
+#nl-traineau.vol { animation: nl-vol 21s linear forwards; }
+@keyframes nl-vol { 0% { transform: translate(0, 0); } 30% { transform: translate(34vw, -14px); } 60% { transform: translate(66vw, 22px); } 100% { transform: translate(calc(100vw + 840px), -6px); } }
+@keyframes nl-balance { from { transform: rotate(-2.4deg) translateY(-3px); } to { transform: rotate(2deg) translateY(4px); } }
+#nl-traineau .etincelle { animation: nl-scintille .7s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+#nl-traineau .etincelle:nth-child(2n) { animation-delay: .25s; }
+#nl-traineau .etincelle:nth-child(3n) { animation-delay: .45s; }
+@keyframes nl-scintille { from { opacity: .25; transform: scale(.6); } to { opacity: 1; transform: scale(1.15); } }
+#nl-traineau .patte-a { transform-box: fill-box; transform-origin: 50% 0; animation: nl-galop .5s ease-in-out infinite alternate; }
+#nl-traineau .patte-b { transform-box: fill-box; transform-origin: 50% 0; animation: nl-galop .5s ease-in-out infinite alternate-reverse; }
+@keyframes nl-galop { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@media (max-width: 760px) {
+  .noel .hero { padding-top: 42px; }
+  .noel .nav::after { height: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .noel .nav::after { animation: none; } }

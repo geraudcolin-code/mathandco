@@ -1,15 +1,17 @@
 /* Styles du site : classique (défaut depuis le 3 nov. 2026), « Cyberpunk × Matrice », « Pamplemousse » (4 nov. 2026)
+   « Noël » (9 déc. 2026 : nuit enneigée, flocons, cadeaux, Père Noël en traîneau)
    et « Event » (18 nov. 2026, style « Braquage » en interne, ambiance Vice City d'après les affiches « Braquage de math »).
-   Se charge dans <head> (pas d'éclair au chargement). ?theme=cyber | pample | classique choisit le style ; il est retenu
+   Se charge dans <head> (pas d'éclair au chargement). ?theme=cyber | pample | noel | classique choisit le style ; il est retenu
    dans ce navigateur (aussi ?theme=event). Les boutons « Style » en bas de page permettent de changer. */
 (function () {
   var CLE = 'colineaire-theme', DEFAUT = 'classique';
   var lire = function () { try { return localStorage.getItem(CLE); } catch (e) { return null; } };
   var ecrire = function (v) { try { localStorage.setItem(CLE, v); } catch (e) {} };
-  var MODES = ['classique', 'cyber', 'pample'];
+  var MODES = ['classique', 'cyber', 'pample', 'noel'];
   // « Event » : retiré le 20 nov. 2026, remis puis retiré de nouveau le 1er déc. 2026 (M. Colin). Pour le remettre : ajouter 'braq' à MODES.
   var p = new URLSearchParams(location.search).get('theme');
   if (p === 'pamplemousse') p = 'pample';
+  if (p === 'noël' || p === 'christmas') p = 'noel';
   if (p === 'event' || p === 'braquage' || p === 'gta') p = 'braq';
   if (MODES.indexOf(p) >= 0) ecrire(p);
   var racine = document.documentElement;
@@ -19,7 +21,8 @@
   var POLICES = {
     cyber: 'https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap',
     pample: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap',
-    braq: 'https://fonts.googleapis.com/css2?family=Anton&display=swap'
+    braq: 'https://fonts.googleapis.com/css2?family=Anton&display=swap',
+    noel: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap'
   };
   function police(m) {
     if (!POLICES[m] || document.getElementById('police-' + m)) return;
@@ -40,7 +43,14 @@
     var sc = document.createElement('script'); sc.id = 'script-braq'; sc.src = BASE + 'theme-braquage.js?v=20261118b'; sc.defer = true;
     document.head.appendChild(sc);
   }
+  function noel() {
+    if (window.__noel) { window.__noel.demarrer(); return; }
+    if (document.getElementById('script-noel')) return;
+    var sc = document.createElement('script'); sc.id = 'script-noel'; sc.src = BASE + 'theme-noel.js?v=20261209a'; sc.defer = true;
+    document.head.appendChild(sc);
+  }
   if (mode === 'braq') document.addEventListener('DOMContentLoaded', braquage);
+  if (mode === 'noel') document.addEventListener('DOMContentLoaded', noel);
   if (mode === 'pample') {
     var entree = false; try { entree = sessionStorage.getItem('pp-entree') === '1'; sessionStorage.removeItem('pp-entree'); } catch (e) {}
     if (entree) { racine.classList.add('pp-entree'); setTimeout(function () { racine.classList.remove('pp-entree'); }, 1300); }
@@ -103,7 +113,7 @@
     if (!pied) return;
     var groupe = document.createElement('span'); groupe.className = 'theme-choix'; groupe.setAttribute('role', 'group'); groupe.setAttribute('aria-label', 'Style du site');
     groupe.appendChild(document.createTextNode('Style '));
-    var NOMS = { classique: 'Classique', cyber: 'Cyberpunk', pample: 'Pamplemousse', braq: 'Event' }, boutons = {};
+    var NOMS = { classique: 'Classique', cyber: 'Cyberpunk', pample: 'Pamplemousse', braq: 'Event', noel: 'Noël' }, boutons = {};
     MODES.forEach(function (m) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'theme-bascule'; b.textContent = NOMS[m];
       b.addEventListener('click', function () { choisir(m); });
@@ -112,13 +122,15 @@
     function maj() { MODES.forEach(function (m) { boutons[m].setAttribute('aria-pressed', m === mode ? 'true' : 'false'); }); }
     function choisir(m) {
       if (m === mode) return;
-      racine.classList.remove('cyber', 'pample', 'braq'); if (m !== 'classique') racine.classList.add(m);
+      racine.classList.remove('cyber', 'pample', 'braq', 'noel'); if (m !== 'classique') racine.classList.add(m);
       if (arret) { arret(); arret = null; }
       if (window.__pamplemousse) window.__pamplemousse.arreter();
       if (window.__braquage) window.__braquage.arreter();
+      if (window.__noel) window.__noel.arreter();
       mode = m; ecrire(m); police(m); maj();
       if (m === 'pample') mouvement();
       if (m === 'braq') braquage();
+      if (m === 'noel') noel();
       if (m === 'cyber') { pluie(); dechiffrer(); }
     }
     maj(); pied.appendChild(groupe);

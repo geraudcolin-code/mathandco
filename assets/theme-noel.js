@@ -80,7 +80,7 @@
   var REGLES = [
     [/interro|controle|evaluation|\bds\b|devoir surveille|\btest\b/, 'Ça, c’est donné !'],
     [/bac blanc|epreuve anticipee/, 'Bon courage pour le bac blanc !'],
-    [/annale|\bbac\b|sujet/, 'Les annales : le meilleur entraînement !'],
+    [/annale|\bbac\b/, 'Les annales : le meilleur entraînement !'],
     [/\bdm\b|devoir maison/, 'Un devoir maison ? Un vrai cadeau !'],
     [/quiz|automatisme|acces libre/, 'Un quiz ! Allez, on s’entraîne !'],
     [/exercice|chapitre/, 'Oh oh oh ! J’adore ce chapitre !'],

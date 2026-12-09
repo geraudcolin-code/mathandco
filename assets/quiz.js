@@ -544,11 +544,11 @@
   var INF_P = { t: 'num', v: Infinity, infini: true }, INF_M = { t: 'neg', a: INF_P };
   function verifierLimite(q, latex) {
     var att = String(q.attendu).replace(/\s+|[{}]/g, ''), attAucun = /^aucune?$/.test(att), avecMot = !!(q.aucun || attAucun);
-    var lire = 'Écris la limite : un nombre, +∞ ou −∞' + (avecMot ? ', ou le mot « ' + motAucun(q) + ' » si la suite n’a pas de limite' : '') + '.';
+    var lire = 'Écris la limite : un nombre, +∞ ou −∞' + (avecMot ? ', ou le mot « ' + motAucun(q) + ' » si ' + (q.limiteDe || 'la suite') + ' n’a pas de limite' : '') + '.';
     latex = nettoyer(q, latex);
     var mot = motTape(latex);
     if (mot) {
-      if (avecMot && /^aucune?s?$/.test(mot)) return attAucun ? { etat: 'juste' } : { etat: 'faux', msg: q.indiceAucun || 'Cette suite a une limite : cherche-la.' };
+      if (avecMot && /^aucune?s?$/.test(mot)) return attAucun ? { etat: 'juste' } : { etat: 'faux', msg: q.indiceAucun || (q.limiteDe ? 'Cette limite existe : cherche-la.' : 'Cette suite a une limite : cherche-la.') };
       return { etat: 'lecture', msg: lire };
     }
     var tk;
@@ -584,7 +584,21 @@
     }
     return r;
   }
+  /* SIGNE attendu (quiz TERM CH06, 9 déc. 2026 : tableau d'une dichotomie, « signe de f(a) ») : une case (ou une question
+     « expr ») dont l'attendu est « + » ou « − » ; l'élève tape + ou − (le vrai moins « − » et « \\text{+} » acceptés).
+     Autre écriture : message gris « Écris le signe + ou − » (rien n'est jugé) ; l'autre signe : faux (indiceFaux). */
+  var SIGNE_SEUL = /^\s*(?:\\text\{\s*)?([+\-\u2212])(?:\s*\})?\s*$/;
+  function signeDe(t) { var m = SIGNE_SEUL.exec(String(t == null ? '' : t)); return m ? (m[1] === '+' ? '+' : '-') : ''; }
+  function estSigneAttendu(q) { return typeof q.attendu === 'string' && !!signeDe(q.attendu); }
+  function verifierSigne(q, latex) {
+    var t = String(latex || '').replace(/\\[,;:! ]|~/g, '').replace(/^\{+|\}+$/g, '').trim();
+    if (!t) return { etat: 'lecture', msg: 'vide' };
+    var s = signeDe(t);
+    if (!s) return { etat: 'lecture', msg: 'Écris seulement le signe : + ou −.' };
+    return s === signeDe(q.attendu) ? { etat: 'juste' } : { etat: 'faux', msg: q.indiceFaux || '' };
+  }
   function verifierExpr(q, latex) {
+    if (estSigneAttendu(q)) return verifierSigne(q, latex);
     if (q.limite) return verifierLimite(q, latex);
     var arbre, ra = verifierAucun(q, latex);
     if (ra) return ra;
@@ -681,7 +695,7 @@
     for (var i = 0; i < q.cases.length; i++) {
       var c = q.cases[i];
       var sq = { attendu: c.attendu, forme: c.forme || 'nombre', variable: c.variable, tolerance: c.tolerance, suffixe: c.suffixe, pieges: c.pieges, nombreE: c.nombreE || q.nombreE,
-        entiers: c.entiers || q.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun };
+        entiers: c.entiers || q.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun, limiteDe: c.limiteDe };
       var r = verifierExpr(sq, latexs[i]);
       if (r.etat === 'lecture') return { etat: 'lecture', msg: /vide/.test(r.msg) || !String(latexs[i] || '').trim() ? 'Remplis toutes les cases.' : r.msg };
       if (r.etat !== 'juste') {
@@ -815,7 +829,7 @@
   /* ----- tableaux de signes et de variations : état lu dans le tableau ----- */
   function verifierTableau(q, e) {
     if (e && e.erreur) return { etat: 'lecture', msg: e.erreur };
-    var b = q.bornes || [-Infinity, Infinity];
+    var b = (q.bornes || [-Infinity, Infinity]).map(nbTableau);   // bornes en nombres ou en LaTeX (« +\\infty » : ]0 ; +∞[, TERM CH06)
     if (!(Math.abs(e.gauche - b[0]) < 1e-9 || e.gauche === b[0]) || !(Math.abs(e.droite - b[1]) < 1e-9 || e.droite === b[1]))
       return { etat: 'faux', msg: q.bornes ? 'Les extrémités de la ligne des x sont les bornes de l’intervalle d’étude.' : 'Regarde les extrémités de la ligne des x.' };
     var vals = e.valeurs;
@@ -833,10 +847,16 @@
       }
       if (e.fleches.some(function (f) { return !f; })) return { etat: 'faux', msg: 'Il reste des flèches à placer.' };
       for (var f = 0; f < e.fleches.length; f++) if (e.fleches[f] !== q.fleches[f]) return { etat: 'faux', msg: 'Il y a une erreur dans le sens des flèches.' };
+      // images au bout des flèches ; une LIMITE (+∞, −∞ ou un nombre) à une borne infinie ou ouverte (quiz TERM CH06,
+      // 9 déc. 2026 : q.images[0] ou le dernier non nul pour une borne infinie ; « +\\infty » accepté partout)
+      var bb = b, nI = q.images.length;
+      var lim = q.images.some(function (v, j) { return v != null && (!isFinite(nbTableau(v)) || (j === 0 && !isFinite(bb[0])) || (j === nI - 1 && !isFinite(bb[1]))); });
       for (var m = 0; m < q.images.length; m++) {
         if (q.images[m] == null) continue;
-        if (!isFinite(e.images[m])) return { etat: 'lecture', msg: 'Écris les images sous chaque valeur de x (au bout des flèches).' };
-        if (Math.abs(e.images[m] - nbTableau(q.images[m])) > 1e-9) return { etat: 'faux', msg: 'Les flèches sont justes : vérifie les valeurs écrites au bout des flèches.' };
+        var ei = e.images[m], ai = nbTableau(q.images[m]);
+        if (ei == null || (typeof ei === 'number' && isNaN(ei))) return { etat: 'lecture', msg: lim ? 'Écris les images au bout des flèches, et les limites aux bornes.' : 'Écris les images sous chaque valeur de x (au bout des flèches).' };
+        if (isFinite(ai) && isFinite(ei) ? Math.abs(ei - ai) > 1e-9 : ei !== ai)
+          return { etat: 'faux', msg: lim ? 'Les flèches sont justes : vérifie les valeurs et les limites écrites au bout des flèches.' : 'Les flèches sont justes : vérifie les valeurs écrites au bout des flèches.' };
       }
       return { etat: 'juste' };
     }
@@ -897,7 +917,7 @@
   function sansReponse(x) { return x == null || x === '' || (typeof x === 'string' && !x.trim()) || (typeof x === 'number' && x < 0); }
   function caseVerif(c) {                       // une case (tableau, arbre) vérifiée comme une question « expr »
     return { attendu: c.attendu, forme: c.forme || 'nombre', variable: c.variable, tolerance: c.tolerance, suffixe: c.suffixe, pieges: c.pieges, positifs: c.positifs, nombreE: c.nombreE,
-      entiers: c.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun };
+      entiers: c.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun, limiteDe: c.limiteDe, indiceFaux: c.indiceFaux };
   }
   function estVraiFaux(q) { return q.droite && q.droite.length === 2 && /^vrai$/i.test(String(q.droite[0]).trim()) && /^faux$/i.test(String(q.droite[1]).trim()); }
 
@@ -968,7 +988,9 @@
       else if (r.etat !== 'juste') { faux.push(k); if (!msgCase && r.msg) msgCase = r.msg; }
     });
     if (vides.length) return { etat: 'lecture', msg: 'Remplis toutes les cases.', vides: vides };
-    if (illisibles.length) return { etat: 'lecture', msg: 'Je n’arrive pas à lire ' + (illisibles.length > 1 ? 'certaines cases' : 'une des cases') + ' : vérifie l’écriture.', illisibles: illisibles };
+    if (illisibles.length) return { etat: 'lecture', msg: illisibles.every(function (k) { return estSigneAttendu(q.cases[k]); })   // cases « signe » (TERM CH06)
+      ? 'Écris seulement le signe dans ' + (illisibles.length > 1 ? 'les cases en question' : 'la case du signe') + ' : + ou −.'
+      : 'Je n’arrive pas à lire ' + (illisibles.length > 1 ? 'certaines cases' : 'une des cases') + ' : vérifie l’écriture.', illisibles: illisibles };
     if (!faux.length) return { etat: 'juste' };
     if (q.variantes && detailGrille(q, rep).every(Boolean)) return { etat: 'juste' };   // autre remplissage juste (variantes)
     // ordre des messages : piège ou forme d'une case, puis la cohérence (totaux, somme 1, produit le long d'un chemin), puis le compte
@@ -1120,7 +1142,7 @@
       case 'ensemble': return q.valeurs.map(num).join(';');
       case 'coords': return q.valeurs.slice();
       case 'signes': case 'variations': {
-        var b = q.bornes || [-Infinity, Infinity], lg = q.ligne || q.ligneSigne;
+        var b = (q.bornes || [-Infinity, Infinity]).map(nbTableau), lg = q.ligne || q.ligneSigne;
         return { gauche: b[0], droite: b[1], valeurs: q.valeurs.map(nbTableau), traits: lg ? lg.traits.slice() : [], signes: lg ? lg.signes.slice() : [],
           fleches: (q.fleches || []).slice(), images: (q.images || []).map(nbTableau) };
       }
@@ -1583,8 +1605,13 @@
     var lab = el('span', null, '\\(x\\)'); rendre(lab);
     var labL = el('span', null, vari ? (q.label || 'variation de \\(f\\)') : q.ligne.label); rendre(labL);
     var labS = ls ? el('span', null, ls.label || 'signe de \\(f\'(x)\\)') : null; if (labS) rendre(labS);
-    var finiG = !q.bornes || isFinite(q.bornes[0]), finiD = !q.bornes || isFinite(q.bornes[1]);
+    var finiG = !q.bornes || isFinite(nbTableau(q.bornes[0])), finiD = !q.bornes || isFinite(nbTableau(q.bornes[1]));
     if (!q.bornes) finiG = finiD = false;
+    // LIMITES aux bornes infinies (quiz TERM CH06, 9 déc. 2026) : une case au bout de la flèche dès que la question attend
+    // une image à cette extrémité (q.images[0] / le dernier non nul) ; l'élève y tape +∞, −∞ ou un nombre
+    var limG = vari && !finiG && q.images && q.images[0] != null, limD = vari && !finiD && q.images && q.images[q.images.length - 1] != null;
+    finiG = finiG || limG; finiD = finiD || limD;
+    var avecLim = limG || limD || (vari && (q.images || []).some(function (v) { return v != null && !isFinite(nbTableau(v)); }));
     var touche = false, fige = false;
 
     function cellule(classe, contenu) { var c = el('div', 'tcell ' + (classe || '')); if (contenu) c.appendChild(contenu); tab.appendChild(c); return c; }
@@ -1675,7 +1702,7 @@
     dessiner();
     wrap.appendChild(tab); box.appendChild(wrap);
     var aide = el('p', 'quiz-aide-tab', vari
-      ? 'Le bouton <b>+</b> ajoute une valeur de \\(x\\) (× la retire).' + (ls ? ' Touche une case de la ligne du signe pour y mettre + ou −, et un trait pour choisir : pointillés, trait avec un 0, ou double trait (valeur interdite).' : '') + ' Touche un rond pour tracer la flèche (montante, puis descendante), et écris les images au bout des flèches.'
+      ? 'Le bouton <b>+</b> ajoute une valeur de \\(x\\) (× la retire).' + (ls ? ' Touche une case de la ligne du signe pour y mettre + ou −, et un trait pour choisir : pointillés, trait avec un 0, ou double trait (valeur interdite).' : '') + ' Touche un rond pour tracer la flèche (montante, puis descendante), et écris les images au bout des flèches' + (avecLim ? ' (aux bornes : les limites, +∞ ou −∞ dans l’onglet ≤∈ℝ).' : '.')
       : 'Le bouton <b>+</b> ajoute une valeur de \\(x\\) (× la retire). Touche une case pour y mettre + ou −, et un trait pour choisir : pointillés, trait avec un 0, ou double trait (valeur interdite).');
     box.appendChild(aide); rendre(aide);
 

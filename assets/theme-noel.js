@@ -1,7 +1,8 @@
 /* Colinéaire — mouvement du thème « Noël » (chargé par theme.js seulement dans ce style) :
    - flocons et petits cadeaux qui tombent (canvas plein écran, ignore la souris, 30 images/s, arrêté onglet caché) ;
    - le Père Noël en traîneau, tiré par deux rennes dont Rudolph, traverse l'écran toutes les 30 s environ et lâche des cadeaux ;
-   - quiz : pluie de cadeaux quand la réponse est juste.
+   - quiz : pluie de cadeaux quand la réponse est juste ;
+   - message de bienvenue « Joyeux Noël, bon courage pour le bac blanc » (une fois par visite, pages d'entrée seulement).
    Rien ne bouge si le visiteur a demandé « réduire les animations ». */
 (function () {
   if (window.__noel) return;
@@ -117,7 +118,32 @@
   }
   function pluieCadeaux() { if (!actif() || !cv) return; for (var i = 0; i < 12; i++) parts.push(cadeau(Math.random() * larg, -20 - Math.random() * 160)); }
 
+  // message de bienvenue (une fois par visite, seulement sur les pages d'entrée : accueil, espace élèves, accès libre, professeur)
+  var voeux = null, retour = null;
+  function fermerVoeux() {
+    if (!voeux) return; document.removeEventListener('keydown', toucheVoeux);
+    var v = voeux; voeux = null; v.classList.add('ferme'); setTimeout(function () { v.remove(); }, 260);
+    if (retour && retour.focus) { try { retour.focus(); } catch (e) {} }
+  }
+  function toucheVoeux(e) { if (e.key === 'Escape') fermerVoeux(); }
+  function bienvenue() {
+    if (voeux || !actif() || !document.querySelector('.hero, .porte, .biblio-tete')) return;
+    try { if (sessionStorage.getItem('nl-voeux') === '1') return; sessionStorage.setItem('nl-voeux', '1'); } catch (e) {}
+    retour = document.activeElement;
+    voeux = document.createElement('div'); voeux.id = 'nl-voeux'; voeux.setAttribute('role', 'dialog'); voeux.setAttribute('aria-modal', 'true'); voeux.setAttribute('aria-labelledby', 'nl-voeux-titre');
+    voeux.innerHTML = '<div class="nl-voeux-carte"><div class="nl-voeux-etoile" aria-hidden="true">\u2605</div>' +
+      '<p class="nl-voeux-petit">Bienvenue sur Colinéaire</p>' +
+      '<h2 id="nl-voeux-titre">Joyeux Noël\u00a0!</h2>' +
+      '<p class="nl-voeux-texte">M. Colin vous souhaite de belles fêtes de fin d\u2019année, et <strong>bon courage pour le bac blanc</strong>\u00a0!</p>' +
+      '<button type="button" class="bouton">Merci, bonnes fêtes\u00a0!</button></div>';
+    voeux.addEventListener('click', function (e) { if (e.target === voeux || e.target.tagName === 'BUTTON') fermerVoeux(); });
+    document.addEventListener('keydown', toucheVoeux);
+    document.body.appendChild(voeux);
+    var b = voeux.querySelector('button'); if (b) b.focus({ preventScroll: true });
+  }
+
   function demarrer() {
+    bienvenue();
     if (calme()) return;
     if (!cv) {
       cv = document.createElement('canvas'); cv.id = 'nl-neige'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
@@ -135,6 +161,7 @@
     if (traineau) { traineau.remove(); traineau = null; }
     if (minuterie) { clearInterval(minuterie); minuterie = null; }
     parts = [];
+    if (voeux) { voeux.remove(); voeux = null; document.removeEventListener('keydown', toucheVoeux); }
   }
   window.__noel = { demarrer: demarrer, arreter: arreter };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();

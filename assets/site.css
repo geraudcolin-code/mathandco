@@ -651,6 +651,27 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .quiz-repere .r-droite { stroke: #d4322c; stroke-width: 2.4; }
 .quiz-repere-bas { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 460px; margin: 8px auto 0; }
 .quiz-repere-info { font-family: var(--f-maths); font-size: 1.1rem; }
+/* droite graduée à colorier (quiz de Seconde CH01, 9 déc. 2026) : hachures et crochets orange comme dans le cours */
+.quiz-droite-cadre { background: #fff; border: 1px solid var(--filet); border-radius: 14px; padding: 4px 6px; max-width: 600px; margin: 0 auto; }
+.quiz-droite { display: block; width: 100%; height: auto; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.quiz-droite .d-fond { fill: #fff; }
+.quiz-droite .d-axe { stroke: #1d1d1f; stroke-width: 1.6; }
+.quiz-droite .d-fleche { fill: #1d1d1f; }
+.quiz-droite .d-tique { stroke: #1d1d1f; stroke-width: 1.4; fill: none; }
+.quiz-droite .d-txt { font: 14px system-ui, sans-serif; fill: #1d1d1f; text-anchor: middle; }
+.quiz-droite .d-bande { fill: #e8590c; fill-opacity: .16; }
+.quiz-droite .d-zigzag { stroke: #e8590c; stroke-width: 1.8; fill: none; stroke-linejoin: round; }
+.quiz-droite .d-crochet { stroke: #e8590c; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.quiz-droite .d-cercle { stroke: #e8590c; stroke-width: 2.6; fill: #e8590c; fill-opacity: .12; }
+.quiz-droite .d-afaire { stroke: var(--quiz-afaire, #0a5fd1); stroke-width: 2; stroke-dasharray: 4 3; fill: var(--quiz-afaire-fond, #e8f0fd); fill-opacity: .7; }
+.quiz-droite .d-inf { font: 600 14px system-ui, sans-serif; fill: #e8590c; text-anchor: middle; }
+.quiz-droite-bas { max-width: 600px; }
+.quiz-droite-puis { margin: 14px 0 4px; }
+@media (max-width: 520px) {          /* téléphone : la droite est réduite, ses nombres restent lisibles */
+  .quiz-droite-cadre { padding: 2px; }
+  .quiz-droite .d-txt { font-size: 21px; }
+  .quiz-droite .d-inf { font-size: 19px; }
+}
 .bouton.petit { padding: 6px 14px; font-size: .95rem; }
 /* tableaux de données dans les énoncés */
 .quiz-enonce .quiz-table { border-collapse: collapse; margin: 10px 0; font-size: 1.02rem; max-width: 100%; }

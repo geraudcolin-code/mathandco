@@ -357,6 +357,10 @@
       }
       return true;
     },
+    sansabs: function (n) {                   // 2nde CH01 (9 déc. 2026) : |π − 4| = 4 − π, sans barres ni parenthèses
+      function propre(m) { if (!m || typeof m !== 'object') return true; if (m.t === 'fn' || m.t === 'par') return false; return propre(m.a) && propre(m.b); }
+      return propre(n);
+    },
     pi: function (n) {                        // k π avec k écrit comme un nombre (aire, volume : calcul effectué)
       n = sansSigne(n);
       function estPi(m) { m = sansParentheses(m); return m.t === 'num' && m.cst === 'pi'; }
@@ -469,7 +473,8 @@
     reduit: 'C’est égal, mais l’écriture peut encore être simplifiée.',
     radicaux: 'C’est égal, mais il faut l’écrire sous la forme a + b√c, avec la racine simplifiée (c le plus petit possible) et les calculs effectués.',
     scientifique: 'C’est égal, mais ce n’est pas une écriture scientifique a × 10ⁿ avec 1 ≤ a < 10.',
-    pi: 'C’est égal, mais il faut effectuer le calcul : écris le résultat sous la forme k π (par exemple 12π).'
+    pi: 'C’est égal, mais il faut effectuer le calcul : écris le résultat sous la forme k π (par exemple 12π).',
+    sansabs: 'C’est égal, mais écris le résultat sans barres de valeur absolue (et sans parenthèses).'
   };
 
   /* ======================= 2. Vérification d'une réponse ======================= */
@@ -779,6 +784,12 @@
       if ((r[i].a === -Infinity && r[i].fa) || (r[i].b === Infinity && r[i].fb)) return { etat: 'faux', msg: 'Du côté de l’infini, le crochet est toujours ouvert.' };
     }
     r.sort(function (u, v) { return u.a - v.a; });
+    var pgi = (q.piegesIntervalles || []).filter(function (p) {      // erreur prévue (2nde CH01 : la réunion donnée pour l'intersection)
+      var x; try { x = lireIntervalles(p.si); } catch (e) { return false; }
+      return x.length === r.length && x.every(function (m, i) { return pres(m.a, r[i].a) && pres(m.b, r[i].b) && m.fa === r[i].fa && m.fb === r[i].fb; });
+    })[0];
+    if (pgi && !(r.length === att.length && att.every(function (m, i) { return pres(m.a, r[i].a) && pres(m.b, r[i].b) && m.fa === r[i].fa && m.fb === r[i].fb; })))
+      return { etat: 'faux', msg: pgi.msg };
     if (r.length !== att.length) {
       if (r.length < att.length) return { etat: 'faux', msg: att.length - r.length > 0 && r.every(function (x) { return att.some(function (y) { return pres(x.a, y.a) && pres(x.b, y.b); }); }) ? 'Il manque un intervalle (réunion « ∪ »).' : (q.indiceFaux || '') };
       return { etat: 'faux', msg: q.indiceFaux || 'Il y a trop d’intervalles.' };
@@ -1049,6 +1060,7 @@
       case 'vf': return rep !== true && rep !== false && sansReponse(rep);
       case 'cases': case 'tableau': case 'arbre': case 'associer': case 'coords': return !rep || !rep.length || rep.every(sansReponse);
       case 'signes': case 'variations': return !rep || !!rep.vide;
+      case 'droite': return !rep || (!(rep.morceaux || []).length && !rep.indecis);
       default: return sansReponse(rep);
     }
   }
@@ -1091,6 +1103,8 @@
       case 'coords': return verifierCoords(q, rep || []);
       case 'signes': case 'variations': return rep ? verifierTableau(q, rep) : { etat: 'lecture', msg: 'Construis le tableau.' };
       case 'repere': return verifierRepere(q, rep || []);
+      case 'droite': return verifierDroite(q, rep);
+      case 'inegalite': return verifierInegalite(q, rep);
       case 'qcm': return verifierQcm(q, rep);
       case 'vf': return verifierVf(q, rep);
       case 'associer': return verifierAssocier(q, rep || []);
@@ -1113,6 +1127,7 @@
       case 'repere':
         return q.mode === 'droite' ? (q.droite.x != null ? [[q.droite.x, 0], [q.droite.x, 1]] : [[0, q.droite.p], [3, 3 * q.droite.m + q.droite.p]])
           : q.mode === 'graduee' ? [[q.point, 0]] : [q.point.slice()];
+      case 'droite': return { morceaux: solDroite(q), indecis: false, texte: q.ecriture === 'ensemble' ? q.valeurs.map(num).join(';') : (q.attendu || '') };
       case 'qcm': return q.bonnes ? q.bonnes.slice() : q.bonne;
       case 'vf': return !!q.attendu;
       case 'associer': return q.attendu.slice();
@@ -1337,6 +1352,7 @@
     else if (q.type === 'signes' || q.type === 'variations') lire = this.tableau(q, zone);
     else if (q.type === 'coords') lire = this.coords(q, zone, n);
     else if (q.type === 'repere') lire = this.repere(q, zone);
+    else if (q.type === 'droite') lire = this.droiteSol(q, zone, n, entree);   // droite graduée à colorier (2nde CH01)
     else if (q.type === 'cases') lire = this.cases(q, zone, n, entree);
     else if (q.type === 'comparer') {
       var lc = el('div', 'quiz-ligne quiz-comparer');
@@ -1358,14 +1374,16 @@
       zone.appendChild(ligne);
       if (q.type === 'ensemble') { zone.appendChild(el('p', 'quiz-aide-tab', 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).')); }
       if (q.type === 'intervalles') { var ai = el('p', 'quiz-aide-tab', 'Crochets [ ], infini ∞ et réunion ∪ : onglet ≤∈ℝ du clavier (au clavier de l’ordinateur : « oo » donne ∞).'); zone.appendChild(ai); }
+      if (q.type === 'inegalite') zone.appendChild(el('p', 'quiz-aide-tab', 'Symboles < > ⩽ ⩾ : onglet ≤∈ℝ du clavier (⩽ ⩾ aussi dans 123 ; au clavier de l’ordinateur : « <= » donne ⩽ et « >= » donne ⩾).'));
       lire = q.type === 'ensemble' ? function () { return verifierEnsemble(q, mf.value); }
+        : q.type === 'inegalite' ? function () { return verifierInegalite(q, mf.value); }
         : q.type === 'intervalles' ? function () { return verifierIntervalles(q, mf.value); }
         : function () { return verifierExpr(q, mf.value); };
       lire.valeurs = function () { return mf.value; };      // rapport détaillé (quiz noté) : ce que l'élève a tapé
     }
     // exercice, arbre, tableau, énoncé avec une figure : pas de mise au point automatique, le clavier virtuel cacherait
     // le haut de la figure ; il s'ouvre quand l'élève touche une case (14 nov. 2026)
-    var aFigure = q.type === 'exercice' || q.type === 'arbre' || q.type === 'tableau' || !!(q.figure || q.arbre || q.tableau);
+    var aFigure = q.type === 'exercice' || q.type === 'arbre' || q.type === 'tableau' || q.type === 'droite' || !!(q.figure || q.arbre || q.tableau);
     c._champ = aFigure ? null : zone.querySelector('math-field');
     c._lire = lire;
     var msg = el('p', 'quiz-message'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite'); c.appendChild(msg); c._msg = msg;
@@ -1771,6 +1789,252 @@
     redessiner();
     return function () { return verifierRepere(q, pts.map(function (P) { return P.slice(); })); };
   };
+
+  /* ======================= 5 ter. Droite graduée à colorier, inégalités (quiz de Seconde CH01, 9 déc. 2026) =======================
+     type 'droite' : l'élève COLORIE les solutions sur une droite graduée (il touche les morceaux, ou glisse le doigt), ENTOURE
+     un nombre isolé (il touche sa graduation) et choisit le crochet de chaque extrémité d'une partie coloriée (il touche la
+     graduation : [ comprise, ] exclue, tourné comme dans le cours de M. Colin) ; puis, si q.ecriture, il écrit S sous forme
+     d'intervalle(s) ('intervalles', q.attendu) ou d'ensemble ('ensemble', q.valeurs).
+     q.fenetre [xmin, xmax], q.pas (écart des graduations, 1 par défaut), q.etiquettes (écart des nombres écrits, défaut 1),
+     q.solution : [{a, b, fa, fb}] (un nombre isolé : a = b, fa = fb = true ; −∞ / +∞ : -Infinity / Infinity, écrits
+     '-inf' / 'inf' dans les banques), q.piegesDroite : [{solution, msg}].
+     type 'inegalite' : l'élève tape une inégalité ou un encadrement (−2 ⩽ x < 6, x > −4, −4 < x) ; q.attendu en LaTeX. */
+  function nbDroite(v) { return v === 'inf' || v === '+inf' ? Infinity : v === '-inf' ? -Infinity : +v; }
+  function solDroite(q) {
+    return (q.solution || []).map(function (s) { return { a: nbDroite(s.a), b: nbDroite(s.b), fa: !!s.fa, fb: !!s.fb }; })
+      .sort(function (u, v) { return u.a - v.a; });
+  }
+  function egalMorceaux(r, s, crochets) {
+    if (r.length !== s.length) return false;
+    for (var i = 0; i < s.length; i++) {
+      if (!(r[i].a === s[i].a || Math.abs(r[i].a - s[i].a) < 1e-9) || !(r[i].b === s[i].b || Math.abs(r[i].b - s[i].b) < 1e-9)) return false;
+      if (crochets && (r[i].fa !== s[i].fa || r[i].fb !== s[i].fb)) return false;
+    }
+    return true;
+  }
+  function verifierDroite(q, rep) {
+    rep = rep || {};
+    var r = (rep.morceaux || []).slice().sort(function (u, v) { return u.a - v.a; }), s = solDroite(q);
+    if (!r.length && !rep.indecis) return { etat: 'lecture', msg: 'Colorie les solutions sur la droite graduée (ou entoure-les si ce sont des nombres isolés).' };
+    if (rep.indecis) return { etat: 'lecture', msg: 'Touche chaque extrémité de la partie coloriée pour choisir son crochet : [ si le nombre est compris, ] s’il est exclu.' };
+    if (!egalMorceaux(r, s, true)) {
+      var pg = (q.piegesDroite || []).filter(function (p) { return egalMorceaux(r, solDroite(p), true); })[0];
+      if (pg) return { etat: 'faux', msg: pg.msg };
+      if (egalMorceaux(r, s, false)) return { etat: 'faux', msg: 'La partie coloriée est la bonne : vérifie les crochets (chaque extrémité est-elle comprise ou exclue ?).' };
+      var pointsAtt = s.every(function (m) { return m.a === m.b; }), pointsRep = r.every(function (m) { return m.a === m.b; });
+      if (pointsAtt && !pointsRep) return { etat: 'faux', msg: 'Ici, les solutions sont des nombres isolés : entoure-les (touche leur graduation) au lieu de colorier.' };
+      if (!pointsAtt && pointsRep) return { etat: 'faux', msg: 'Les solutions ne sont pas seulement des nombres isolés : colorie toute la partie de la droite qui convient.' };
+      return { etat: 'faux', msg: q.indiceDroite || 'Ce ne sont pas les bonnes solutions sur la droite graduée.' };
+    }
+    if (!q.ecriture) return { etat: 'juste' };
+    var t = rep.texte || '';
+    if (!String(t).replace(/\s|\\[,;: ]/g, '')) return { etat: 'lecture', msg: 'La droite est juste ! Écris maintenant l’ensemble des solutions S.' };
+    var rt = q.ecriture === 'ensemble' ? verifierEnsemble(q, t) : verifierIntervalles(q, t);
+    if (rt.etat === 'faux') return { etat: 'faux', msg: 'La droite est juste, mais pas l’écriture de S. ' + (rt.msg || 'Relis ta droite : quelles sont les bornes et les crochets ?') };
+    return rt;
+  }
+  Quiz.prototype.droiteSol = function (q, zone, n, entree) {
+    var f = q.fenetre || [-5, 5], xmin = f[0], xmax = f[1], pas = q.pas || 1, et = q.etiquettes || 1;
+    var N = Math.round((xmax - xmin) / pas) + 1;                  // graduations 0 … N−1 ; morceaux 0 … N (0 et N : vers −∞ et +∞)
+    var R = 40, u = Math.max(30, Math.min(62, (560 - 2 * R) / (N - 1))), W = 2 * R + (N - 1) * u, Y0 = 46, H = 92;
+    var segs = [], marques = [], i;                               // marques[k] : '' (rien), 'in' (comprise / entourée), 'out' (exclue)
+    for (i = 0; i <= N; i++) segs.push(false);
+    for (i = 0; i < N; i++) marques.push('');
+    function V(k) { return Math.round((xmin + k * pas) * 1e6) / 1e6; }
+    function X(k) { return R + k * u; }
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'quiz-droite', role: 'img', 'aria-label': 'Droite graduée à colorier' });
+    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: W, height: H, class: 'd-fond' }));
+    var sous = svgEl('g', {}), axe = svgEl('g', {}), dessus = svgEl('g', {});
+    svg.appendChild(sous); svg.appendChild(axe); svg.appendChild(dessus);
+    axe.appendChild(svgEl('line', { x1: 4, y1: Y0, x2: W - 12, y2: Y0, class: 'd-axe' }));
+    axe.appendChild(svgEl('path', { d: 'M' + (W - 4) + ' ' + Y0 + 'l-11 -5v10z', class: 'd-fleche' }));
+    var tiques = '';
+    for (i = 0; i < N; i++) {
+      tiques += 'M' + X(i) + ' ' + (Y0 - 7) + 'v14';
+      var v = V(i);
+      if (Math.abs(v / et - Math.round(v / et)) < 1e-9) { var t = svgEl('text', { x: X(i), y: Y0 + 30, class: 'd-txt' }); t.textContent = fmt(v); axe.appendChild(t); }
+    }
+    axe.appendChild(svgEl('path', { d: tiques, class: 'd-tique' }));
+    function zigzag(x1, x2) {                                    // hachures en zigzag, comme dans le cours
+      var d = 'M' + x1 + ' ' + Y0, k = 0;
+      for (var x = x1 + 3; x < x2; x += 3) d += 'L' + x + ' ' + (Y0 + ((k++ % 2) ? 4 : -4));
+      return d + 'L' + x2 + ' ' + Y0;
+    }
+    function bornes(k) { return { g: k === 0 ? 4 : X(k - 1), d: k === N ? W - 14 : X(k) }; }
+    function etatMarque(k) {                                     // 'interieur' | 'borne-g' | 'borne-d' | 'isole'
+      var L = segs[k], Rr = segs[k + 1];
+      return L && Rr ? 'interieur' : Rr ? 'borne-g' : L ? 'borne-d' : 'isole';
+    }
+    function crochet(x, ouvreVersDroite) {                       // « [ » ouvert vers la droite, « ] » ouvert vers la gauche
+      var s = ouvreVersDroite ? 1 : -1;
+      return svgEl('path', { d: 'M' + (x + 7 * s) + ' ' + (Y0 - 13) + 'H' + x + 'V' + (Y0 + 13) + 'H' + (x + 7 * s), class: 'd-crochet' });
+    }
+    function lire() {
+      var m = [], indecis = false, cur = null;
+      function fermer(b, fb) { cur.b = b; cur.fb = fb; m.push(cur); cur = null; }
+      if (segs[0]) cur = { a: -Infinity, fa: false };
+      for (var k = 0; k < N; k++) {
+        var e = etatMarque(k), mk = marques[k];
+        if (e === 'interieur') continue;
+        if (e === 'borne-d') { if (!mk) indecis = true; fermer(V(k), mk === 'in'); }
+        else if (e === 'borne-g') { if (!mk) indecis = true; cur = { a: V(k), fa: mk === 'in' }; }
+        else if (mk === 'in') m.push({ a: V(k), b: V(k), fa: true, fb: true });
+      }
+      if (cur) fermer(Infinity, false);
+      return { morceaux: m, indecis: indecis };
+    }
+    function redessiner() {
+      while (sous.firstChild) sous.removeChild(sous.firstChild);
+      while (dessus.firstChild) dessus.removeChild(dessus.firstChild);
+      for (var k = 0; k <= N; k++) {
+        if (!segs[k]) continue;
+        var b = bornes(k);
+        sous.appendChild(svgEl('rect', { x: b.g, y: Y0 - 9, width: b.d - b.g, height: 18, class: 'd-bande' }));
+        sous.appendChild(svgEl('path', { d: zigzag(b.g, b.d), class: 'd-zigzag' }));
+      }
+      if (segs[0]) { var ti = svgEl('text', { x: 14, y: Y0 - 18, class: 'd-inf' }); ti.textContent = '−∞'; dessus.appendChild(ti); }
+      if (segs[N]) { var ts = svgEl('text', { x: W - 18, y: Y0 - 18, class: 'd-inf' }); ts.textContent = '+∞'; dessus.appendChild(ts); }
+      for (var j = 0; j < N; j++) {
+        var e = etatMarque(j), mk = marques[j], x = X(j);
+        if (e === 'isole') { if (mk === 'in') dessus.appendChild(svgEl('circle', { cx: x, cy: Y0, r: 11, class: 'd-cercle' })); }
+        else if (e === 'borne-g' || e === 'borne-d') {
+          if (!mk) dessus.appendChild(svgEl('circle', { cx: x, cy: Y0, r: 12, class: 'd-afaire' }));
+          else dessus.appendChild(crochet(x, (e === 'borne-g') === (mk === 'in')));
+        }
+      }
+      info.textContent = '';
+    }
+    var peinture = null, fini = function () { return !!svg.closest('.quiz-carte.reussie'); };
+    function local(ev) { var p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+    function marqueSous(p) {
+      if (p.y < Y0 - 26 || p.y > Y0 + 40) return -1;            // la graduation ou son nombre
+      var k = Math.round((p.x - R) / u);
+      return k >= 0 && k < N && Math.abs(p.x - X(k)) <= Math.max(11, 0.3 * u) ? k : -1;
+    }
+    function segSous(p) { if (p.x < R) return 0; if (p.x > X(N - 1)) return N; return Math.min(N - 1, Math.floor((p.x - R) / u)) + 1; }
+    svg.addEventListener('pointerdown', function (ev) {
+      if (fini()) return;
+      ev.preventDefault();
+      var p = local(ev), k = marqueSous(p);
+      if (k >= 0) {
+        var e = etatMarque(k);
+        if (e === 'isole') marques[k] = marques[k] === 'in' ? '' : 'in';
+        else if (e !== 'interieur') marques[k] = marques[k] === 'in' ? 'out' : 'in';
+        redessiner(); return;
+      }
+      var s = segSous(p);
+      peinture = !segs[s]; segs[s] = peinture; redessiner();
+      try { svg.setPointerCapture(ev.pointerId); } catch (x) {}
+    });
+    svg.addEventListener('pointermove', function (ev) {
+      if (peinture === null || fini()) return;
+      var s = segSous(local(ev));
+      if (segs[s] !== peinture) { segs[s] = peinture; redessiner(); }
+    });
+    function lacher() { peinture = null; }
+    svg.addEventListener('pointerup', lacher); svg.addEventListener('pointercancel', lacher);
+    var cadre = el('div', 'quiz-droite-cadre'); cadre.appendChild(svg); zone.appendChild(cadre);
+    var bas = el('div', 'quiz-repere-bas quiz-droite-bas'), info = el('span', 'quiz-repere-info');
+    var eff = el('button', 'bouton secondaire petit', 'Effacer la droite'); eff.type = 'button';
+    eff.addEventListener('click', function () { for (var a = 0; a <= N; a++) segs[a] = false; for (var b = 0; b < N; b++) marques[b] = ''; redessiner(); });
+    bas.appendChild(info); bas.appendChild(eff); zone.appendChild(bas);
+    zone.appendChild(el('p', 'quiz-aide-tab', 'Touche les morceaux de la droite pour les colorier (tu peux glisser le doigt ; toucher à nouveau efface). '
+      + 'Touche une graduation pour l’entourer, ou, au bout d’une partie coloriée, pour choisir le crochet : [ le nombre est compris, ] il est exclu. Les bouts de la droite vont jusqu’à −∞ et +∞.'));
+    var mf = null;
+    if (q.ecriture) {
+      var lg = el('div', 'quiz-ligne quiz-droite-s');
+      var pre = q.ecriture === 'ensemble' ? (q.prefixe || '\\(S=\\)') + '<span class="quiz-accolade">\\(\\{\\)</span>' : (q.prefixe || '\\(S=\\)');
+      var pf = el('span', 'quiz-prefixe', pre); lg.appendChild(pf);
+      mf = entree(nouveauChamp('quiz-champ', 'Ensemble des solutions (question ' + (n + 1) + ')')); lg.appendChild(mf);
+      if (q.ecriture === 'ensemble') lg.appendChild(el('span', 'quiz-prefixe quiz-suffixe', '<span class="quiz-accolade">\\(\\}\\)</span>'));
+      zone.appendChild(el('p', 'quiz-droite-puis', q.ecriture === 'ensemble' ? 'Puis écris l’ensemble des solutions :' : 'Puis écris l’ensemble des solutions sous forme d’intervalle(s) :'));
+      zone.appendChild(lg); rendre(lg);
+      zone.appendChild(el('p', 'quiz-aide-tab', q.ecriture === 'ensemble' ? 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).'
+        : 'Crochets [ ], infini ∞ et réunion ∪ : onglet ≤∈ℝ du clavier (au clavier de l’ordinateur : « oo » donne ∞).'));
+    }
+    redessiner();
+    function rep() { var r = lire(); r.texte = mf ? mf.value : ''; return r; }
+    var lireTout = function () { return verifierDroite(q, rep()); };
+    lireTout.valeurs = function () { var r = rep(); return JSON.stringify({ droite: r.morceaux, S: r.texte }); };
+    return lireTout;
+  };
+
+  /* ----- inégalité ou encadrement tapé : −2 ⩽ x < 6, x > −4 ----- */
+  var RELATIONS = { '<': 1, '>': 1, '\\le': 1, '\\ge': 1 };
+  function lireInegalite(latex, lettre) {
+    var tk = decouper(String(latex || ''));
+    if (!tk.length) throw new Erreur('vide');
+    if (tk.indexOf('\\in') >= 0 || tk.indexOf('[') >= 0 || tk.indexOf(']') >= 0) throw new Erreur('intervalle');
+    if (tk.some(function (t) { return t === '\\infty'; })) throw new Erreur('infini');
+    function petit(o) { return o === '<' || o === '\\le'; }
+    function large(o) { return o === '\\le' || o === '\\ge'; }
+    var parts = [[]], ops = [];
+    tk.forEach(function (t) { if (RELATIONS[t]) { ops.push(t); parts.push([]); } else parts[parts.length - 1].push(t); });
+    if (!ops.length) throw new Erreur('sans');
+    if (ops.length > 2 || parts.some(function (p) { return !p.length; })) throw new Erreur('lecture');
+    function estX(p) { return p.length === 1 && p[0] === lettre; }
+    function val(p) { var v = evaluer(analyserTk(p), {}); if (!isFinite(v)) throw new Erreur('lecture'); return v; }
+    function centreAbs(p) {                                      // |x − c| (ou |c − x|) : le centre c, sinon null
+      if (p.length < 3 || p[0] !== '|' || p[p.length - 1] !== '|') return null;
+      var a = analyserTk(p.slice(1, -1)), e0 = {}, e1 = {}; e0[lettre] = 0; e1[lettre] = 1;
+      var v0 = evaluer(a, e0), v1 = evaluer(a, e1), e2 = {}; e2[lettre] = 2.5;
+      if (!isFinite(v0) || Math.abs(Math.abs(v1 - v0) - 1) > 1e-9 || Math.abs(evaluer(a, e2) - (v0 + 2.5 * (v1 - v0))) > 1e-9) return null;
+      return v1 > v0 ? -v0 : v0;
+    }
+    if (ops.length === 1 && (centreAbs(parts[0]) !== null || centreAbs(parts[1]) !== null)) {   // |x − c| < r (centre et rayon)
+      var oa = ops[0], ia = centreAbs(parts[0]) !== null ? 0 : 1, ca = centreAbs(parts[ia]), ra = val(parts[1 - ia]);
+      if (ia === 1) oa = { '<': '>', '>': '<', '\\le': '\\ge', '\\ge': '\\le' }[oa];
+      if (!petit(oa)) throw new Erreur('abs-sup');
+      if (!(ra > 0)) throw new Erreur('vide-ens');
+      return { a: ca - ra, b: ca + ra, fa: large(oa), fb: large(oa), abs: true };
+    }
+    var r = { a: -Infinity, b: Infinity, fa: false, fb: false };
+    if (ops.length === 1) {
+      var o = ops[0], v;
+      if (estX(parts[0])) { v = val(parts[1]); }
+      else if (estX(parts[1])) { v = val(parts[0]); o = { '<': '>', '>': '<', '\\le': '\\ge', '\\ge': '\\le' }[o]; }
+      else throw new Erreur('lettre');
+      if (petit(o)) { r.b = v; r.fb = large(o); } else { r.a = v; r.fa = large(o); }
+      return r;
+    }
+    if (!estX(parts[1])) throw new Erreur('milieu');
+    if (petit(ops[0]) !== petit(ops[1])) throw new Erreur('sens');
+    var g = val(parts[0]), d = val(parts[2]);
+    if (petit(ops[0])) { r.a = g; r.fa = large(ops[0]); r.b = d; r.fb = large(ops[1]); }
+    else { r.a = d; r.fa = large(ops[1]); r.b = g; r.fb = large(ops[0]); }
+    if (!(r.a < r.b)) throw new Erreur('vide-ens');
+    return r;
+  }
+  function verifierInegalite(q, latex) {
+    var x = q.variable || 'x', r;
+    try { r = lireInegalite(latex, x); }
+    catch (e) {
+      var m = {
+        vide: 'Écris une inégalité, par exemple ' + x + ' > 3 ou −1 < ' + x + ' ⩽ 4.',
+        intervalle: 'On attend une inégalité (avec <, >, ⩽ ou ⩾), pas un intervalle.',
+        infini: 'Pas de ∞ dans une inégalité : par exemple, x ∈ ]3 ; +∞[ s’écrit simplement x > 3.',
+        sans: 'Il manque le symbole <, >, ⩽ ou ⩾ (clavier 123 ou onglet ≤∈ℝ ; au clavier : « <= » donne ⩽).',
+        lettre: 'L’inégalité doit porter sur ' + x + '.',
+        milieu: 'Dans un encadrement, ' + x + ' s’écrit au milieu : a < ' + x + ' < b.',
+        sens: 'Dans un encadrement, les deux symboles vont dans le même sens (a < ' + x + ' ⩽ b).',
+        'abs-sup': 'Ici, on attend une écriture de la forme |' + x + ' − a| < r ou |' + x + ' − a| ⩽ r.',
+        'vide-ens': 'Aucun nombre ne vérifie cet encadrement : la plus petite borne s’écrit du côté de la pointe de « < ».'
+      }[e.message];
+      return { etat: 'lecture', msg: m || 'Je n’arrive pas à lire cette inégalité.' };
+    }
+    var att = lireInegalite(q.attendu, x);
+    if (att.abs && !r.abs) return { etat: 'faux', msg: 'Écris-le à l’aide d’une valeur absolue : |' + x + ' − a| < r ou |' + x + ' − a| ⩽ r, avec a le centre et r le rayon.' };
+    if (!att.abs && r.abs) return { etat: 'faux', msg: 'On attend ici une inégalité sans valeur absolue.' };
+    function pres(a, b) { return a === b || (isFinite(a) && isFinite(b) && Math.abs(a - b) < 1e-9); }
+    if (pres(r.a, att.a) && pres(r.b, att.b)) {
+      if (r.fa === att.fa && r.fb === att.fb) return { etat: 'juste' };
+      return { etat: 'faux', msg: 'Les nombres sont les bons : vérifie si chaque inégalité est stricte (<) ou large (⩽), c’est-à-dire si chaque borne est comprise ou non.' };
+    }
+    var bornesR = [r.a, r.b].filter(isFinite), bornesA = [att.a, att.b].filter(isFinite);
+    if (bornesR.length === bornesA.length && bornesR.every(function (v, i) { return pres(v, bornesA[i]); }))
+      return { etat: 'faux', msg: 'Les nombres sont les bons, mais pas le sens de l’inégalité : de quel côté sont les solutions ?' };
+    return { etat: 'faux', msg: q.indiceFaux || 'Ce n’est pas la bonne inégalité.' };
+  }
 
   /* ======================= 5 quater. Types des quiz de chapitre : saisie et figures (1ère CH03, 14 nov. 2026) ======================= */
   /* Chaque saisie rend { el, lire() → réponse (format de reponseAttendue), marquer(résultat), figer() } ; la vérification
@@ -4053,6 +4317,7 @@
     analyser: analyser, evaluer: evaluer, verifierExpr: verifierExpr, verifierCases: verifierCases, verifierEnsemble: verifierEnsemble,
     verifierIntervalles: verifierIntervalles, verifierComparer: verifierComparer, verifierTableau: verifierTableau, verifierRepere: verifierRepere,
     lireIntervalles: lireIntervalles, FORMES: FORMES, verifierCoords: verifierCoords,
+    verifierDroite: verifierDroite, verifierInegalite: verifierInegalite, lireInegalite: lireInegalite,   // 2nde CH01 (9 déc. 2026)
     // TOUS les types (quiz de chapitre, 14 nov. 2026) : réponse au format de reponseAttendue(q), voir la section 2 bis
     verifierReponse: verifierReponse, reponseAttendue: reponseAttendue,
     // pour les tests : monter un quiz sans tuile, découper une correction en étapes

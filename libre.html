@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261124b">
+<link rel="stylesheet" href="assets/site.css?v=20261209a">
 <link rel="stylesheet" href="assets/theme-cyber.css?v=20261118t">
 <link rel="stylesheet" href="assets/theme-pample.css?v=20261114a">
 <link rel="stylesheet" href="assets/theme-braquage.css?v=20261118a">
@@ -51,7 +51,17 @@
     <div class="colonne">
       <!-- Un onglet = un bouton ci-dessus + un panneau ci-dessous (même data-id / id p-…). -->
       <div class="panneau" role="tabpanel" id="p-seconde" aria-labelledby="t-seconde" data-id="seconde">
-        <p class="vide">Des exercices pour s'entraîner arriveront bientôt ici.</p>
+        <div class="ch-tuiles" data-tuiles>
+          <button type="button" class="ch-tuile" data-ouvre="c-2nde-ch01">
+            <span class="ch-tuile-n">Quiz · Chapitre 1</span>
+            <span class="ch-tuile-titre">Intervalles et valeur absolue</span>
+            <span class="ch-tuile-pied"><span class="ch-tuile-compte">Questions au hasard</span><span class="ch-tuile-fleche">›</span></span>
+          </button>
+        </div>
+        <div class="libre-contenu" id="c-2nde-ch01" hidden>
+          <button type="button" class="ch-retour" data-retour><span>‹</span> Seconde</button>
+          <div class="quiz" data-quiz-config="2nde-ch01"></div>
+        </div>
       </div>
       <div class="panneau" role="tabpanel" id="p-premiere" aria-labelledby="t-premiere" data-id="premiere" hidden>
         <!-- Une tuile par contenu : data-ouvre = id du bloc à afficher. -->
@@ -98,7 +108,8 @@
 <script src="assets/annales/annales.js?v=20261124b"></script>
 <script src="assets/quiz-automatismes.js?v=20261121b"></script>
 <script src="assets/quiz-automatismes-gen.js?v=20261121b"></script>
-<script src="assets/quiz.js?v=20261125a"></script>
+<script src="assets/quiz-2nde-ch01.js?v=20261209a"></script>
+<script src="assets/quiz.js?v=20261209a"></script>
 <script defer src="assets/mathlive/mathlive.min.js"></script>
 </body>
 </html>

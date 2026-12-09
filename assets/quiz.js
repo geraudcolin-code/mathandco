@@ -599,6 +599,7 @@
   }
   function verifierExpr(q, latex) {
     if (estSigneAttendu(q)) return verifierSigne(q, latex);
+    if (q.forme === 'intervalle') return verifierIntervalles(q, latex);   // case qui attend UN intervalle (TERM CH06 : « F est continue sur □ et sur □ »)
     if (q.limite) return verifierLimite(q, latex);
     var arbre, ra = verifierAucun(q, latex);
     if (ra) return ra;
@@ -674,7 +675,7 @@
     // rien tant que tout n'est pas rempli (sinon une 1re case fausse enregistrait 0 en quiz noté, et « Remplis toutes les
     // cases » trahissait qu'elle était juste)
     for (var i0 = 0; i0 < q.cases.length; i0++) {
-      var c0 = q.cases[i0], l0 = latexs[i0], r0 = String(l0 || '').trim() ? verifierExpr({ attendu: c0.attendu, forme: 'libre', variable: c0.variable, nombreE: c0.nombreE || q.nombreE,
+      var c0 = q.cases[i0], l0 = latexs[i0], r0 = String(l0 || '').trim() ? verifierExpr({ attendu: c0.attendu, forme: c0.forme === 'intervalle' ? 'intervalle' : 'libre', variable: c0.variable, nombreE: c0.nombreE || q.nombreE,
         entiers: c0.entiers || q.entiers, limite: c0.limite, aucun: c0.aucun }, l0) : { etat: 'lecture', msg: 'vide' };
       if (r0.etat === 'lecture') return { etat: 'lecture', msg: /vide/.test(r0.msg) ? 'Remplis toutes les cases.' : r0.msg };
     }

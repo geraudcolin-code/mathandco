@@ -46,7 +46,7 @@
   function noel() {
     if (window.__noel) { window.__noel.demarrer(); return; }
     if (document.getElementById('script-noel')) return;
-    var sc = document.createElement('script'); sc.id = 'script-noel'; sc.src = BASE + 'theme-noel.js?v=20261209c'; sc.defer = true;
+    var sc = document.createElement('script'); sc.id = 'script-noel'; sc.src = BASE + 'theme-noel.js?v=20261209d'; sc.defer = true;
     document.head.appendChild(sc);
   }
   if (mode === 'braq') document.addEventListener('DOMContentLoaded', braquage);

@@ -1,7 +1,8 @@
 /* Colinéaire — mouvement du thème « Noël » (chargé par theme.js seulement dans ce style) :
    - flocons et petits cadeaux qui tombent (canvas plein écran, ignore la souris, 30 images/s, arrêté onglet caché) ;
-   - le Père Noël en traîneau, tiré par deux rennes dont Rudolph, traverse l'écran toutes les 30 s environ en lâchant tout du long des cadeaux et des pages de DS ;
-     il fuit la souris (monte, descend, accélère) quand on s'en approche (position pilotée en JavaScript) ;
+   - le Père Noël en traîneau (deux rennes, dont Rudolph) vole partout sur le site : allers-retours d'un bord à l'autre, ronds complets, il lâche
+     en continu des cadeaux et des pages de DS, fuit la souris quand on s'en approche, et commente ce qu'il survole (exercice : « j'adore ce chapitre »,
+     contrôle : « ça, c'est donné », quiz, DM, annales, classes… : tableau REGLES) ; position et cap pilotés en JavaScript ;
    - quiz : pluie de cadeaux quand la réponse est juste ;
    - message de bienvenue « Joyeux Noël, bon courage pour le bac blanc » (une fois par visite, pages d'entrée seulement).
    Rien ne bouge si le visiteur a demandé « réduire les animations ». */
@@ -72,35 +73,112 @@
     g.beginPath(); g.ellipse(-s * .16, -h * .8 - s * .08, s * .17, s * .1, -.5, 0, 6.283); g.ellipse(s * .16, -h * .8 - s * .08, s * .17, s * .1, .5, 0, 6.283); g.fill();
     g.restore();
   }
-  // Père Noël : avance sur toute la largeur, lâche en continu des cadeaux et des pages de DS, et fuit la souris
-  var T = null, souris = null, dernierT = 0, delai = 0;
-  function bouger(dt) {
-    var w = traineau.offsetWidth, h = w * 120 / 420, cx = T.x + w * .55, cy = T.y + h * .5, v0 = Math.max(90, (larg + w * 2) / 22), R = Math.max(150, w * .6), fuit = false;
-    if (souris) {
-      var dx = cx - souris.x, dy = cy - souris.y, d = Math.sqrt(dx * dx + dy * dy);
-      if (d < R) {
-        fuit = true; var k = 1 - d / R, ux = d > 1 ? dx / d : 0, uy = d > 1 ? dy / d : (Math.random() < .5 ? -1 : 1);
-        T.vy += uy * k * 2600 * dt; T.vx += Math.abs(ux) * k * 1600 * dt + 260 * k * dt;
+  // ---------- Père Noël : il vole partout sur le site, fait des ronds et des allers-retours, fuit la souris et commente ce qu'il survole ----------
+  // Position / cap pilotés en JavaScript (direction qui tourne vers une cible tirée au hasard, de part et d'autre de l'écran ; de temps en temps un ou deux ronds complets).
+  var T = null, souris = null, dernierT = 0, delai = 0, bulle = null, bulleFin = 0, derniereBulle = 0, derniereCible = null, verif = 0, minuterieRond = 0;
+  var FUITE = ['Oh ! Oh ! Oh !', 'Hé ! Pas touche !', 'Rattrape-moi !', 'Houlà, je file !'];
+  var REGLES = [
+    [/interro|controle|evaluation|\bds\b|devoir surveille|\btest\b/, 'Ça, c’est donné !'],
+    [/bac blanc|epreuve anticipee/, 'Bon courage pour le bac blanc !'],
+    [/annale|\bbac\b|sujet/, 'Les annales : le meilleur entraînement !'],
+    [/\bdm\b|devoir maison/, 'Un devoir maison ? Un vrai cadeau !'],
+    [/quiz|automatisme|acces libre/, 'Un quiz ! Allez, on s’entraîne !'],
+    [/exercice|chapitre/, 'Oh oh oh ! J’adore ce chapitre !'],
+    [/poly|cours/, 'Le cours d’abord, c’est la base !'],
+    [/terminale/, 'Terminale ! Courage, le bac approche !'],
+    [/premiere/, 'Première : on accélère !'],
+    [/seconde/, 'Seconde : l’aventure commence !'],
+    [/espace eleves/, 'Entrez, entrez, c’est Noël !'],
+    [/colin/, 'Joyeux Noël de la part de M. Colin !'],
+    [/style|classique|cyberpunk|pamplemousse|noel/, 'Alors, le style Noël vous plaît ?'],
+    [/classe/, 'Choisissez votre classe !']
+  ];
+  var CIBLES = 'a, button, .fiche, .ch-tuile, .classe, .accueil-carte, .quiz-carte, .tuile, .bouton, h1, h2, h3, .logo, .dossier-tete, .theme-bascule';
+  function sansAccent(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function dire(texte, duree) {
+    if (!bulle) { bulle = document.createElement('div'); bulle.id = 'nl-bulle'; bulle.setAttribute('aria-hidden', 'true'); document.body.appendChild(bulle); }
+    bulle.textContent = texte; bulle.classList.add('on'); bulleFin = performance.now() + duree; derniereBulle = performance.now();
+  }
+  function commenter(w, h) {
+    // ce qui se trouve sous le traîneau (le traîneau ignore la souris : elementFromPoint voit la page)
+    var pts = [.3, .55, .8], el = null;
+    for (var i = 0; i < pts.length && !el; i++) {
+      var e = document.elementFromPoint(Math.max(1, Math.min(larg - 1, T.x + w * pts[i])), Math.max(1, Math.min(haut - 1, T.y + h * .6)));
+      el = e && e.closest ? e.closest(CIBLES) : null;
+    }
+    if (!el || el === derniereCible) return;
+    var txt = sansAccent((el.innerText || '').slice(0, 220) + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.dataset ? (el.dataset.cherche || '') : ''));
+    for (var k = 0; k < REGLES.length; k++) if (REGLES[k][0].test(txt)) { derniereCible = el; dire(REGLES[k][1], 3200); return; }
+    derniereCible = el;
+  }
+  function borne(w, h) { return { x0: w / 2 + 8, x1: Math.max(w / 2 + 9, larg - w / 2 - 8), y0: h / 2 + 64, y1: Math.max(h / 2 + 65, haut - h / 2 - 24) }; }
+  function nouvelleCible(w, h) {
+    var B = borne(w, h), gauche = T.cx < larg / 2;           // allers-retours : on alterne la moitié de l'écran visée
+    var xa = gauche ? B.x0 + (B.x1 - B.x0) * .6 : B.x0, xb = gauche ? B.x1 : B.x0 + (B.x1 - B.x0) * .4;
+    T.tx = xa + Math.random() * Math.max(1, xb - xa); T.ty = B.y0 + Math.random() * (B.y1 - B.y0);
+  }
+  function rond(w, h) {                                   // un ou deux ronds complets, tangents à la trajectoire (aucun saut)
+    var B = borne(w, h), v = T.v, essais = [150, 110, 80, 56];
+    for (var i = 0; i < essais.length; i++) for (var sg = -1; sg <= 1; sg += 2) {
+      var r = essais[i], X = T.cx + sg * r * -Math.sin(T.th), Y = T.cy + sg * r * Math.cos(T.th);
+      if (X - r >= B.x0 - w / 2 + 8 && X + r <= B.x1 + w / 2 - 8 && Y - r >= B.y0 - h / 2 + 8 && Y + r <= B.y1 + h / 2 - 8) {
+        T.rond = { sg: sg, om: v / r, reste: (1 + (Math.random() < .5 ? 1 : 0)) * 6.283 }; return;
       }
     }
-    T.vx += (v0 - T.vx) * 1.2 * dt; T.vx = Math.min(T.vx, v0 * 4.5);
-    T.vy += (T.y0 - T.y) * 1.4 * dt; T.vy *= Math.max(0, 1 - 2.6 * dt);
-    T.x += T.vx * dt; T.y += T.vy * dt;
-    var ymin = 56, ymax = Math.max(ymin + 10, haut - h - 70); if (T.y < ymin) { T.y = ymin; T.vy = Math.max(T.vy, 0); } if (T.y > ymax) { T.y = ymax; T.vy = Math.min(T.vy, 0); }
-    traineau.style.transform = 'translate(' + T.x.toFixed(1) + 'px,' + T.y.toFixed(1) + 'px) rotate(' + Math.max(-14, Math.min(14, T.vy * .03)).toFixed(1) + 'deg)';
-    traineau.classList.toggle('fuit', fuit);
-    // distribution tout au long du trajet : une page de DS ou un cadeau toutes les 0,3 à 0,5 s
-    delai -= dt;
-    if (delai <= 0 && T.x + w * .3 > 0 && T.x < larg && parts.length < 170) {
-      delai = .3 + Math.random() * .2;
-      var q = Math.random() < .5 ? feuille(T.x + w * .16, T.y + h * .62) : cadeau(T.x + w * .16, T.y + h * .62);
-      q.dx = T.vx * .012 + (Math.random() - .5) * .6; parts.push(q);
+  }
+  function bouger(dt, t) {
+    var w = traineau.offsetWidth, h = w * 120 / 420, v0 = larg < 600 ? 120 : 160, B = borne(w, h), fuit = false, om = 1.5, vc = v0;
+    // fuite devant la souris : cible à l'opposé, plus vite et virages serrés
+    if (souris) {
+      var dx = T.cx - souris.x, dy = T.cy - souris.y, d = Math.sqrt(dx * dx + dy * dy), R = Math.max(150, w * .6);
+      if (d < R) {
+        fuit = true; T.rond = null;
+        var ux = d > 1 ? dx / d : 1, uy = d > 1 ? dy / d : 0;
+        T.tx = Math.max(B.x0, Math.min(B.x1, T.cx + ux * 420)); T.ty = Math.max(B.y0, Math.min(B.y1, T.cy + uy * 420)); om = 3.6; vc = v0 * 2.3;
+        if (!T.fuyait || t - derniereBulle > 2500) dire(FUITE[(Math.random() * FUITE.length) | 0], 1400);
+      }
     }
-    if (T.x > larg + 40) { traineau.style.display = 'none'; T = null; }
+    T.fuyait = fuit;
+    if (T.rond) {
+      T.th += T.rond.sg * T.rond.om * dt; T.rond.reste -= T.rond.om * dt; om = 0; if (T.rond.reste <= 0) T.rond = null;
+    } else {
+      var ang = Math.atan2(T.ty - T.cy, T.tx - T.cx), dth = ang - T.th; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+      T.th += Math.max(-om * dt, Math.min(om * dt, dth));
+      if (Math.hypot(T.tx - T.cx, T.ty - T.cy) < 80 && !fuit) nouvelleCible(w, h);
+    }
+    T.v += (vc - T.v) * Math.min(1, 3 * dt);
+    T.cx += Math.cos(T.th) * T.v * dt; T.cy += Math.sin(T.th) * T.v * dt;
+    var dehors = T.cx < B.x0 || T.cx > B.x1 || T.cy < B.y0 || T.cy > B.y1;
+    T.cx = Math.max(B.x0, Math.min(B.x1, T.cx)); T.cy = Math.max(B.y0, Math.min(B.y1, T.cy));
+    if (dehors && T.rond) T.rond = null;
+    T.x = T.cx - w / 2; T.y = T.cy - h / 2;
+    var vx = Math.cos(T.th); if (vx > .3) T.face = 1; else if (vx < -.3) T.face = -1;
+    var phi = T.face > 0 ? T.th : T.th - Math.PI; phi = Math.atan2(Math.sin(phi), Math.cos(phi));
+    traineau.style.transform = 'translate(' + T.x.toFixed(1) + 'px,' + T.y.toFixed(1) + 'px)';
+    T.ret.style.transform = 'scaleX(' + T.face + ')'; T.inc.style.transform = 'rotate(' + (Math.max(-.5, Math.min(.5, phi * .5)) * 57.3).toFixed(1) + 'deg)';
+    traineau.classList.toggle('fuit', fuit);
+    // distribution tout au long du vol : une page de DS ou un cadeau toutes les 0,5 à 0,9 s
+    delai -= dt;
+    if (delai <= 0 && parts.length < 170) {
+      delai = .5 + Math.random() * .4;
+      var sx = T.face > 0 ? T.x + w * .16 : T.x + w * .84, q = Math.random() < .5 ? feuille(sx, T.y + h * .62) : cadeau(sx, T.y + h * .62);
+      q.dx = Math.cos(T.th) * T.v * .008 + (Math.random() - .5) * .6; parts.push(q);
+    }
+    // bulle : suit le Père Noël, reste dans l'écran
+    if (bulle) {
+      if (t > bulleFin) bulle.classList.remove('on');
+      var bw = bulle.offsetWidth, bh = bulle.offsetHeight, bx = Math.max(8, Math.min(larg - bw - 8, T.cx - bw / 2)), by = T.y - bh - 2;
+      if (by < 8) by = T.y + h + 4;
+      bulle.style.transform = 'translate(' + bx.toFixed(0) + 'px,' + by.toFixed(0) + 'px)';
+    }
+    // commentaire sur ce qui est survolé (quelques fois par seconde)
+    verif += dt;
+    if (verif > .25) { verif = 0; if (!fuit && t - derniereBulle > 3600) commenter(w, h); }
+    if (!T.rond && !fuit) { minuterieRond -= dt; if (minuterieRond <= 0) { minuterieRond = 9 + Math.random() * 8; rond(w, h); } }
   }
   function image(t) {
     id = requestAnimationFrame(image);
-    if (T && traineau) { var dt = Math.min(.05, (t - dernierT) / 1000 || .016); dernierT = t; bouger(dt); } else dernierT = t;
+    if (T && traineau) { var dt = Math.min(.05, (t - dernierT) / 1000 || .016); dernierT = t; bouger(dt, t); } else dernierT = t;
     if (t - dernier < 33) return; dernier = t;
     g.clearRect(0, 0, larg, haut);
     for (var i = parts.length - 1; i >= 0; i--) {
@@ -156,16 +234,17 @@
     '<path d="M120 58 Q142 54 158 62" stroke="#d1243a" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="160" cy="62" r="4.5" fill="#fff"/>' +
     '</svg>';
 
-  function vol() {
+  function lancer() {
     if (calme() || document.hidden || !actif() || !cv || T) return;
     if (!traineau) {
       traineau = document.createElement('div'); traineau.id = 'nl-traineau'; traineau.setAttribute('aria-hidden', 'true');
-      traineau.innerHTML = SVG + '<span class="nl-bulle">Oh\u00a0! Oh\u00a0! Oh\u00a0!</span>'; document.body.appendChild(traineau);
+      traineau.innerHTML = '<div class="nl-ret"><div class="nl-incl">' + SVG + '</div></div>'; document.body.appendChild(traineau);
     }
     traineau.style.display = 'block';
-    var w = traineau.offsetWidth, y0 = Math.max(60, Math.min(haut * .62, haut * (.12 + Math.random() * .3)));
-    T = { x: -w - 30, y: y0, y0: y0, vx: Math.max(90, (larg + w * 2) / 22), vy: 0 }; delai = .2; dernierT = performance.now();
-    bouger(.016);
+    var w = traineau.offsetWidth, h = w * 120 / 420;
+    T = { cx: -w * .4, cy: Math.max(h / 2 + 70, haut * .3), th: 0, v: 160, face: 1, tx: larg * .5, ty: haut * .35, rond: null, fuyait: false, ret: traineau.querySelector('.nl-ret'), inc: traineau.querySelector('.nl-incl') };
+    traineau.style.display = 'block'; delai = .6; minuterieRond = 6 + Math.random() * 5; dernierT = performance.now();
+    bouger(.016, dernierT);
   }
   function pluieCadeaux() { if (!actif() || !cv) return; for (var i = 0; i < 12; i++) parts.push(cadeau(Math.random() * larg, -20 - Math.random() * 160)); }
 
@@ -202,15 +281,16 @@
       id = requestAnimationFrame(image); document.addEventListener('visibilitychange', vis);
     }
     if (!ecoute) { document.addEventListener('quiz:juste', pluieCadeaux); addEventListener('pointermove', surSouris, { passive: true }); document.documentElement.addEventListener('mouseleave', ailleurs); ecoute = true; }
-    if (!minuterie) { setTimeout(vol, 2500); minuterie = setInterval(vol, 30000); }
+    if (!minuterie) { minuterie = setTimeout(lancer, 1800); }
   }
   function vis() { cancelAnimationFrame(id); if (!document.hidden && cv) id = requestAnimationFrame(image); }
   function arreter() {
     cancelAnimationFrame(id); removeEventListener('resize', taille); document.removeEventListener('visibilitychange', vis);
     document.removeEventListener('quiz:juste', pluieCadeaux); removeEventListener('pointermove', surSouris); document.documentElement.removeEventListener('mouseleave', ailleurs); ecoute = false; T = null; souris = null;
     if (cv) { cv.remove(); cv = null; g = null; }
-    if (traineau) { traineau.remove(); traineau = null; }
-    if (minuterie) { clearInterval(minuterie); minuterie = null; }
+    if (traineau) { traineau.remove(); traineau = null; } derniereCible = null;
+    if (minuterie) { clearTimeout(minuterie); minuterie = null; }
+    if (bulle) { bulle.remove(); bulle = null; }
     parts = [];
     if (voeux) { voeux.remove(); voeux = null; document.removeEventListener('keydown', toucheVoeux); }
   }

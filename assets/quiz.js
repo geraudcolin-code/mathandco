@@ -1603,7 +1603,7 @@
     var inter = [''];                 // un signe (tableau de signes) ou une flèche (variations) par intervalle
     var sgn = [''];                   // tableau de variations avec ligne de signe : un signe par intervalle
     var imgG = nouveauChamp('quiz-champ petit', 'Image de la première valeur'), imgD = nouveauChamp('quiz-champ petit', 'Image de la dernière valeur');
-    var lab = el('span', null, '\\(x\\)'); rendre(lab);
+    var lab = el('span', null, '\\(' + lettreX(q) + '\\)'); rendre(lab);
     var labL = el('span', null, vari ? (q.label || 'variation de \\(f\\)') : q.ligne.label); rendre(labL);
     var labS = ls ? el('span', null, ls.label || 'signe de \\(f\'(x)\\)') : null; if (labS) rendre(labS);
     var finiG = !q.bornes || isFinite(nbTableau(q.bornes[0])), finiD = !q.bornes || isFinite(nbTableau(q.bornes[1]));
@@ -3324,9 +3324,14 @@
      traits, puis un signe par clic), la ligne des variations (l'image de départ, puis une flèche et son image par clic),
      et (q.convexite, quiz TERM CH05) la ligne « convexité de f » : un mot par clic, convexe en vert, concave en bleu,
      comme dans les tableaux de M. Colin. */
+  /* Variable de la ligne des abscisses d'un tableau de signes / de variations (quiz TERM CH06, 9 déc. 2026 : « t » d'un sujet
+     du bac) : q.labelX, une lettre (indice permis : « t », « x_0 ») ; toute autre écriture (paquet d'un quiz noté) : « x ». */
+  function lettreX(q) { var v = q && q.labelX; return typeof v === 'string' && /^[a-zA-Z](?:_\{?[a-zA-Z0-9]{1,3}\}?)?$/.test(v) ? v : 'x'; }
   function tableauCorrection(q, ajouter) {
     var vari = q.type === 'variations', ls = vari ? q.ligneSigne : q.ligne, b = q.bornes || [-Infinity, Infinity], xs = [b[0]].concat(q.valeurs, [b[1]]), n = q.valeurs.length;
     var cadre = el('div', 'quiz-tab-cadre qv-tab-cadre'), t = el('div', 'quiz-tab qv-tab' + (vari ? ' quiz-var' : '') + (vari && ls ? ' quiz-var-signe' : '') + (q.convexite ? ' qv-avec-cvx' : ''));
+    // une valeur de x en fraction (3π/2) : la ligne des x prend de la marge en haut et en bas (elle touchait le bord de la case)
+    if (xs.some(function (x) { return /\\d?frac/.test(texTableau(x)); })) t.classList.add('qv-tab-xfrac');
     var cols = ['max-content'];
     for (var c = 0; c < 2 * n + 3; c++) cols.push(c % 2 === 0 ? 'auto' : 'minmax(1.8em, 1fr)');
     t.style.gridTemplateColumns = cols.join(' ');
@@ -3336,7 +3341,7 @@
       t.appendChild(c); return c;
     }
     var k1 = ajouter(), i, k;
-    cellule('tlab tx', '\\(x\\)', k1);
+    cellule('tlab tx', '\\(' + lettreX(q) + '\\)', k1);
     xs.forEach(function (x, j) { cellule('tx tval', '\\(' + texTableau(x) + '\\)', k1); if (j < xs.length - 1) cellule('tx tint', null); });
     function ligneSignes(L, cls, label, note) {
       var lab = cellule('tlab' + cls + (note ? ' tnote' : ''), label, note ? ajouter() : k1);   // avec une justification : l'étiquette à son clic,
@@ -3395,7 +3400,7 @@
   function dessinerSV(q, r) {
     var vari = q.type === 'variations', lg = { traits: r.traits || [], signes: r.signes || [], label: q.ligneLabel || (q.ligne || q.ligneSigne || {}).label };
     var p = { type: q.type, bornes: [r.gauche || '?', r.droite || '?'], valeurs: (r.valeurs || []).map(function (v) { return v || '?'; }),
-      fleches: r.fleches || [], images: r.images || [], label: q.label };
+      fleches: r.fleches || [], images: r.images || [], label: q.label, labelX: q.labelX };
     if (vari) { if ((r.signes || []).length || q.ligneSigne) p.ligneSigne = lg; } else p.ligne = lg;
     var f = tableauCorrection(p, function () { return 0; });
     f.classList.add('nt-sv'); f.querySelectorAll('.qv-e').forEach(function (e) { e.classList.add('vu'); }); rendre(f);
@@ -3554,21 +3559,49 @@
   }
   function collerFigure(b) {                    // collée en haut du volet pendant qu'on la complète, si la hauteur le permet
     var corps = b.closest('.qv-corps'); if (!corps) return;
-    var h = b.offsetHeight, H = corps.clientHeight, cache = 0;
+    var w = b._fen, y0 = w ? w.scrollTop : 0;
+    if (w) w.style.maxHeight = '';                // une figure en fenêtre (plus bas) est mesurée entière
     // un programme (TERM CH02), seul ou au-dessus de son tableau d'état, reste collé jusqu'à 62 % de la hauteur ; programme
     // et tableau trop hauts ensemble (téléphone) : le bloc est collé avec un haut NÉGATIF, le programme défile hors de vue
     // et le tableau qui se remplit reste visible (relecture du 19 nov. 2026)
-    var prog = b.querySelector('.qz-code-corr'), lim = prog && !b.querySelector('svg, img') ? 0.62 : 0.46;
-    var tab = prog && b.querySelector('.qz-tab-cadre');
-    if (tab && h > H * lim) {
-      cache = Math.max(0, Math.round(tab.getBoundingClientRect().top - b.getBoundingClientRect().top) - 2);   // dans la marge entre les deux
-      h -= cache; lim = 0.46;
+    var prog = b.querySelector('.qz-code-corr'), tab = prog && b.querySelector('.qz-tab-cadre');
+    function mesure(H) {
+      var h = b.offsetHeight, lim = prog && !b.querySelector('svg, img') ? 0.62 : 0.46, cache = 0;
+      if (tab && h > H * lim) {
+        cache = Math.max(0, Math.round(tab.getBoundingClientRect().top - b.getBoundingClientRect().top) - 2);   // dans la marge entre les deux
+        h -= cache; lim = 0.46;
+      }
+      return { h: h, cache: cache, colle: h > 0 && h <= H * lim };
     }
-    var colle = h > 0 && h <= H * lim;
+    var H = corps.clientHeight, m = mesure(H);
+    // TABLEAU à compléter ou PROGRAMME encore trop haut pour rester collé (quiz TERM CH06, 9 déc. 2026 : sur iPhone 13, 269 px de
+    // correction ; tableaux de la dichotomie de 232 à 504 px, valeurs écrites hors de vue) : sur téléphone, la feuille monte plus
+    // haut (qv-grand) ; s'il le faut encore, la figure est collée dans une FENÊTRE (la moitié du volet) qui défile d'elle-même
+    // jusqu'à la valeur écrite à l'étape, ou jusqu'à la ligne lue du programme (suivreFenetre). Jamais un arbre ni une image.
+    var apte = m.h > 0 && !b.querySelector('.qz-arbre-cadre, img') && !!b.querySelector('.qz-tab, .qz-code-corr');
+    var vol = b.closest('.quiz-volet');
+    if (!m.colle && apte && vol && !vol.classList.contains('qv-grand') && window.matchMedia && window.matchMedia('(max-width: 999px)').matches) {
+      vol.classList.add('qv-grand'); H = corps.clientHeight; m = mesure(H);
+    }
+    var fen = !m.colle && apte;
+    if (fen && !w) { w = el('div', 'qz-fenetre-int'); while (b.firstChild) w.appendChild(b.firstChild); b.appendChild(w); b._fen = w; }
+    if (w) { w.style.maxHeight = fen ? Math.max(110, Math.round(H * 0.5)) + 'px' : ''; w.scrollTop = y0; }
+    var colle = m.colle || fen, cache = fen ? 0 : m.cache;
+    b.classList.toggle('qz-fenetre', fen);
     b.style.top = colle && cache ? -cache + 'px' : '';
     b.style.setProperty('--qz-cache', (colle && cache ? cache : 0) + 'px');   // le cache de la marge du haut passe au-dessus du tableau
     b.classList.toggle('colle-haut', colle && cache > 0);
     b.classList.toggle('colle', colle);
+  }
+  function suivreFenetre(f, k) {                // figure en fenêtre : la valeur écrite à l'étape k (sinon la ligne lue du programme) en vue
+    var w = f._fen; if (!w) return;
+    var cible = null;
+    Array.prototype.forEach.call(w.querySelectorAll('.qv-e.vu'), function (x) { if (+x.dataset.e === k && x.getBoundingClientRect().height) cible = x; });
+    if (!cible) cible = w.querySelector('.qz-code-corr.qz-py-actif .qz-py-bande');
+    if (!cible) return;
+    var W = w.getBoundingClientRect(), r = cible.getBoundingClientRect();
+    if (r.top >= W.top + 2 && r.bottom <= W.bottom - 2) return;
+    w.scrollTop = Math.max(0, w.scrollTop + (r.top + r.height / 2) - (W.top + W.height / 2));   // sans animation : le reste du volet se mesure ensuite
   }
   /* Intitulé d'une capture du cours (texte de remplacement, titre de l'agrandissement) : window.QUIZ_COURS_NOMS[clé]
      quand la page le donne (« Remarque : incompatibles et indépendants (p. 51) ») ; sinon déduit de la clé : « Définition 1 »,
@@ -3746,6 +3779,7 @@
     });
     surligner(et.racine);
     (et.majs || []).forEach(function (f) { f(et.k, anime); });   // flèches, barres, cadre du développement pas à pas
+    Array.prototype.forEach.call(et.racine.querySelectorAll('.qz-fig-corr.qz-fenetre'), function (f) { suivreFenetre(f, et.k); });
     var der = neufs[neufs.length - 1];
     if (der) {                                    // garder la dernière étape à l'écran, sans faire défiler la page
       var r = der.getBoundingClientRect(), c = v.corps.getBoundingClientRect(), haut = c.top, colles = [];
@@ -3799,6 +3833,7 @@
     }
     v.quiz = quiz; v.n = n; v.e = c._etapes;
     v.titre.innerHTML = 'Correction <span class="qv-num">· question ' + (n + 1) + '</span>';
+    v.el.classList.remove('qv-grand');              // la feuille du téléphone reprend sa hauteur (collerFigure la remonte s'il le faut)
     v.corps.innerHTML = ''; v.corps.appendChild(c._rappel); v.corps.appendChild(v.e.racine); v.corps.scrollTop = 0;
     v.el.classList.add('ouvert'); v.el.setAttribute('aria-hidden', 'false'); v.el.inert = false;
     document.body.classList.add('volet-ouvert');
@@ -3849,7 +3884,7 @@
      de la banque, variante générée comprise ; tableau, arbre, propositions dans l'ordre affiché, parties d'un exercice ;
      ni correction, ni image), sa réponse (LaTeX tapé, case par case, proposition cochée…), la bonne réponse, le détail
      case par case / question par question et le message de l'erreur repérée. notes.html le relit (clé privée). */
-  var CHAMPS_RAPPORT = ['type', 'label', 'enonce', 'enonceApres', 'prefixe', 'suffixe', 'gauche', 'droite', 'tableau', 'arbre', 'modele', 'propositions', 'figureAlt'];
+  var CHAMPS_RAPPORT = ['type', 'label', 'labelX', 'enonce', 'enonceApres', 'prefixe', 'suffixe', 'gauche', 'droite', 'tableau', 'arbre', 'modele', 'propositions', 'figureAlt'];
   /* Figures du rapport (M. Colin, 25 nov. 2026 : « voir les éléments de la question comme les tableaux ou les courbes ») :
      une image n'est toujours pas envoyée, mais son EMPREINTE l'est (« [figure:clé] », q.figure = clé) ; notes.js retrouve
      l'image dans assets/notes-figures/<quiz>.bin (chiffré pour le professeur, écrit par docs/quiz/notes/figures_notes.py,

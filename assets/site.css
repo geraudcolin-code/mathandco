@@ -871,6 +871,7 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .qv-tab-cadre { margin: 8px 0 14px; }
 .qv-tab { font-size: 1.02rem; }
 .qv-tab .tcell { min-height: 42px; }
+.qv-tab-xfrac .tcell.tx { padding-top: 7px; padding-bottom: 7px; }   /* ligne des x avec une fraction (3π/2) : de l'air (TERM CH06) */
 .qv-tab.quiz-var .tcell.timg, .qv-tab.quiz-var .tcell.tint:not(.tx) { min-height: 104px; }
 .qv-tab .tcell.tint { position: relative; }
 .qv-tab .tcell.tint > .qv-fleche { position: absolute; inset: 0; }
@@ -1240,6 +1241,9 @@ math-field.quiz-champ.qz-juste { border-color: var(--vert); border-style: solid;
 .qz-py-ch { color: #2e7d32; }
 .qz-py-cm { color: #6f7889; font-style: italic; }
 @media (max-width: 520px) { .qz-code { font-size: .88rem; padding-right: 8px; } }
+/* programme DANS une carte de QCM (TERM CH06, dichotomie : « while abs(b-a)>=0.001 : » coupé, 283 px pour 222) : sous 520 px,
+   plus petit et sans numéros de ligne (une proposition ne renvoie jamais à une ligne) */
+@media (max-width: 520px) { .qz-prop .qz-code { font-size: .78rem; padding-left: 8px; padding-right: 6px; } .qz-prop .qz-py-ligne::before { content: none; } }
 /* correction : le programme recopié, une flèche qui GLISSE de ligne en ligne, la ligne lue surlignée */
 .qz-code-corr { position: relative; }
 .qz-code-corr .qz-code { margin: 0 0 4px; padding-left: 24px; }
@@ -1249,6 +1253,12 @@ math-field.quiz-champ.qz-juste { border-color: var(--vert); border-style: solid;
   transition: transform .5s var(--courbe), height .3s, opacity .3s; pointer-events: none; z-index: 2; }
 .qz-code-corr.qz-py-actif .qz-py-fleche, .qz-code-corr.qz-py-actif .qz-py-bande { opacity: 1; }
 .qz-fig-corr > .qz-code-corr + .qz-tab-cadre { margin-top: 8px; }
+/* figure à compléter trop haute pour rester collée (TERM CH06, 9 déc. 2026) : collée dans une fenêtre qui défile seule (quiz.js,
+   collerFigure / suivreFenetre) ; sur téléphone, la feuille monte d'abord plus haut */
+.qz-fig-corr.qz-fenetre > .qz-fenetre-int { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.qz-fenetre-int > .qz-corr-titre { margin: 4px 0 8px; }
+.qz-fenetre-int > .qz-code-corr + .qz-tab-cadre { margin-top: 8px; }
+@media (max-width: 999px) { .quiz-volet.qv-grand { height: min(86vh, 720px); } }
 /* téléphone : le programme du volet resserré, pour rester collé en haut pendant qu'on lit la correction (la flèche visible) */
 @media (max-width: 520px) { .qz-code-corr .qz-code { font-size: .8rem; line-height: 1.42; padding-top: 5px; padding-bottom: 5px; } }
 @media (prefers-reduced-motion: reduce) { .qz-py-fleche, .qz-py-bande { transition: none; } }

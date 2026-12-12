@@ -544,11 +544,11 @@
   var INF_P = { t: 'num', v: Infinity, infini: true }, INF_M = { t: 'neg', a: INF_P };
   function verifierLimite(q, latex) {
     var att = String(q.attendu).replace(/\s+|[{}]/g, ''), attAucun = /^aucune?$/.test(att), avecMot = !!(q.aucun || attAucun);
-    var lire = 'Écris la limite : un nombre, +∞ ou −∞' + (avecMot ? ', ou le mot « ' + motAucun(q) + ' » si la suite n’a pas de limite' : '') + '.';
+    var lire = 'Écris la limite : un nombre, +∞ ou −∞' + (avecMot ? ', ou le mot « ' + motAucun(q) + ' » si ' + (q.limiteDe || 'la suite') + ' n’a pas de limite' : '') + '.';
     latex = nettoyer(q, latex);
     var mot = motTape(latex);
     if (mot) {
-      if (avecMot && /^aucune?s?$/.test(mot)) return attAucun ? { etat: 'juste' } : { etat: 'faux', msg: q.indiceAucun || 'Cette suite a une limite : cherche-la.' };
+      if (avecMot && /^aucune?s?$/.test(mot)) return attAucun ? { etat: 'juste' } : { etat: 'faux', msg: q.indiceAucun || (q.limiteDe ? 'Cette limite existe : cherche-la.' : 'Cette suite a une limite : cherche-la.') };
       return { etat: 'lecture', msg: lire };
     }
     var tk;
@@ -584,7 +584,22 @@
     }
     return r;
   }
+  /* SIGNE attendu (quiz TERM CH06, 9 déc. 2026 : tableau d'une dichotomie, « signe de f(a) ») : une case (ou une question
+     « expr ») dont l'attendu est « + » ou « − » ; l'élève tape + ou − (le vrai moins « − » et « \\text{+} » acceptés).
+     Autre écriture : message gris « Écris le signe + ou − » (rien n'est jugé) ; l'autre signe : faux (indiceFaux). */
+  var SIGNE_SEUL = /^\s*(?:\\text\{\s*)?([+\-\u2212])(?:\s*\})?\s*$/;
+  function signeDe(t) { var m = SIGNE_SEUL.exec(String(t == null ? '' : t)); return m ? (m[1] === '+' ? '+' : '-') : ''; }
+  function estSigneAttendu(q) { return typeof q.attendu === 'string' && !!signeDe(q.attendu); }
+  function verifierSigne(q, latex) {
+    var t = String(latex || '').replace(/\\[,;:! ]|~/g, '').replace(/^\{+|\}+$/g, '').trim();
+    if (!t) return { etat: 'lecture', msg: 'vide' };
+    var s = signeDe(t);
+    if (!s) return { etat: 'lecture', msg: 'Écris seulement le signe : + ou −.' };
+    return s === signeDe(q.attendu) ? { etat: 'juste' } : { etat: 'faux', msg: q.indiceFaux || '' };
+  }
   function verifierExpr(q, latex) {
+    if (estSigneAttendu(q)) return verifierSigne(q, latex);
+    if (q.forme === 'intervalle') return verifierIntervalles(q, latex);   // case qui attend UN intervalle (TERM CH06 : « F est continue sur □ et sur □ »)
     if (q.limite) return verifierLimite(q, latex);
     var arbre, ra = verifierAucun(q, latex);
     if (ra) return ra;
@@ -660,7 +675,7 @@
     // rien tant que tout n'est pas rempli (sinon une 1re case fausse enregistrait 0 en quiz noté, et « Remplis toutes les
     // cases » trahissait qu'elle était juste)
     for (var i0 = 0; i0 < q.cases.length; i0++) {
-      var c0 = q.cases[i0], l0 = latexs[i0], r0 = String(l0 || '').trim() ? verifierExpr({ attendu: c0.attendu, forme: 'libre', variable: c0.variable, nombreE: c0.nombreE || q.nombreE,
+      var c0 = q.cases[i0], l0 = latexs[i0], r0 = String(l0 || '').trim() ? verifierExpr({ attendu: c0.attendu, forme: c0.forme === 'intervalle' ? 'intervalle' : 'libre', variable: c0.variable, nombreE: c0.nombreE || q.nombreE,
         entiers: c0.entiers || q.entiers, limite: c0.limite, aucun: c0.aucun }, l0) : { etat: 'lecture', msg: 'vide' };
       if (r0.etat === 'lecture') return { etat: 'lecture', msg: /vide/.test(r0.msg) ? 'Remplis toutes les cases.' : r0.msg };
     }
@@ -681,7 +696,7 @@
     for (var i = 0; i < q.cases.length; i++) {
       var c = q.cases[i];
       var sq = { attendu: c.attendu, forme: c.forme || 'nombre', variable: c.variable, tolerance: c.tolerance, suffixe: c.suffixe, pieges: c.pieges, nombreE: c.nombreE || q.nombreE,
-        entiers: c.entiers || q.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun };
+        entiers: c.entiers || q.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun, limiteDe: c.limiteDe };
       var r = verifierExpr(sq, latexs[i]);
       if (r.etat === 'lecture') return { etat: 'lecture', msg: /vide/.test(r.msg) || !String(latexs[i] || '').trim() ? 'Remplis toutes les cases.' : r.msg };
       if (r.etat !== 'juste') {
@@ -815,7 +830,7 @@
   /* ----- tableaux de signes et de variations : état lu dans le tableau ----- */
   function verifierTableau(q, e) {
     if (e && e.erreur) return { etat: 'lecture', msg: e.erreur };
-    var b = q.bornes || [-Infinity, Infinity];
+    var b = (q.bornes || [-Infinity, Infinity]).map(nbTableau);   // bornes en nombres ou en LaTeX (« +\\infty » : ]0 ; +∞[, TERM CH06)
     if (!(Math.abs(e.gauche - b[0]) < 1e-9 || e.gauche === b[0]) || !(Math.abs(e.droite - b[1]) < 1e-9 || e.droite === b[1]))
       return { etat: 'faux', msg: q.bornes ? 'Les extrémités de la ligne des x sont les bornes de l’intervalle d’étude.' : 'Regarde les extrémités de la ligne des x.' };
     var vals = e.valeurs;
@@ -833,10 +848,16 @@
       }
       if (e.fleches.some(function (f) { return !f; })) return { etat: 'faux', msg: 'Il reste des flèches à placer.' };
       for (var f = 0; f < e.fleches.length; f++) if (e.fleches[f] !== q.fleches[f]) return { etat: 'faux', msg: 'Il y a une erreur dans le sens des flèches.' };
+      // images au bout des flèches ; une LIMITE (+∞, −∞ ou un nombre) à une borne infinie ou ouverte (quiz TERM CH06,
+      // 9 déc. 2026 : q.images[0] ou le dernier non nul pour une borne infinie ; « +\\infty » accepté partout)
+      var bb = b, nI = q.images.length;
+      var lim = q.images.some(function (v, j) { return v != null && (!isFinite(nbTableau(v)) || (j === 0 && !isFinite(bb[0])) || (j === nI - 1 && !isFinite(bb[1]))); });
       for (var m = 0; m < q.images.length; m++) {
         if (q.images[m] == null) continue;
-        if (!isFinite(e.images[m])) return { etat: 'lecture', msg: 'Écris les images sous chaque valeur de x (au bout des flèches).' };
-        if (Math.abs(e.images[m] - nbTableau(q.images[m])) > 1e-9) return { etat: 'faux', msg: 'Les flèches sont justes : vérifie les valeurs écrites au bout des flèches.' };
+        var ei = e.images[m], ai = nbTableau(q.images[m]);
+        if (ei == null || (typeof ei === 'number' && isNaN(ei))) return { etat: 'lecture', msg: lim ? 'Écris les images au bout des flèches, et les limites aux bornes.' : 'Écris les images sous chaque valeur de x (au bout des flèches).' };
+        if (isFinite(ai) && isFinite(ei) ? Math.abs(ei - ai) > 1e-9 : ei !== ai)
+          return { etat: 'faux', msg: lim ? 'Les flèches sont justes : vérifie les valeurs et les limites écrites au bout des flèches.' : 'Les flèches sont justes : vérifie les valeurs écrites au bout des flèches.' };
       }
       return { etat: 'juste' };
     }
@@ -897,7 +918,7 @@
   function sansReponse(x) { return x == null || x === '' || (typeof x === 'string' && !x.trim()) || (typeof x === 'number' && x < 0); }
   function caseVerif(c) {                       // une case (tableau, arbre) vérifiée comme une question « expr »
     return { attendu: c.attendu, forme: c.forme || 'nombre', variable: c.variable, tolerance: c.tolerance, suffixe: c.suffixe, pieges: c.pieges, positifs: c.positifs, nombreE: c.nombreE,
-      entiers: c.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun };
+      entiers: c.entiers, limite: c.limite, aucun: c.aucun, indiceSigne: c.indiceSigne, indiceAucun: c.indiceAucun, limiteDe: c.limiteDe, indiceFaux: c.indiceFaux };
   }
   function estVraiFaux(q) { return q.droite && q.droite.length === 2 && /^vrai$/i.test(String(q.droite[0]).trim()) && /^faux$/i.test(String(q.droite[1]).trim()); }
 
@@ -968,7 +989,9 @@
       else if (r.etat !== 'juste') { faux.push(k); if (!msgCase && r.msg) msgCase = r.msg; }
     });
     if (vides.length) return { etat: 'lecture', msg: 'Remplis toutes les cases.', vides: vides };
-    if (illisibles.length) return { etat: 'lecture', msg: 'Je n’arrive pas à lire ' + (illisibles.length > 1 ? 'certaines cases' : 'une des cases') + ' : vérifie l’écriture.', illisibles: illisibles };
+    if (illisibles.length) return { etat: 'lecture', msg: illisibles.every(function (k) { return estSigneAttendu(q.cases[k]); })   // cases « signe » (TERM CH06)
+      ? 'Écris seulement le signe dans ' + (illisibles.length > 1 ? 'les cases en question' : 'la case du signe') + ' : + ou −.'
+      : 'Je n’arrive pas à lire ' + (illisibles.length > 1 ? 'certaines cases' : 'une des cases') + ' : vérifie l’écriture.', illisibles: illisibles };
     if (!faux.length) return { etat: 'juste' };
     if (q.variantes && detailGrille(q, rep).every(Boolean)) return { etat: 'juste' };   // autre remplissage juste (variantes)
     // ordre des messages : piège ou forme d'une case, puis la cohérence (totaux, somme 1, produit le long d'un chemin), puis le compte
@@ -1120,7 +1143,7 @@
       case 'ensemble': return q.valeurs.map(num).join(';');
       case 'coords': return q.valeurs.slice();
       case 'signes': case 'variations': {
-        var b = q.bornes || [-Infinity, Infinity], lg = q.ligne || q.ligneSigne;
+        var b = (q.bornes || [-Infinity, Infinity]).map(nbTableau), lg = q.ligne || q.ligneSigne;
         return { gauche: b[0], droite: b[1], valeurs: q.valeurs.map(nbTableau), traits: lg ? lg.traits.slice() : [], signes: lg ? lg.signes.slice() : [],
           fleches: (q.fleches || []).slice(), images: (q.images || []).map(nbTableau) };
       }
@@ -1580,11 +1603,16 @@
     var inter = [''];                 // un signe (tableau de signes) ou une flèche (variations) par intervalle
     var sgn = [''];                   // tableau de variations avec ligne de signe : un signe par intervalle
     var imgG = nouveauChamp('quiz-champ petit', 'Image de la première valeur'), imgD = nouveauChamp('quiz-champ petit', 'Image de la dernière valeur');
-    var lab = el('span', null, '\\(x\\)'); rendre(lab);
+    var lab = el('span', null, '\\(' + lettreX(q) + '\\)'); rendre(lab);
     var labL = el('span', null, vari ? (q.label || 'variation de \\(f\\)') : q.ligne.label); rendre(labL);
     var labS = ls ? el('span', null, ls.label || 'signe de \\(f\'(x)\\)') : null; if (labS) rendre(labS);
-    var finiG = !q.bornes || isFinite(q.bornes[0]), finiD = !q.bornes || isFinite(q.bornes[1]);
+    var finiG = !q.bornes || isFinite(nbTableau(q.bornes[0])), finiD = !q.bornes || isFinite(nbTableau(q.bornes[1]));
     if (!q.bornes) finiG = finiD = false;
+    // LIMITES aux bornes infinies (quiz TERM CH06, 9 déc. 2026) : une case au bout de la flèche dès que la question attend
+    // une image à cette extrémité (q.images[0] / le dernier non nul) ; l'élève y tape +∞, −∞ ou un nombre
+    var limG = vari && !finiG && q.images && q.images[0] != null, limD = vari && !finiD && q.images && q.images[q.images.length - 1] != null;
+    finiG = finiG || limG; finiD = finiD || limD;
+    var avecLim = limG || limD || (vari && (q.images || []).some(function (v) { return v != null && !isFinite(nbTableau(v)); }));
     var touche = false, fige = false;
 
     function cellule(classe, contenu) { var c = el('div', 'tcell ' + (classe || '')); if (contenu) c.appendChild(contenu); tab.appendChild(c); return c; }
@@ -1675,7 +1703,7 @@
     dessiner();
     wrap.appendChild(tab); box.appendChild(wrap);
     var aide = el('p', 'quiz-aide-tab', vari
-      ? 'Le bouton <b>+</b> ajoute une valeur de \\(x\\) (× la retire).' + (ls ? ' Touche une case de la ligne du signe pour y mettre + ou −, et un trait pour choisir : pointillés, trait avec un 0, ou double trait (valeur interdite).' : '') + ' Touche un rond pour tracer la flèche (montante, puis descendante), et écris les images au bout des flèches.'
+      ? 'Le bouton <b>+</b> ajoute une valeur de \\(x\\) (× la retire).' + (ls ? ' Touche une case de la ligne du signe pour y mettre + ou −, et un trait pour choisir : pointillés, trait avec un 0, ou double trait (valeur interdite).' : '') + ' Touche un rond pour tracer la flèche (montante, puis descendante), et écris les images au bout des flèches' + (avecLim ? ' (aux bornes : les limites, +∞ ou −∞ dans l’onglet ≤∈ℝ).' : '.')
       : 'Le bouton <b>+</b> ajoute une valeur de \\(x\\) (× la retire). Touche une case pour y mettre + ou −, et un trait pour choisir : pointillés, trait avec un 0, ou double trait (valeur interdite).');
     box.appendChild(aide); rendre(aide);
 
@@ -3296,9 +3324,14 @@
      traits, puis un signe par clic), la ligne des variations (l'image de départ, puis une flèche et son image par clic),
      et (q.convexite, quiz TERM CH05) la ligne « convexité de f » : un mot par clic, convexe en vert, concave en bleu,
      comme dans les tableaux de M. Colin. */
+  /* Variable de la ligne des abscisses d'un tableau de signes / de variations (quiz TERM CH06, 9 déc. 2026 : « t » d'un sujet
+     du bac) : q.labelX, une lettre (indice permis : « t », « x_0 ») ; toute autre écriture (paquet d'un quiz noté) : « x ». */
+  function lettreX(q) { var v = q && q.labelX; return typeof v === 'string' && /^[a-zA-Z](?:_\{?[a-zA-Z0-9]{1,3}\}?)?$/.test(v) ? v : 'x'; }
   function tableauCorrection(q, ajouter) {
     var vari = q.type === 'variations', ls = vari ? q.ligneSigne : q.ligne, b = q.bornes || [-Infinity, Infinity], xs = [b[0]].concat(q.valeurs, [b[1]]), n = q.valeurs.length;
     var cadre = el('div', 'quiz-tab-cadre qv-tab-cadre'), t = el('div', 'quiz-tab qv-tab' + (vari ? ' quiz-var' : '') + (vari && ls ? ' quiz-var-signe' : '') + (q.convexite ? ' qv-avec-cvx' : ''));
+    // une valeur de x en fraction (3π/2) : la ligne des x prend de la marge en haut et en bas (elle touchait le bord de la case)
+    if (xs.some(function (x) { return /\\d?frac/.test(texTableau(x)); })) t.classList.add('qv-tab-xfrac');
     var cols = ['max-content'];
     for (var c = 0; c < 2 * n + 3; c++) cols.push(c % 2 === 0 ? 'auto' : 'minmax(1.8em, 1fr)');
     t.style.gridTemplateColumns = cols.join(' ');
@@ -3308,7 +3341,7 @@
       t.appendChild(c); return c;
     }
     var k1 = ajouter(), i, k;
-    cellule('tlab tx', '\\(x\\)', k1);
+    cellule('tlab tx', '\\(' + lettreX(q) + '\\)', k1);
     xs.forEach(function (x, j) { cellule('tx tval', '\\(' + texTableau(x) + '\\)', k1); if (j < xs.length - 1) cellule('tx tint', null); });
     function ligneSignes(L, cls, label, note) {
       var lab = cellule('tlab' + cls + (note ? ' tnote' : ''), label, note ? ajouter() : k1);   // avec une justification : l'étiquette à son clic,
@@ -3367,7 +3400,7 @@
   function dessinerSV(q, r) {
     var vari = q.type === 'variations', lg = { traits: r.traits || [], signes: r.signes || [], label: q.ligneLabel || (q.ligne || q.ligneSigne || {}).label };
     var p = { type: q.type, bornes: [r.gauche || '?', r.droite || '?'], valeurs: (r.valeurs || []).map(function (v) { return v || '?'; }),
-      fleches: r.fleches || [], images: r.images || [], label: q.label };
+      fleches: r.fleches || [], images: r.images || [], label: q.label, labelX: q.labelX };
     if (vari) { if ((r.signes || []).length || q.ligneSigne) p.ligneSigne = lg; } else p.ligne = lg;
     var f = tableauCorrection(p, function () { return 0; });
     f.classList.add('nt-sv'); f.querySelectorAll('.qv-e').forEach(function (e) { e.classList.add('vu'); }); rendre(f);
@@ -3526,21 +3559,49 @@
   }
   function collerFigure(b) {                    // collée en haut du volet pendant qu'on la complète, si la hauteur le permet
     var corps = b.closest('.qv-corps'); if (!corps) return;
-    var h = b.offsetHeight, H = corps.clientHeight, cache = 0;
+    var w = b._fen, y0 = w ? w.scrollTop : 0;
+    if (w) w.style.maxHeight = '';                // une figure en fenêtre (plus bas) est mesurée entière
     // un programme (TERM CH02), seul ou au-dessus de son tableau d'état, reste collé jusqu'à 62 % de la hauteur ; programme
     // et tableau trop hauts ensemble (téléphone) : le bloc est collé avec un haut NÉGATIF, le programme défile hors de vue
     // et le tableau qui se remplit reste visible (relecture du 19 nov. 2026)
-    var prog = b.querySelector('.qz-code-corr'), lim = prog && !b.querySelector('svg, img') ? 0.62 : 0.46;
-    var tab = prog && b.querySelector('.qz-tab-cadre');
-    if (tab && h > H * lim) {
-      cache = Math.max(0, Math.round(tab.getBoundingClientRect().top - b.getBoundingClientRect().top) - 2);   // dans la marge entre les deux
-      h -= cache; lim = 0.46;
+    var prog = b.querySelector('.qz-code-corr'), tab = prog && b.querySelector('.qz-tab-cadre');
+    function mesure(H) {
+      var h = b.offsetHeight, lim = prog && !b.querySelector('svg, img') ? 0.62 : 0.46, cache = 0;
+      if (tab && h > H * lim) {
+        cache = Math.max(0, Math.round(tab.getBoundingClientRect().top - b.getBoundingClientRect().top) - 2);   // dans la marge entre les deux
+        h -= cache; lim = 0.46;
+      }
+      return { h: h, cache: cache, colle: h > 0 && h <= H * lim };
     }
-    var colle = h > 0 && h <= H * lim;
+    var H = corps.clientHeight, m = mesure(H);
+    // TABLEAU à compléter ou PROGRAMME encore trop haut pour rester collé (quiz TERM CH06, 9 déc. 2026 : sur iPhone 13, 269 px de
+    // correction ; tableaux de la dichotomie de 232 à 504 px, valeurs écrites hors de vue) : sur téléphone, la feuille monte plus
+    // haut (qv-grand) ; s'il le faut encore, la figure est collée dans une FENÊTRE (la moitié du volet) qui défile d'elle-même
+    // jusqu'à la valeur écrite à l'étape, ou jusqu'à la ligne lue du programme (suivreFenetre). Jamais un arbre ni une image.
+    var apte = m.h > 0 && !b.querySelector('.qz-arbre-cadre, img') && !!b.querySelector('.qz-tab, .qz-code-corr');
+    var vol = b.closest('.quiz-volet');
+    if (!m.colle && apte && vol && !vol.classList.contains('qv-grand') && window.matchMedia && window.matchMedia('(max-width: 999px)').matches) {
+      vol.classList.add('qv-grand'); H = corps.clientHeight; m = mesure(H);
+    }
+    var fen = !m.colle && apte;
+    if (fen && !w) { w = el('div', 'qz-fenetre-int'); while (b.firstChild) w.appendChild(b.firstChild); b.appendChild(w); b._fen = w; }
+    if (w) { w.style.maxHeight = fen ? Math.max(110, Math.round(H * 0.5)) + 'px' : ''; w.scrollTop = y0; }
+    var colle = m.colle || fen, cache = fen ? 0 : m.cache;
+    b.classList.toggle('qz-fenetre', fen);
     b.style.top = colle && cache ? -cache + 'px' : '';
     b.style.setProperty('--qz-cache', (colle && cache ? cache : 0) + 'px');   // le cache de la marge du haut passe au-dessus du tableau
     b.classList.toggle('colle-haut', colle && cache > 0);
     b.classList.toggle('colle', colle);
+  }
+  function suivreFenetre(f, k) {                // figure en fenêtre : la valeur écrite à l'étape k (sinon la ligne lue du programme) en vue
+    var w = f._fen; if (!w) return;
+    var cible = null;
+    Array.prototype.forEach.call(w.querySelectorAll('.qv-e.vu'), function (x) { if (+x.dataset.e === k && x.getBoundingClientRect().height) cible = x; });
+    if (!cible) cible = w.querySelector('.qz-code-corr.qz-py-actif .qz-py-bande');
+    if (!cible) return;
+    var W = w.getBoundingClientRect(), r = cible.getBoundingClientRect();
+    if (r.top >= W.top + 2 && r.bottom <= W.bottom - 2) return;
+    w.scrollTop = Math.max(0, w.scrollTop + (r.top + r.height / 2) - (W.top + W.height / 2));   // sans animation : le reste du volet se mesure ensuite
   }
   /* Intitulé d'une capture du cours (texte de remplacement, titre de l'agrandissement) : window.QUIZ_COURS_NOMS[clé]
      quand la page le donne (« Remarque : incompatibles et indépendants (p. 51) ») ; sinon déduit de la clé : « Définition 1 »,
@@ -3718,6 +3779,7 @@
     });
     surligner(et.racine);
     (et.majs || []).forEach(function (f) { f(et.k, anime); });   // flèches, barres, cadre du développement pas à pas
+    Array.prototype.forEach.call(et.racine.querySelectorAll('.qz-fig-corr.qz-fenetre'), function (f) { suivreFenetre(f, et.k); });
     var der = neufs[neufs.length - 1];
     if (der) {                                    // garder la dernière étape à l'écran, sans faire défiler la page
       var r = der.getBoundingClientRect(), c = v.corps.getBoundingClientRect(), haut = c.top, colles = [];
@@ -3771,6 +3833,7 @@
     }
     v.quiz = quiz; v.n = n; v.e = c._etapes;
     v.titre.innerHTML = 'Correction <span class="qv-num">· question ' + (n + 1) + '</span>';
+    v.el.classList.remove('qv-grand');              // la feuille du téléphone reprend sa hauteur (collerFigure la remonte s'il le faut)
     v.corps.innerHTML = ''; v.corps.appendChild(c._rappel); v.corps.appendChild(v.e.racine); v.corps.scrollTop = 0;
     v.el.classList.add('ouvert'); v.el.setAttribute('aria-hidden', 'false'); v.el.inert = false;
     document.body.classList.add('volet-ouvert');
@@ -3821,7 +3884,7 @@
      de la banque, variante générée comprise ; tableau, arbre, propositions dans l'ordre affiché, parties d'un exercice ;
      ni correction, ni image), sa réponse (LaTeX tapé, case par case, proposition cochée…), la bonne réponse, le détail
      case par case / question par question et le message de l'erreur repérée. notes.html le relit (clé privée). */
-  var CHAMPS_RAPPORT = ['type', 'label', 'enonce', 'enonceApres', 'prefixe', 'suffixe', 'gauche', 'droite', 'tableau', 'arbre', 'modele', 'propositions', 'figureAlt'];
+  var CHAMPS_RAPPORT = ['type', 'label', 'labelX', 'enonce', 'enonceApres', 'prefixe', 'suffixe', 'gauche', 'droite', 'tableau', 'arbre', 'modele', 'propositions', 'figureAlt'];
   /* Figures du rapport (M. Colin, 25 nov. 2026 : « voir les éléments de la question comme les tableaux ou les courbes ») :
      une image n'est toujours pas envoyée, mais son EMPREINTE l'est (« [figure:clé] », q.figure = clé) ; notes.js retrouve
      l'image dans assets/notes-figures/<quiz>.bin (chiffré pour le professeur, écrit par docs/quiz/notes/figures_notes.py,

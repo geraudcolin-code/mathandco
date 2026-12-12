@@ -202,8 +202,8 @@
    'lbrack rbrack lbrace rbrace langle rangle lvert rvert vert Vert mid parallel perp angle circ degree prime ast star ' +
    'binom dbinom tbinom ln log exp sin cos tan lim limits sum prod int min max percent colon cancel not ' +
    'alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi varpi rho varrho sigma ' +
-   'mathscr varsigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega ell begin end').split(' ').forEach(function (c) { TEX_OK[c] = 1; });
-  var ENV_OK = { aligned: 1, cases: 1, matrix: 1, pmatrix: 1, bmatrix: 1, array: 1 };
+   'mathscr varsigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega ell begin end mathsf').split(' ').forEach(function (c) { TEX_OK[c] = 1; });
+  var ENV_OK = { aligned: 1, cases: 1, matrix: 1, pmatrix: 1, bmatrix: 1, array: 1, smallmatrix: 1 };   // smallmatrix : limite à gauche / à droite (TERM CH06)
   var SIGNES_OK = ',;:! {}()[]%_&#|\\';
   function texSur(t) {
     t = String(t == null ? '' : t);

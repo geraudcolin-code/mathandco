@@ -74,7 +74,10 @@
 .noel .bouton:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #8e0f22, 0 12px 22px rgba(192, 23, 47, .4); }
 .noel .bouton:active { transform: translateY(3px); box-shadow: 0 1px 0 #8e0f22; }
 .noel .bouton.secondaire { background: #fff; color: var(--nl-sapin-fonce); box-shadow: 0 4px 0 #b8d3c4, 0 8px 18px rgba(15, 70, 49, .2); }
-.noel .bouton.discret { background: transparent; color: #fff; box-shadow: none; border: 2px solid rgba(255, 255, 255, .6); }
+.noel .bouton.discret { background: #fff; color: var(--nl-rouge); box-shadow: none; border: 2px solid var(--nl-rouge); }
+.noel .bouton.discret:hover { background: var(--bleu-fond); box-shadow: none; }
+/* sur la bande de nuit (accueil, portes, en-têtes) : version claire sur fond sombre */
+.noel .hero .bouton.discret, .noel .porte .bouton.discret, .noel section:has(> .biblio-tete) .bouton.discret { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
 
 /* ---------- cartes : blanc neige, ruban rouge en coin ---------- */
 .noel .classe, .noel .fiche, .noel .ch-tuile, .noel .accueil-carte, .noel .quiz-carte, .noel .tuile, .noel .porte form {

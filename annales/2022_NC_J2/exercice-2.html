@@ -529,7 +529,7 @@ function consMaj(sc){ const z = document.getElementById('consZone'), pan = docum
 function bouger(){ const sc = SCR[cur];
   for (const m of sc.mv || []){ const el = document.getElementById(m.id); if (!el) continue; let y = m.pos[0][1];
     for (const [k, v] of m.pos) if (step >= k) y = v; el.style.transform = `translateY(${y}px)`; } }
-const CAPSZ = {"cadre_e2_tang.png": [1414, 303], "cadre_e2_tvi.png": [1414, 366], "cadre_e2_prod.png": [1414, 257], "cadre_ln.png": [1414, 352], "cadre_e2_derln.png": [1414, 293], "cadre_e2_limln.png": [1414, 216], "cadre_e2_tangpos.png": [1414, 222], "cadre_e2_cc0.png": [1414, 235], "cadre_e2_convex.png": [1414, 242]}; let ccFerme = null;
+const CAPSZ = {"cadre_e2_tangpos.png": [1414, 222], "cadre_ln.png": [1414, 352], "cadre_e2_prod.png": [1414, 257], "cadre_e2_derln.png": [1414, 293], "cadre_e2_limln.png": [1414, 216], "cadre_e2_tang.png": [1414, 303], "cadre_e2_tvi.png": [1414, 366], "cadre_e2_convex.png": [1414, 242], "cadre_e2_cc0.png": [1414, 235]}; let ccFerme = null;
 function majCarte(){ const sc = SCR[cur], cap = capActive(sc, step), C = document.getElementById('ccours');
   if (!C) return; const cle = cap ? cap.name + '|' + cap.in : null;
   if (!cap || ccFerme === cle){ C.classList.remove('vis'); defil.style.bottom = '0px'; return; }

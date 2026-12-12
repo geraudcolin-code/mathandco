@@ -522,7 +522,7 @@ function consMaj(sc){ const z = document.getElementById('consZone'), pan = docum
 function bouger(){ const sc = SCR[cur];
   for (const m of sc.mv || []){ const el = document.getElementById(m.id); if (!el) continue; let y = m.pos[0][1];
     for (const [k, v] of m.pos) if (step >= k) y = v; el.style.transform = `translateY(${y}px)`; } }
-const CAPSZ = {"cadre_e3_corde.png": [1414, 262], "cadre_e3_limln.png": [1414, 216], "cadre_e3_prod.png": [1414, 297], "cadre_convexite.png": [1414, 417], "cadre_e3_tvi.png": [1414, 366], "cadre_ln.png": [1414, 352], "cadre_deriv_ln.png": [1414, 382]}; let ccFerme = null;
+const CAPSZ = {"cadre_e3_prod.png": [1414, 297], "cadre_deriv_ln.png": [1414, 382], "cadre_e3_corde.png": [1414, 262], "cadre_e3_tvi.png": [1414, 366], "cadre_e3_limln.png": [1414, 216], "cadre_convexite.png": [1414, 417], "cadre_ln.png": [1414, 352]}; let ccFerme = null;
 function majCarte(){ const sc = SCR[cur], cap = capActive(sc, step), C = document.getElementById('ccours');
   if (!C) return; const cle = cap ? cap.name + '|' + cap.in : null;
   if (!cap || ccFerme === cle){ C.classList.remove('vis'); defil.style.bottom = '0px'; return; }

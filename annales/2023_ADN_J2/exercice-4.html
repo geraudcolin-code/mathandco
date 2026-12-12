@@ -521,7 +521,7 @@ function consMaj(sc){ const z = document.getElementById('consZone'), pan = docum
 function bouger(){ const sc = SCR[cur];
   for (const m of sc.mv || []){ const el = document.getElementById(m.id); if (!el) continue; let y = m.pos[0][1];
     for (const [k, v] of m.pos) if (step >= k) y = v; el.style.transform = `translateY(${y}px)`; } }
-const CAPSZ = {"cadre_e4_tvi.png": [1414, 226], "cadre_e4_comp.png": [1414, 250], "cadre_crois_comp.png": [1414, 224], "cadre_esp_var.png": [1414, 502], "cadre_e4_oper.png": [1414, 447], "cadre_asymptote.png": [1414, 233], "cadre_e4_inv.png": [1414, 408], "cadre_binom.png": [1414, 402]}; let ccFerme = null;
+const CAPSZ = {"cadre_asymptote.png": [1414, 233], "cadre_e4_inv.png": [1414, 408], "cadre_esp_var.png": [1414, 502], "cadre_e4_comp.png": [1414, 250], "cadre_e4_tvi.png": [1414, 226], "cadre_e4_oper.png": [1414, 447], "cadre_binom.png": [1414, 402], "cadre_crois_comp.png": [1414, 224]}; let ccFerme = null;
 function majCarte(){ const sc = SCR[cur], cap = capActive(sc, step), C = document.getElementById('ccours');
   if (!C) return; const cle = cap ? cap.name + '|' + cap.in : null;
   if (!cap || ccFerme === cle){ C.classList.remove('vis'); defil.style.bottom = '0px'; return; }

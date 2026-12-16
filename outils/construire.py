@@ -107,6 +107,7 @@ CHAPITRES = {
     ('premiere', 11): 'Géométrie repérée',
     ('premiere-ms', 1): 'Suites numériques',
     ('premiere-ms', 2): 'Probabilités conditionnelles et indépendance',
+    ('premiere-ms', 3): 'Suites arithmétiques et géométriques',
     ('terminale', 1): 'Suites et récurrence',
     ('terminale', 2): 'Limites de suites',
     ('terminale', 3): 'Limites de fonctions',

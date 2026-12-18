@@ -485,7 +485,7 @@ function figFiche(sc){ const z = document.getElementById('figFiche'); if (!z) re
       + (j ? 'position:absolute;left:0;top:0' : 'display:block;position:relative') + '">').join(''); }
   for (const im of z.querySelectorAll('img')){ const st = F.st[+im.dataset.j];
     im.style.opacity = (step >= st[0] && (st[1] == null || step < st[1])) ? '1' : '0'; } }
-function marquesEnonce(sc){ const z = document.getElementById('marquesEnonce'); if (!z) return; z.innerHTML = ''; let vu = null;
+function marquesEnonce(sc){ const z = document.getElementById('marquesEnonce'); if (!z) return; z.innerHTML = ''; let vu = null, vu2 = null, vmn = 1e9, vmx = -1e9;
   const imE = document.getElementById('imgEnonce'), wE = imE && imE.complete && imE.clientWidth > 50 ? imE.clientWidth : 596;
   const k = wE / ITEMS.w;       // largeur RÉELLE de l'image affichée (barre de défilement, fenêtre étroite…)
   if (imE && !imE.dataset.mq){ imE.dataset.mq = '1'; imE.addEventListener('load', () => marquesEnonce(SCR[cur]));
@@ -500,9 +500,12 @@ function marquesEnonce(sc){ const z = document.getElementById('marquesEnonce'); 
       borderRadius:'3px', mixBlendMode:'multiply', pointerEvents:'none'});
     else Object.assign(d.style, {position:'absolute', left:(x0*k - 2) + 'px', top:(y1*k + 1) + 'px', width:((x1 - x0)*k + 4) + 'px',
       height:'0', borderTop:'3.5px solid ' + (o.col || '#3B6FB6'), pointerEvents:'none'});
-    z.appendChild(d); if (o.kind === 'rect') vu = [y0*k, y1*k]; }
+    z.appendChild(d); vmn = Math.min(vmn, o.kind === 'rect' ? y0*k : y1*k - 24); vmx = Math.max(vmx, o.kind === 'rect' ? y1*k : y1*k + 6);
+    if (o.kind === 'rect') vu = [y0*k, y1*k]; if (o.in === step) vu2 = [y0*k, y1*k + 6]; }
+  if (vu2) vu = vu2;
+  if (vu && vmx - vmn < 470) vu = [vmn, vmx];
   if (vu){ let p = z.parentElement; while (p && !(p.scrollHeight > p.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
-    if (p){ const ref = imE || z, r0 = (ref.getBoundingClientRect().top - p.getBoundingClientRect().top) / (scale || 1) + p.scrollTop, h = p.clientHeight;
+    if (p){ if (step === 0) p.scrollTop = 0; const ref = imE || z, r0 = (ref.getBoundingClientRect().top - p.getBoundingClientRect().top) / (scale || 1) + p.scrollTop, h = p.clientHeight;
       const a = r0 + vu[0], b = r0 + vu[1];
       if (b + 30 > p.scrollTop + h || a - 30 < p.scrollTop) p.scrollTop = Math.max(0, a - 80); } } }
 // construction sur un repère (dual.py, Repere) : la fiche s'élargit et son onglet Graphique montre le repère EN GRAND
@@ -519,7 +522,7 @@ function consMaj(sc){ const z = document.getElementById('consZone'), pan = docum
 function bouger(){ const sc = SCR[cur];
   for (const m of sc.mv || []){ const el = document.getElementById(m.id); if (!el) continue; let y = m.pos[0][1];
     for (const [k, v] of m.pos) if (step >= k) y = v; el.style.transform = `translateY(${y}px)`; } }
-const CAPSZ = {"cadre_ps_coord.png": [1414, 323], "cadre_ps_orth.png": [1414, 331]}; let ccFerme = null;
+const CAPSZ = {"cadre_ps_orth.png": [1414, 331], "cadre_ps_coord.png": [1414, 323]}; let ccFerme = null;
 function majCarte(){ const sc = SCR[cur], cap = capActive(sc, step), C = document.getElementById('ccours');
   if (!C) return; const cle = cap ? cap.name + '|' + cap.in : null;
   if (!cap || ccFerme === cle){ C.classList.remove('vis'); defil.style.bottom = '0px'; return; }

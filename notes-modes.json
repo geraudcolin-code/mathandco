@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-18T08:20:49.425Z",
+ "maj": "2026-12-18T21:49:50+00:00",
  "notes": [
   "1ere-ch03-quiz-probabilites-conditionnelles",
   "term-ch05-quiz-derivation",
@@ -9,6 +9,10 @@
   "1ere-ch03-quiz-probabilites-conditionnelles": {
    "id": "1ere-ch03-quiz",
    "titre": "Première spécialité · Chapitre 3 · Probabilités conditionnelles et indépendance"
+  },
+  "1ere-ch04-quiz-derivation-locale": {
+   "id": "1ere-ch04-quiz",
+   "titre": "Première spécialité · Chapitre 4 · Dérivation locale"
   },
   "1ere-ch10-quiz-variables-aleatoires": {
    "id": "1ere-ch10-quiz",

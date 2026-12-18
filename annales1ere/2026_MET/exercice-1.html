@@ -179,7 +179,7 @@ table.val th{background:#EEF3F9;font-weight:700}
 .tv5 tr.rs td.bd.dbl > span{background:transparent}
 .tv5 td.fin{border-right:1.6px solid #2B3442}
 .tv5 td.hach{min-width:22px;background:repeating-linear-gradient(135deg,#2B3442 0 3px,#FFFFFF 3px 9px)}
-.tv5 tr.rv td{padding:4px 0}
+.tv5 tr.rv td{padding:4px 0}.tv5 tr.rv td.lab{padding:4px 16px}
 .tv5 tr.rv td.bd > div{display:flex;flex-direction:column;justify-content:space-between;height:var(--hv);align-items:center}
 .tv5 tr.rv td.bd > div > span{background:#FFFFFF;padding:0 3px;position:relative;z-index:1}
 .tv5 svg.tvf5{display:block;margin:0 auto;overflow:visible}
@@ -189,6 +189,8 @@ table.val th{background:#EEF3F9;font-weight:700}
 .tv5 svg.on .tvpt5{opacity:1}
 .tv5 td.gris{background:#8C929B!important;color:#FFFFFF}
 .tv5 td.gris > span,.tv5 td.gris > div > span{background:transparent!important}
+
+.mx svg svg{overflow:hidden}
 
 #v-graphe #figFiche{margin:14px auto 0;display:none}
 #v-enonce{overflow-y:auto;scrollbar-width:thin}
@@ -522,7 +524,7 @@ function consMaj(sc){ const z = document.getElementById('consZone'), pan = docum
 function bouger(){ const sc = SCR[cur];
   for (const m of sc.mv || []){ const el = document.getElementById(m.id); if (!el) continue; let y = m.pos[0][1];
     for (const [k, v] of m.pos) if (step >= k) y = v; el.style.transform = `translateY(${y}px)`; } }
-const CAPSZ = {"cadre_pc_def.png": [1414, 374], "cadre_arbre.png": [1414, 438], "cadre_ptot.png": [1414, 269]}; let ccFerme = null;
+const CAPSZ = {"cadre_ptot.png": [1414, 269], "cadre_arbre.png": [1414, 438], "cadre_pc_def.png": [1414, 374]}; let ccFerme = null;
 function majCarte(){ const sc = SCR[cur], cap = capActive(sc, step), C = document.getElementById('ccours');
   if (!C) return; const cle = cap ? cap.name + '|' + cap.in : null;
   if (!cap || ccFerme === cle){ C.classList.remove('vis'); defil.style.bottom = '0px'; return; }

@@ -190,6 +190,8 @@ table.val th{background:#EEF3F9;font-weight:700}
 .tv5 td.gris{background:#8C929B!important;color:#FFFFFF}
 .tv5 td.gris > span,.tv5 td.gris > div > span{background:transparent!important}
 
+.mx svg svg{overflow:hidden}
+
 #v-graphe #figFiche{margin:14px auto 0;display:none}
 
 /* ARBRE_COLLANT */ @media screen { .contenu .ln.calq{position:sticky;top:0;z-index:20}.contenu:has(.ln.calq){z-index:3} .contenu .ln.calq::before{content:"";position:absolute;left:-34px;top:-14px;bottom:-4px;width:870px;background:#fff;z-index:-1} }
@@ -524,7 +526,7 @@ function consMaj(sc){ const z = document.getElementById('consZone'), pan = docum
 function bouger(){ const sc = SCR[cur];
   for (const m of sc.mv || []){ const el = document.getElementById(m.id); if (!el) continue; let y = m.pos[0][1];
     for (const [k, v] of m.pos) if (step >= k) y = v; el.style.transform = `translateY(${y}px)`; } }
-const CAPSZ = {"cadre_ptot.png": [1414, 269], "cadre_pc_def.png": [1414, 374], "cadre_arbre.png": [1414, 438]}; let ccFerme = null;
+const CAPSZ = {"cadre_pc_def.png": [1414, 374], "cadre_arbre.png": [1414, 438], "cadre_ptot.png": [1414, 269]}; let ccFerme = null;
 function majCarte(){ const sc = SCR[cur], cap = capActive(sc, step), C = document.getElementById('ccours');
   if (!C) return; const cle = cap ? cap.name + '|' + cap.in : null;
   if (!cap || ccFerme === cle){ C.classList.remove('vis'); defil.style.bottom = '0px'; return; }

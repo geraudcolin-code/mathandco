@@ -3422,16 +3422,18 @@
         racine.appendChild(sec);
         // titre collé avec la figure ; une partie dont la correction COMMENCE par le programme (<!--code-->, TERM CH02) : le titre
         // vient dans le bloc du programme (collé en haut du volet, il cacherait sinon « Question k »)
-        if ((pa.type === 'arbre' && pa.arbre) || (pa.type === 'tableau' && pa.tableau) || /^\s*<!--\s*code\s*-->/.test(pa.correction || '')) etapesQuestion(pa, sec, ctx, t);
+        // une partie à figure qui se construit (figuresEtapes, 1ère CH04) : le titre entre dans le bloc collé de la figure
+        if ((pa.type === 'arbre' && pa.arbre) || (pa.type === 'tableau' && pa.tableau) || /^\s*<!--\s*code\s*-->/.test(pa.correction || '') || (pa.figuresEtapes && pa.figuresEtapes.length)) etapesQuestion(pa, sec, ctx, t);
         else { t.classList.add('qv-e'); t.dataset.e = n + 1; sec.appendChild(t); etapesQuestion(pa, sec, ctx); }   // le titre vient avec la première étape
       });
     } else etapesQuestion(q, racine, ctx);
     rendre(racine);
     return { racine: racine, n: n, k: 0, trans: trans, majs: majs };
   }
-  function etapesFigure(q, racine, ctx) {       // la lecture se montre sur la figure (charte § 5)
+  function etapesFigure(q, racine, ctx, titre) {       // la lecture se montre sur la figure (charte § 5)
     if (q.figuresEtapes && q.figuresEtapes.length) {   // figure qui se construit au fil de la correction (2nde CH01, 9 déc. 2026)
-      var fe = el('figure', 'qv-fig qz-fig-corr qv-e'), ie = el('img'), liste = q.figuresEtapes, marques = [];
+      var fe = el('figure', 'qv-fig qz-fig-corr qz-fig-etapes qv-e'), ie = el('img'), liste = q.figuresEtapes, marques = [];
+      if (titre) fe.appendChild(titre);              // « Question k » d'un exercice : dans le bloc collé (sinon la figure le cacherait)
       ie.src = liste[0]; ie.alt = 'Figure de la correction'; ie.decoding = 'async';
       liste.forEach(function (u) { var pre = new Image(); pre.src = u; });          // pas de clignotement au changement
       fe.appendChild(ie); fe.dataset.e = ctx.ajouter(); racine.appendChild(fe);
@@ -3451,7 +3453,7 @@
   function etapesQuestion(q, racine, ctx, titre) {
     var aComp = (q.type === 'arbre' && q.arbre) || (q.type === 'tableau' && q.tableau);
     ctx.devs = q.devs || null;                     // développements fléchés de CETTE question (une partie d'exercice : les siens)
-    if (!aComp) etapesFigure(q, racine, ctx);
+    if (!aComp) { etapesFigure(q, racine, ctx, titre); if (q.figuresEtapes && q.figuresEtapes.length) titre = null; }
     var src = /<!--\s*code\s*-->/.test(q.correction || '') ? (codeDe(q) || ctx.code) : '';   // le programme de l'énoncé (TERM CH02)
     var prog = src ? programmeCorrection(src, ctx) : null, progPose = false;
     var fig = aComp ? figureACompleter(q, racine, ctx, titre, prog) : null;
@@ -3559,6 +3561,16 @@
   }
   function collerFigure(b) {                    // collée en haut du volet pendant qu'on la complète, si la hauteur le permet
     var corps = b.closest('.qv-corps'); if (!corps) return;
+    // figure de LECTURE qui se construit (q.figuresEtapes ; 1ère CH04, 19 déc. 2026 : « figure collée en haut du volet, entière,
+    // assez haute, sur téléphone aussi ») : toujours collée et ENTIÈRE, réduite s'il le faut à la moitié du volet ; sur téléphone,
+    // la feuille monte d'abord plus haut (qv-grand) quand l'image ne tiendrait pas dans la moitié de la feuille ordinaire
+    var imgE = b.classList.contains('qz-fig-etapes') ? b.querySelector('img') : null;
+    if (imgE) {
+      if (!imgE.complete && !imgE._attente) { imgE._attente = true; imgE.addEventListener('load', function () { imgE._attente = false; collerFigure(b); }, { once: true }); }
+      var volE = b.closest('.quiz-volet'), natE = imgE.naturalWidth ? imgE.naturalHeight * Math.min(1, b.clientWidth / imgE.naturalWidth) : 0;
+      if (natE > corps.clientHeight * 0.46 && volE && !volE.classList.contains('qv-grand') && window.matchMedia && window.matchMedia('(max-width: 999px)').matches) volE.classList.add('qv-grand');
+      imgE.style.maxHeight = Math.max(110, Math.floor(corps.clientHeight * 0.5) - 12) + 'px';
+    }
     var w = b._fen, y0 = w ? w.scrollTop : 0;
     if (w) w.style.maxHeight = '';                // une figure en fenêtre (plus bas) est mesurée entière
     // un programme (TERM CH02), seul ou au-dessus de son tableau d'état, reste collé jusqu'à 62 % de la hauteur ; programme
@@ -3566,7 +3578,7 @@
     // et le tableau qui se remplit reste visible (relecture du 19 nov. 2026)
     var prog = b.querySelector('.qz-code-corr'), tab = prog && b.querySelector('.qz-tab-cadre');
     function mesure(H) {
-      var h = b.offsetHeight, lim = prog && !b.querySelector('svg, img') ? 0.62 : 0.46, cache = 0;
+      var h = b.offsetHeight, lim = imgE ? 0.54 : prog && !b.querySelector('svg, img') ? 0.62 : 0.46, cache = 0;
       if (tab && h > H * lim) {
         cache = Math.max(0, Math.round(tab.getBoundingClientRect().top - b.getBoundingClientRect().top) - 2);   // dans la marge entre les deux
         h -= cache; lim = 0.46;

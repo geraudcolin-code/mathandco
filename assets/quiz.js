@@ -3422,16 +3422,18 @@
         racine.appendChild(sec);
         // titre collé avec la figure ; une partie dont la correction COMMENCE par le programme (<!--code-->, TERM CH02) : le titre
         // vient dans le bloc du programme (collé en haut du volet, il cacherait sinon « Question k »)
-        if ((pa.type === 'arbre' && pa.arbre) || (pa.type === 'tableau' && pa.tableau) || /^\s*<!--\s*code\s*-->/.test(pa.correction || '')) etapesQuestion(pa, sec, ctx, t);
+        // une partie à figure qui se construit (figuresEtapes, 1ère CH04) : le titre entre dans le bloc collé de la figure
+        if ((pa.type === 'arbre' && pa.arbre) || (pa.type === 'tableau' && pa.tableau) || /^\s*<!--\s*code\s*-->/.test(pa.correction || '') || (pa.figuresEtapes && pa.figuresEtapes.length)) etapesQuestion(pa, sec, ctx, t);
         else { t.classList.add('qv-e'); t.dataset.e = n + 1; sec.appendChild(t); etapesQuestion(pa, sec, ctx); }   // le titre vient avec la première étape
       });
     } else etapesQuestion(q, racine, ctx);
     rendre(racine);
     return { racine: racine, n: n, k: 0, trans: trans, majs: majs };
   }
-  function etapesFigure(q, racine, ctx) {       // la lecture se montre sur la figure (charte § 5)
+  function etapesFigure(q, racine, ctx, titre) {       // la lecture se montre sur la figure (charte § 5)
     if (q.figuresEtapes && q.figuresEtapes.length) {   // figure qui se construit au fil de la correction (2nde CH01, 9 déc. 2026)
       var fe = el('figure', 'qv-fig qz-fig-corr qz-fig-etapes qv-e'), ie = el('img'), liste = q.figuresEtapes, marques = [];
+      if (titre) fe.appendChild(titre);              // « Question k » d'un exercice : dans le bloc collé (sinon la figure le cacherait)
       ie.src = liste[0]; ie.alt = 'Figure de la correction'; ie.decoding = 'async';
       liste.forEach(function (u) { var pre = new Image(); pre.src = u; });          // pas de clignotement au changement
       fe.appendChild(ie); fe.dataset.e = ctx.ajouter(); racine.appendChild(fe);
@@ -3451,7 +3453,7 @@
   function etapesQuestion(q, racine, ctx, titre) {
     var aComp = (q.type === 'arbre' && q.arbre) || (q.type === 'tableau' && q.tableau);
     ctx.devs = q.devs || null;                     // développements fléchés de CETTE question (une partie d'exercice : les siens)
-    if (!aComp) etapesFigure(q, racine, ctx);
+    if (!aComp) { etapesFigure(q, racine, ctx, titre); if (q.figuresEtapes && q.figuresEtapes.length) titre = null; }
     var src = /<!--\s*code\s*-->/.test(q.correction || '') ? (codeDe(q) || ctx.code) : '';   // le programme de l'énoncé (TERM CH02)
     var prog = src ? programmeCorrection(src, ctx) : null, progPose = false;
     var fig = aComp ? figureACompleter(q, racine, ctx, titre, prog) : null;

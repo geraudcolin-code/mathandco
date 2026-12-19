@@ -3569,7 +3569,10 @@
       if (!imgE.complete && !imgE._attente) { imgE._attente = true; imgE.addEventListener('load', function () { imgE._attente = false; collerFigure(b); }, { once: true }); }
       var volE = b.closest('.quiz-volet'), natE = imgE.naturalWidth ? imgE.naturalHeight * Math.min(1, b.clientWidth / imgE.naturalWidth) : 0;
       if (natE > corps.clientHeight * 0.46 && volE && !volE.classList.contains('qv-grand') && window.matchMedia && window.matchMedia('(max-width: 999px)').matches) volE.classList.add('qv-grand');
-      imgE.style.maxHeight = Math.max(110, Math.floor(corps.clientHeight * 0.5) - 12) + 'px';
+      // le reste du bloc (titre « Question k » d'une partie d'exercice, marges) est COMPTÉ : le bloc entier tient dans la moitié du
+      // volet, donc il reste collé (relecture n° 3 du 1ère CH04, 20 déc. 2026 : la figure d'une partie d'exercice sortait de la vue)
+      var autour = Math.max(0, b.offsetHeight - (imgE.offsetHeight || 0));
+      imgE.style.maxHeight = Math.max(110, Math.floor(corps.clientHeight * 0.5) - 12 - autour) + 'px';
     }
     var w = b._fen, y0 = w ? w.scrollTop : 0;
     if (w) w.style.maxHeight = '';                // une figure en fenêtre (plus bas) est mesurée entière
@@ -3578,7 +3581,7 @@
     // et le tableau qui se remplit reste visible (relecture du 19 nov. 2026)
     var prog = b.querySelector('.qz-code-corr'), tab = prog && b.querySelector('.qz-tab-cadre');
     function mesure(H) {
-      var h = b.offsetHeight, lim = imgE ? 0.54 : prog && !b.querySelector('svg, img') ? 0.62 : 0.46, cache = 0;
+      var h = b.offsetHeight, lim = imgE ? 0.62 : prog && !b.querySelector('svg, img') ? 0.62 : 0.46, cache = 0;
       if (tab && h > H * lim) {
         cache = Math.max(0, Math.round(tab.getBoundingClientRect().top - b.getBoundingClientRect().top) - 2);   // dans la marge entre les deux
         h -= cache; lim = 0.46;

@@ -1109,6 +1109,10 @@ math-field.quiz-champ.qz-illisible { border-color: var(--rouge); border-style: d
 /* correction : la figure à compléter en tête (collée en haut du volet si la hauteur le permet), les valeurs en rouge */
 .qz-fig-corr { position: relative; z-index: 2; margin: 0 0 14px; padding: 2px 0 6px; background: var(--papier); }
 .qz-fig-corr.colle { position: sticky; top: 0; box-shadow: 0 12px 12px -14px rgba(0, 0, 0, .45); }
+/* figure de lecture collée (q.figuresEtapes) : son fond couvre TOUTE la largeur du volet — une capture du cours (pleine largeur, marges
+   négatives) qui défile dessous ne dépasse plus de part et d'autre (relecture n° 3 du 1ère CH04, 20 déc. 2026) */
+.qz-fig-etapes.colle { z-index: 5; margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; }
+@media (max-width: 999px) { .qz-fig-etapes.colle { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; } }
 .qz-fig-corr.colle::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: inherit; }   /* la marge du haut du volet : rien ne passe au-dessus */
 /* collé avec un haut NÉGATIF (programme + tableau d'état trop hauts, téléphone) : le programme défile hors de vue, le cache de la
    marge du haut se place juste au-dessus du TABLEAU et passe devant le programme (sinon son bas reste visible dans la marge) */

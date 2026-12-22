@@ -241,7 +241,7 @@ def sans_accents(s):
 # [1ère]BacBlanc_2025-2026_Correction_Automatismes / _Exercice1 / _Exercice2 -> « chapitre » 0 de la classe, affiché
 # « Épreuve anticipée · Bac blanc » (premier bloc), bloc « Bac blanc » rangé par année comme les devoirs surveillés
 # (type « evaluation » : fermé et sans titres pour les élèves tant qu'il n'est pas ouvert)
-LIBELLE_CH0 = 'Épreuve anticipée'
+LIBELLE_CH0 = {'terminale': 'Épreuve de spécialité'}   # les autres classes : « Épreuve anticipée » (Terminale : 22 déc. 2026)
 TITRE_CH0 = 'Bac blanc'
 
 
@@ -504,7 +504,7 @@ def catalogue(mdp, mdp_prof=None):
                      bloc('flash', 'Questions flash', ('flash',))]
             chap = {'numero': num, 'titre': titre_ch, 'items': []}
             if num == 0:
-                chap['libelle'] = LIBELLE_CH0
+                chap['libelle'] = LIBELLE_CH0.get(cid, 'Épreuve anticipée')
             chap['dossiers'] = [x for x in blocs if x]
             chaps.append(chap)
         classes.append({'id': cid, 'nom': nom_classe, 'chapitres': chaps})

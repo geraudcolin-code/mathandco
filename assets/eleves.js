@@ -133,7 +133,7 @@
       actions.appendChild(el('span', 'action verrou', it.type === 'quiz' ? 'Bientôt disponible' : 'Après la correction en classe'));
       if (it.enonce && it.type !== 'evaluation') { f.classList.add('avec-enonce'); actions.appendChild(boutonPdf(it, 'enonce', 'Énoncé PDF', 'Télécharger l\'énoncé' + libEx(it))); }
       f.appendChild(actions);
-      f.dataset.cherche = norm([classe.nom, (dansDossier && it.type === 'evaluation' ? (it.bacblanc ? 'bac blanc epreuve anticipee automatismes ' : 'dossier ds devoir surveille ') : dansDossier && it.type === 'dm' ? 'dossier dm devoir maison ' : '') + 'chapitre ' + chap.numero, chap.titre, it.type, 'exercice ' + it.numero, it.titre, it.consigne].join(' '));
+      f.dataset.cherche = norm([classe.nom, (dansDossier && it.type === 'evaluation' ? (it.bacblanc ? (classe.id === 'terminale' ? 'bac blanc epreuve de specialite ' : 'bac blanc epreuve anticipee automatismes ') : 'dossier ds devoir surveille ') : dansDossier && it.type === 'dm' ? 'dossier dm devoir maison ' : '') + 'chapitre ' + chap.numero, chap.titre, it.type, 'exercice ' + it.numero, it.titre, it.consigne].join(' '));
       return f;
     }
     if (ferme) f.appendChild(el('span', 'badge-ferme', 'Fermée aux élèves'));
@@ -141,7 +141,7 @@
     if (it.enonce) actions.appendChild(boutonPdf(it, 'enonce', 'Énoncé PDF', 'Télécharger l\'énoncé' + libEx(it)));
     if (it.pdf) actions.appendChild(boutonPdf(it, 'corrige', 'Corrigé PDF', 'Télécharger le corrigé PDF' + libEx(it)));
     f.appendChild(actions);
-    f.dataset.cherche = norm([classe.nom, (dansDossier && it.type === 'evaluation' ? (it.bacblanc ? 'bac blanc epreuve anticipee automatismes ' : 'dossier ds devoir surveille ') : dansDossier && it.type === 'dm' ? 'dossier dm devoir maison ' : '') + 'chapitre ' + chap.numero, chap.titre, it.type, 'exercice ' + it.numero, it.titre, it.consigne, it.pdf ? 'pdf corrige' : '', it.enonce ? 'enonce sujet' : ''].join(' '));
+    f.dataset.cherche = norm([classe.nom, (dansDossier && it.type === 'evaluation' ? (it.bacblanc ? (classe.id === 'terminale' ? 'bac blanc epreuve de specialite ' : 'bac blanc epreuve anticipee automatismes ') : 'dossier ds devoir surveille ') : dansDossier && it.type === 'dm' ? 'dossier dm devoir maison ' : '') + 'chapitre ' + chap.numero, chap.titre, it.type, 'exercice ' + it.numero, it.titre, it.consigne, it.pdf ? 'pdf corrige' : '', it.enonce ? 'enonce sujet' : ''].join(' '));
     return f;
   }
 

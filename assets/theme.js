@@ -16,7 +16,9 @@
   if (MODES.indexOf(p) >= 0) ecrire(p);
   var racine = document.documentElement;
   var mode = lire(); if (MODES.indexOf(mode) < 0) mode = DEFAUT;
-  if (mode !== 'classique') racine.classList.add(mode);
+  // « Classique » = style « Cabinet de surfaces » (theme-cabinet.css) depuis le 22 déc. 2026 ; sans la classe « cabinet » : l'ancien style.
+  var classe = function (m) { return m === 'classique' ? 'cabinet' : m; };
+  racine.classList.add(classe(mode));
 
   var POLICES = {
     cyber: 'https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap',
@@ -122,7 +124,7 @@
     function maj() { MODES.forEach(function (m) { boutons[m].setAttribute('aria-pressed', m === mode ? 'true' : 'false'); }); }
     function choisir(m) {
       if (m === mode) return;
-      racine.classList.remove('cyber', 'pample', 'braq', 'noel'); if (m !== 'classique') racine.classList.add(m);
+      racine.classList.remove('cabinet', 'cyber', 'pample', 'braq', 'noel'); racine.classList.add(classe(m));
       if (arret) { arret(); arret = null; }
       if (window.__pamplemousse) window.__pamplemousse.arreter();
       if (window.__braquage) window.__braquage.arreter();

@@ -54,12 +54,14 @@
     T(/littéral|équations/i, 'litteral'),
     T(/nombres et calcul/i, 'nombres')
   ];
+  // modèle en plâtre du style Classique (assets/cabinet/, 22 déc. 2026)
+  var OBJETS = { parabole: 'bol', suite: 'suite', limite: 'limite', proba: 'proba', derivee: 'derivee', expo: 'horn', ln: 'lnb', trigo: 'heli', vecteurs: 'vecteurs', scalaire: 'scalaire', repere: 'repere', nombres: 'boulier', litteral: 'aires', alea: 'barres', denombrement: 'billes', integrale: 'riem', cloche: 'bell', espace: 'cube', continuite: 'mobius', plan: 'plan' };
   var BASE = { seconde: 168, premiere: 226, 'premiere-ms': 336, terminale: 252 };
   window.COUVERTURE = function (classe, ch) {
     var titre = (ch.titre || '') + ' ', base = BASE[classe.id] || 220;
     var t = null;
     for (var i = 0; i < TABLE.length; i++) if (TABLE[i].re.test(titre)) { t = TABLE[i]; break; }
     var n = +ch.numero || 0;
-    return { teinte: (base + ((n * 23) % 44) - 22 + 360) % 360, motif: t ? MOTIFS[t.motif] : '' };
+    return { teinte: (base + ((n * 23) % 44) - 22 + 360) % 360, motif: t ? MOTIFS[t.motif] : '', objet: /équations de droites/i.test(titre) ? 'plan' : /dérivation globale/i.test(titre) ? 'saddle' : /concentration/i.test(titre) ? 'barres' : t ? OBJETS[t.motif] : '' };
   };
 })();

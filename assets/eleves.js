@@ -185,6 +185,9 @@
     });
   }
 
+  // style Classique : le modèle en plâtre du chapitre (chargé seulement par theme-cabinet.css)
+  function modele(nom) { return 'url("' + new URL('assets/cabinet/' + nom + '.webp', document.baseURI).href + '")'; }
+
   function tuile(c, ch) {
     var tout = tousItems(ch, true), total = tout.length, dispo = tout.filter(ouverte).length;   // les DS ne comptent pas : ils restent fermés jusqu'à leur correction
     var b = el('button', 'ch-tuile'); b.type = 'button'; b.dataset.cle = cle(c, ch);
@@ -192,8 +195,10 @@
     var cv = window.COUVERTURE ? window.COUVERTURE(c, ch) : null;       // tuile « couverture » (1er déc. 2026)
     if (cv && ch.numero) {
       b.classList.add('ch-couv'); b.style.setProperty('--h', cv.teinte);
+      if (cv.objet) b.style.setProperty('--objet', modele(cv.objet));
       if (cv.motif) { var mo = el('span', 'ch-couv-motif'); mo.innerHTML = cv.motif; b.appendChild(mo); }
     }
+    if (!ch.numero) b.style.setProperty('--objet', modele('riem'));      // bacs blancs
     b.appendChild(el('span', 'ch-tuile-n', nomCh(ch)));
     b.appendChild(el('span', 'ch-tuile-titre', ch.titre || nomCh(ch)));
     var pied = el('span', 'ch-tuile-pied');
@@ -298,7 +303,8 @@
           if (pousse) { pousse = false; history.back(); } else fermerChapitre();
         });
         s.appendChild(retour);
-        var t = el('div', 'chapitre-tete');
+        var t = el('div', 'chapitre-tete'), cvt = window.COUVERTURE && ch.numero ? window.COUVERTURE(c, ch) : null;
+        if (cvt && cvt.objet) t.style.setProperty('--objet', modele(cvt.objet));
         t.appendChild(el('span', 'n', nomCh(ch)));
         t.appendChild(el('h3', null, ch.titre));
         s.appendChild(t);

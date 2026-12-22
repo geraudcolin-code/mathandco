@@ -553,11 +553,14 @@ def catalogue(mdp, mdp_prof=None):
 
     # cartes « classes » de la page d'accueil (titres des chapitres et nombre de corrections, en clair)
     cartes = []
+    # « Chapitre » à part : le style Classique (Cabinet de surfaces) n'affiche que le numéro
+    num_accueil = lambda ch: (f'<span class="ch-num long">{H.escape(ch["libelle"])}</span>' if ch.get('libelle')
+                              else f'<span class="ch-num"><span class="mot">Chapitre </span>{ch["numero"]}</span>')
     # un quiz n'est pas une « correction » : il n'entre pas dans les compteurs (15 nov. 2026)
     ncorr = lambda its: sum(1 for it in its if it.get('type') != 'quiz')
     for c in classes:
         n = sum(ncorr(ch['items']) + sum(ncorr(d['items']) for d in ch.get('dossiers', [])) for ch in c['chapitres'])
-        lignes = ''.join(f'<li><span class="ch-num">{H.escape(ch.get("libelle") or "Chapitre " + str(ch["numero"]))}</span> {H.escape(ch["titre"])}</li>' for ch in c['chapitres'])
+        lignes = ''.join(f'<li>{num_accueil(ch)} {H.escape(ch["titre"])}</li>' for ch in c['chapitres'])
         cartes.append(
             f'<a class="classe" href="eleves.html#{c["id"]}">\n'
             f'  <h3>{H.escape(c["nom"])}</h3>\n'

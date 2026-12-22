@@ -485,7 +485,20 @@
      interdite, 1/n en 0, est sautée). Sans l'option, rien ne change. */
   var ESSAIS_N = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12];
   function listeVars(q) { var v = q.variable; return v == null ? [] : (Array.isArray(v) ? v : [v]); }
+  /* bⁿ, b et n entiers, b ≥ 2 : n·ln b, sinon null (2nde calcul, 22 déc. 2026) */
+  function logPuissance(n) {
+    n = sansParentheses(n);
+    if (n.t !== '^' || !estEntier(n.b)) return null;
+    var b = sansParentheses(n.a);
+    return b.t === 'num' && Number.isInteger(b.v) && b.v >= 2 ? evaluer(n.b, {}) * Math.log(b.v) : null;
+  }
   function equivalentes(a, b, vars, positifs, entiers) {
+    if (!vars.length) {                        // nombres : 2²⁰²⁴ ≠ 2²⁰²⁵ (tous deux « infinis » pour la machine), 7⁻²⁷ ≠ 7⁻¹⁵ et
+      var la = logPuissance(a), lb = logPuissance(b);   // 4,27 × 10⁻¹¹ ≠ 4,27 × 10⁻¹⁰ (écart sous la tolérance absolue)
+      if (la !== null && lb !== null) return Math.abs(la - lb) <= 1e-9 * Math.max(1, Math.abs(lb));
+      var na = evaluer(a, {}), nb = evaluer(b, {});
+      if (isFinite(na) && isFinite(nb) && nb !== 0 && Math.abs(nb) < 1e-3) return Math.abs(na - nb) <= 1e-8 * Math.abs(nb);
+    }
     var ok = 0, E = entiers ? ESSAIS_N : positifs ? ESSAIS_POS : ESSAIS;
     for (var i = 0; i < E.length; i++) {
       var env = {};
@@ -1532,7 +1545,9 @@
     poserCases(ligne, q.modele, function (i) {
       var cd = q.cases[i] || {};
       var mf = entree(nouveauChamp('quiz-champ petit' + (cd.large ? ' large' : ''), (cd.nom || 'case ' + (i + 1)) + ' (question ' + (n + 1) + ')'));
-      champs[i] = mf; return mf;
+      champs[i] = mf;
+      if (!cd.sur) return mf;                      // case.sur : la case est le NUMÉRATEUR d'une fraction, sur ce dénominateur (2nde calcul, 22 déc. 2026)
+      var fr = el('span', 'qz-case-fraction'); fr.appendChild(mf); fr.appendChild(el('span', 'qz-case-denom', cd.sur)); return fr;
     });
     zone.appendChild(ligne); rendre(ligne);
     var lire = function () {
@@ -4340,6 +4355,21 @@
       l.appendChild(i); l.appendChild(el('span', '', String(k))); nb.appendChild(l);
     });
     f1.appendChild(nb); carte.appendChild(f1);
+    // niveaux de difficulté (cfg.niveaux = [{ titre, detail, themes }], 2nde calcul, 22 déc. 2026) : une case coche ou décoche
+    // ce niveau dans TOUS les thèmes ; elle suit les sous-types cochés dessous (« en partie » : tiret)
+    this.casesNiveaux = [];
+    if (cfg.niveaux) {
+      var f0 = el('fieldset', 'qr-bloc'); f0.appendChild(el('legend', '', 'Niveau de difficulté'));
+      var ln = el('div', 'qr-themes qr-niveaux');
+      cfg.niveaux.forEach(function (g) {
+        var l = el('label', 'qr-theme'), i = el('input'); i.type = 'checkbox'; l.appendChild(i);
+        l.appendChild(el('span', 'qr-case', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'));
+        l.appendChild(el('span', 'qr-nom', g.titre)); l.appendChild(el('span', 'qr-taille', g.detail || ''));
+        i.addEventListener('change', function () { g.themes.forEach(function (id) { self.coches[id] = i.checked; }); self.cases.forEach(function (x) { x.checked = !!self.coches[x.value]; }); self.maj(); });
+        self.casesNiveaux.push({ input: i, g: g }); ln.appendChild(l);
+      });
+      f0.appendChild(ln); carte.appendChild(f0);
+    }
     // thèmes
     var f2 = el('fieldset', 'qr-bloc'); var lg = el('legend', 'qr-legende', '<span>Thèmes abordés</span>'); f2.appendChild(lg);
     this.bTout = bouton('qr-tout', 'Tout décocher');
@@ -4350,7 +4380,7 @@
       self.maj();
     });
     lg.appendChild(this.bTout);
-    var liste = el('div', 'qr-themes' + (cfg.groupes ? ' qr-groupes' : '')); this.cases = []; this.casesGroupes = [];
+    var liste = el('div', 'qr-themes' + (cfg.groupes ? ' qr-groupes' : '') + (cfg.niveaux ? ' qr-par-niveau' : '')); this.cases = []; this.casesGroupes = [];
     function caseTheme(id, parent) {
       var d = (window.QUIZ || {})[id]; if (!d) return null;
       var l = el('label', 'qr-theme'), i = el('input'); i.type = 'checkbox'; i.checked = !!self.coches[id]; i.value = id;
@@ -4396,11 +4426,15 @@
       cg.input.checked = n === cg.g.themes.length; cg.input.indeterminate = n > 0 && n < cg.g.themes.length;
       cg.taille.textContent = cg.g.themes.reduce(function (t, id) { return t + self.banque(id); }, 0) + ' questions';
     });
+    (this.casesNiveaux || []).forEach(function (cn) {
+      var n = cn.g.themes.filter(function (id) { return self.coches[id]; }).length;
+      cn.input.checked = n === cn.g.themes.length; cn.input.indeterminate = n > 0 && n < cn.g.themes.length;
+    });
     this.bLancer.disabled = !ch.length;
     this.resume.classList.toggle('alerte', !ch.length);
     this.resume.innerHTML = !ch.length ? 'Coche au moins un thème.'
       : '<strong>' + Math.min(this.n, serv) + ' questions</strong> tirées au hasard parmi ' + dispo +
-        (tous ? ', dans tous les thèmes.' : ', dans ' + (ch.length === 1 ? 'le thème choisi.' : 'les ' + ch.length + ' thèmes choisis.')) +
+        (tous ? ', dans tous les thèmes.' : ', dans ' + (ch.length === 1 ? 'le thème choisi.' : this.cfg.niveaux ? 'les thèmes et les niveaux choisis.' : 'les ' + ch.length + ' thèmes choisis.')) +
         (this.n > serv ? (serv < dispo ? ' (Pas davantage : deux questions trop proches ne sont jamais posées ensemble.)' : ' (Il n’y en a pas davantage.)') : '');
   };
   Reglages.prototype.lancer = function () {
@@ -4408,7 +4442,7 @@
     var n = Math.min(this.n, this.servables(ch));
     var tous = ch.length === this.cfg.themes.length;
     var def = { etiquette: this.cfg.etiquette, titre: this.cfg.titre,
-      sousTitre: n + ' questions tirées au hasard' + (tous ? ' dans tous les thèmes' : ch.length === 1 ? ' : ' + ((this.cfg.noms && this.cfg.noms[ch[0]]) || window.QUIZ[ch[0]].titre).toLowerCase() : ' dans ' + ch.length + ' thèmes') + ', nouveau tirage à chaque essai.',
+      sousTitre: n + ' questions tirées au hasard' + (tous ? ' dans tous les thèmes' : ch.length === 1 && !this.cfg.niveaux ? ' : ' + ((this.cfg.noms && this.cfg.noms[ch[0]]) || window.QUIZ[ch[0]].titre).toLowerCase() : (this.cfg.niveaux ? ' dans les thèmes et les niveaux choisis' : ' dans ' + ch.length + ' thèmes')) + ', nouveau tirage à chaque essai.',
       tirage: { depuis: ch, n: n, equilibre: !!this.cfg.equilibre }, questions: [] };   // ordre au hasard, thèmes mélangés (M. Colin, 13 nov. 2026 : le calcul ne vient plus toujours en premier)
     this.quiz = new Quiz(this.racine, def, { reglages: function () { self.afficher(); self.racine.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
     this.racine.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -4425,7 +4459,7 @@
       var rc = bloc && bloc.querySelector('.quiz[data-quiz-config]'), cfg = rc && (window.QUIZ_CONFIG || {})[rc.dataset.quizConfig];
       if (cfg && c) {                            // quiz à thèmes : taille totale de la banque
         var tot = cfg.themes.reduce(function (s, id) { var d = (window.QUIZ || {})[id]; return s + (d ? d.questions.length : 0); }, 0);
-        c.textContent = tot + ' questions · ' + cfg.themes.length + ' thèmes';
+        c.textContent = tot + ' questions · ' + (cfg.niveaux ? cfg.groupes.length + ' thèmes, ' + cfg.niveaux.length + ' niveaux' : cfg.themes.length + ' thèmes');
         return;
       }
       var r = bloc && bloc.querySelector('.quiz[data-quiz]');

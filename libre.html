@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/theme-pample.css?v=20261114a">
 <link rel="stylesheet" href="assets/theme-braquage.css?v=20261118a">
 <link rel="stylesheet" href="assets/theme-noel.css?v=20261211a">
-<link rel="stylesheet" href="assets/annales/annales.css?v=20261122a">
+<link rel="stylesheet" href="assets/annales/annales.css?v=20261222a">
 <script src="assets/theme.js?v=20261209f"></script>
 </head>
 <body>
@@ -103,6 +103,20 @@
             <span class="ch-tuile-titre">Par chapitre</span>
             <span class="ch-tuile-pied"><span class="ch-tuile-compte">Les exercices, rangés par chapitre</span><span class="ch-tuile-fleche">›</span></span>
           </button>
+          <button type="button" class="ch-tuile" data-ouvre="c-term-tescia" data-annales-vue="theme">
+            <span class="ch-tuile-n">TeSciA · depuis 2021</span>
+            <span class="ch-tuile-titre">Par thème</span>
+            <span class="ch-tuile-pied"><span class="ch-tuile-compte">Les exercices, rangés par thème</span><span class="ch-tuile-fleche">›</span></span>
+          </button>
+          <button type="button" class="ch-tuile" data-ouvre="c-term-tescia" data-annales-vue="date">
+            <span class="ch-tuile-n">TeSciA · depuis 2021</span>
+            <span class="ch-tuile-titre">Par épreuve</span>
+            <span class="ch-tuile-pied"><span class="ch-tuile-compte">Les sujets, du plus récent au plus ancien</span><span class="ch-tuile-fleche">›</span></span>
+          </button>
+        </div>
+        <div class="libre-contenu" id="c-term-tescia" hidden>
+          <button type="button" class="ch-retour" data-retour><span>‹</span> Terminale</button>
+          <div data-annales="TESCIA"></div>
         </div>
         <div class="libre-contenu" id="c-term-annales" hidden>
           <button type="button" class="ch-retour" data-retour><span>‹</span> Terminale</button>
@@ -120,7 +134,8 @@
 <script src="assets/libre.js?v=20261112b"></script>
 <script src="assets/annales/annales-data.js?v=20261212a"></script>
 <script src="assets/annales/annales-1ere-data.js?v=20261219a"></script>
-<script src="assets/annales/annales.js?v=20261218a"></script>
+<script src="assets/annales/tescia-data.js?v=20261222a"></script>
+<script src="assets/annales/annales.js?v=20261222a"></script>
 <script src="assets/quiz-automatismes.js?v=20261121b"></script>
 <script src="assets/quiz-automatismes-gen.js?v=20261121b"></script>
 <script src="assets/quiz-2nde-ch01.js?v=20261209b"></script>

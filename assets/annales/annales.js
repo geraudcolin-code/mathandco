@@ -1,5 +1,5 @@
 /* Annales (accès libre) : un catalogue par bloc [data-annales] — Terminale (window.ANNALES, bac de spécialité) et Première
-   (data-annales="ANNALES_1ERE", épreuve anticipée). Deux entrées dans chaque catalogue.
+   (data-annales="ANNALES_1ERE", épreuve anticipée), TeSciA (data-annales="TESCIA", onglet Terminale). Deux entrées dans chaque catalogue.
    « Par date » : les sujets du plus récent au plus ancien, chacun avec son sujet complet et ses exercices.
    « Par thème » : un chapitre choisi -> tous les exercices qui l'utilisent, du plus récent au plus ancien. */
 (function () {
@@ -19,7 +19,7 @@
   function lien(page, sujet, n) { return page === 'exemple' ? '#' : (sujet.complet ? sujet.complet + '#ex' + n : page); }
 
   function pastilles(ids, sauf) {
-    var w = el('span', 'an-pastilles');
+    var w = el('span', 'an-pastilles' + (D.motTheme ? ' an-de-themes' : ''));
     ids.forEach(function (id) {
       if (!THEME[id]) return;
       var b = el('button', 'an-pastille' + (id === sauf ? ' ici' : ''), THEME[id].titre); b.type = 'button';
@@ -82,7 +82,7 @@
       choix.appendChild(b);
     });
     corps.appendChild(choix);
-    if (!id) { corps.appendChild(el('p', 'an-aide', 'Choisis un chapitre : tous les exercices ' + (D.sansJour ? 'd’épreuve anticipée' : 'de bac') + ' qui l’utilisent s’affichent, des plus récents aux plus anciens. Sous chaque exercice, tous les chapitres dont il a besoin : vérifie que tu les as tous vus avant de t’y lancer.')); return; }
+    if (!id) { corps.appendChild(el('p', 'an-aide', D.motTheme ? 'Choisis un thème : tous les exercices ' + D.quoi + ' qui l’utilisent s’affichent, des plus récents aux plus anciens. Sous chaque exercice, tous ses thèmes.' : 'Choisis un chapitre : tous les exercices ' + (D.sansJour ? 'd’épreuve anticipée' : 'de bac') + ' qui l’utilisent s’affichent, des plus récents aux plus anciens. Sous chaque exercice, tous les chapitres dont il a besoin : vérifie que tu les as tous vus avant de t’y lancer.')); return; }
     corps.appendChild(el('h3', 'an-annee', THEME[id].titre));
     var g = el('div', 'an-liste');
     sujets.forEach(function (s) { s.exercices.forEach(function (x) { if ((voirTout || x.page) && x.themes.indexOf(id) >= 0) g.appendChild(ligneExo(s, x, 'theme', id)); }); });
@@ -90,7 +90,7 @@
   }
 
   var seg = el('div', 'segments an-vues'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Ranger les annales');
-  var bDate = el('button', null, 'Par date'), bTheme = el('button', null, 'Par chapitre');
+  var bDate = el('button', null, D.nomDate || 'Par date'), bTheme = el('button', null, D.nomTheme || 'Par chapitre');
   [bDate, bTheme].forEach(function (b) { b.type = 'button'; seg.appendChild(b); });
   var courant = { v: 'date', t: null };
   function vue(v, t) {
@@ -108,7 +108,9 @@
   var cb = el('input'); cb.type = 'checkbox';
   cb.addEventListener('change', function () { voirTout = cb.checked; vue(courant.v); });
   opt.appendChild(cb); opt.appendChild(document.createTextNode(' Afficher aussi les sujets pas encore corrigés (' + aVenir + ')'));
-  hote.appendChild(seg); if (aVenir) hote.appendChild(opt); hote.appendChild(corps); vue('date');
+  hote.appendChild(seg); if (aVenir) hote.appendChild(opt); hote.appendChild(corps);
+  if (D.mention) hote.appendChild(el('p', 'an-aide', D.mention));   /* TeSciA : corrigés personnels, non officiels */
+  vue('date');
   /* les deux tuiles de l'onglet ouvrent le même catalogue, chacune dans sa présentation */
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-annales-vue]');

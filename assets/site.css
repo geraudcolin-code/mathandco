@@ -624,6 +624,9 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .quiz-cases { flex-wrap: wrap; row-gap: 8px; }
 .quiz-cases math-field.quiz-champ.petit { width: 4.6em; font-size: 1.3rem; min-height: 46px; flex: none; }
 .quiz-cases math-field.quiz-champ.petit.large { width: 8em; }
+/* case = numérateur d'une fraction dont le dénominateur est donné (2nde calcul, 22 déc. 2026) */
+.qz-case-fraction { display: inline-grid; justify-items: center; gap: 6px; vertical-align: middle; }
+.qz-case-denom { border-top: 2px solid currentColor; padding: 6px 10px 0; width: 100%; box-sizing: border-box; text-align: center; font-size: 1.15rem; }
 .quiz-comparer { flex-wrap: wrap; }
 .quiz-comparer math-field.quiz-champ.petit.symbole { width: 2.6em; font-size: 1.5rem; min-height: 50px; flex: none; }
 .quiz-accolade { font-size: 1.5em; }
@@ -745,6 +748,10 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .qr-theme input:indeterminate ~ .qr-case::after { content: ""; width: 9px; height: 2px; background: #fff; border-radius: 1px; }
 .qr-theme:has(input:indeterminate) { border-color: var(--bleu); }
 .qr-nom { font-weight: 600; line-height: 1.25; }
+.qr-niveaux { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.qr-niveaux .qr-theme { align-content: center; }
+.qr-par-niveau .qr-sous { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 620px) { .qr-par-niveau .qr-sous { padding-left: 0; } .qr-par-niveau .qr-sous .qr-theme { padding: 8px; column-gap: 8px; } .qr-par-niveau .qr-sous .qr-taille { display: none; } .qr-par-niveau .qr-sous .qr-case { grid-row: auto; } }   /* niveaux de difficulté (2nde calcul, 22 déc. 2026) */
 .qr-taille { font-size: .8rem; color: var(--gris); }
 .qr-resume { margin: 0; color: var(--gris); }
 .qr-resume strong { color: var(--encre); }

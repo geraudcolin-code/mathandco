@@ -208,6 +208,7 @@ button.on{background:rgba(79,195,247,.22);border-color:rgba(79,195,247,.8)}
   .fr{gap:3px}.fr b{font-size:20px}.fr span{font-size:14px}
   #fin{bottom:4%}
 }
+@media (max-width:375px){.cart{gap:0;padding-top:0}.cart b{line-height:1.02}.cart span{line-height:1.12}}
 @media (max-aspect-ratio:1/1){
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"col" "stage" "barre"}
   #stage{height:min(100vw,52vh)}
@@ -310,6 +311,7 @@ const cv = $('cv'), ctx0 = cv.getContext('2d');
 let ctx = ctx0;          // la scène mathématique peut être dessinée hors écran (fondu sous les vignettes)
 const cvM = document.createElement('canvas'), ctxM = cvM.getContext('2d');
 let CW = 0, CH_ = 0, DPR = 1;
+const XP = () => CW < 375;      // très petit téléphone (360 px de large) : libellés plus courts ou décalés (22 déc. 2026)
 const MF = '"Latin Modern Roman","LM Roman 10","Cambria Math","Times New Roman",Times,serif';
 const LEX = 'Lex,Lexend,"Segoe UI",sans-serif';
 function sprite(rgb, core = 1) {
@@ -1015,7 +1017,7 @@ function vDocteur(V) {         // 1666 : docteur refusé (trop jeune) ; 1667 : d
   const gm = vs(1, 0, 1.4); if (gm <= 0) return;
   const Mp = vCarte(11.6, 50.4, 1.5, 3.9, -0.4, [0.2, -4.9, 7.9, 4.9], gm, 1, ['cont', 'fr', 'alpes']);
   const LE = Mp(VIL.leipzig), AL = Mp(VIL.altdorf);
-  vVilleP(LE, 'Leipzig', vs(1, 0.8, 0.5), -0.35, 0.5, 'right'); vVilleP(AL, 'Altdorf', vs(1, 1.4, 0.5), 0.35, -0.6);
+  vVilleP(LE, 'Leipzig', vs(1, 0.8, 0.5), -0.35, 0.5, 'right'); vVilleP(AL, 'Altdorf', vs(1, 1.4, 0.5), 0, -1.35, 'center');
   vTrajet(vRoute([LE, AL], 0.2), vs(1, 1.2, 1.4), 0.15);
   vLaurier(AL[0], AL[1] + 0.1, 0.9, vs(1, 2.6, 1.0));
   vCart('1667', 'docteur à Altdorf', 7.9, 5, vs(1, 1.6, 0.8), 'right');
@@ -1049,7 +1051,7 @@ function vMayence(V) {         // 1670 : conseiller à la cour suprême de Mayen
   vCart('1670 · Mayence', 'cour suprême de l’électorat', -7.9, 5, vg(0.8, 0.8), 'left');
   const gl = vg(1.4, 1.0);
   vLivre(4.2, sol + 0.1, 5.2, 1.7, gl, 1, 0, 1);
-  vTexte('CODE', 4.2, sol + 2.7, { sz: 0.7, mf: 1, b: 1, c: '#FFE6A8', a: vg(2.0, 0.6) }); vTexte('civil', 4.2, sol + 2.7 - LH(0.8), { sz: 0.5, c: '#9FD8FF', a: vg(2.2, 0.6) });
+  vTexte('CODE', 4.2, sol + 3.2, { sz: 0.7, mf: 1, b: 1, c: '#FFE6A8', a: vg(2.0, 0.6) }); vTexte('civil', 4.2, sol + 3.2 - LH(0.8), { sz: 0.5, c: '#9FD8FF', a: vg(2.2, 0.6) });
   vPlume(5.6, sol + 0.9 + 0.07 * Math.sin(TR * 9), 1.1, 1.8, vg(2.4, 0.6));
 }
 function vMission(V) {         // 1672 : mission auprès de Louis XIV ; détourner la France vers l'Égypte
@@ -1101,7 +1103,7 @@ function vLectures(V) {        // Huygens, Oldenburg (Royal Society) : de nombre
   vTexte('Huygens', -5.4, 2.6, { sz: 0.52, b: 1, c: '#FFE6A8', a: vg(1.0, 0.5) });
   // Oldenburg : des lettres de Londres
   const go = vg(1.6, 1.0);
-  vVol([6.8, 3.4], [3.4, 2.2], [1.0, -0.2], 3, 0.16, go);
+  vVol([6.6, 2.7], [3.4, 2.0], [1.0, -0.2], 3, 0.16, go);
   vTexte('Oldenburg', 6.4, 4.3, { sz: 0.52, b: 1, c: '#FFE6A8', a: er(go, 0.5, 1) }); if (!PH()) vTexte('Royal Society · Londres', 6.4, 4.3 - LH(0.8), { sz: 0.42, c: '#9FD8FF', a: er(go, 0.7, 1) });
   // la pile de lectures qui grandit
   const n = 1 + Math.floor(7.99 * ease(clamp((V.u - 2.6) / 4)));
@@ -1146,7 +1148,7 @@ function vIndependants(V) {    // deux chercheurs, deux chemins indépendants ve
 function vHanovre(V) {         // 1676 : Paris → Hanovre, bibliothécaire du duc de Brünswick
   const g = vg(0, 1.4), Mp = vCarte(6.5, 50.3, 0.78, -2.6, 0, [-7.9, -4.9, 2.2, 4.9], g, 1, ['cont', 'gb', 'fr', 'alpes']);
   const PA = Mp(VIL.paris), HA = Mp(VIL.hanovre);
-  vVilleP(PA, 'Paris', vg(0.8, 0.5), -0.3, -0.6, 'right'); vVilleP(HA, 'Hanovre', vg(1.4, 0.5), 0.35, 0.5);
+  vVilleP(PA, 'Paris', vg(0.8, 0.5), -0.3, -0.6, 'right'); vVilleP(HA, 'Hanovre', vg(1.4, 0.5), -0.35, 0.5, 'right');
   vTrajet(vRoute([PA, HA], 0.16), vg(1.2, 1.6), 0.12);
   vCart('1676', 'retour en Allemagne', -7.9, 5, vg(0.8, 0.8), 'left');
   vEtagere(3.4, -3.6, 7.8, 2.2, vg(2.4, 1.4));
@@ -1174,9 +1176,9 @@ function vEncyclo(V) {         // la généalogie des Brünswick ; le projet d'e
   if (!PH()) vTexte('la maison de Brünswick', -5.0, -3.2, { sz: 0.5, c: '#FFE6A8', a: vg(2.6, 0.6) });
   // l'encyclopédie : un gros livre en pointillés, qui ne se concrétise jamais
   const ge = vg(2.6, 1.2), out = vs(1, 0.4, 1.4);
-  vChemin(vR(1.6, -3.0, 7.0, 2.6), ge, VC.iv, { a: 0.9 * (1 - 0.6 * out), dash: [0.25, 0.2], fill: '150,190,255', fa: 0.08 * (1 - out) });
+  vChemin(vR(PH() ? 0.9 : 1.6, -3.0, PH() ? 7.7 : 7.0, 2.6), ge, VC.iv, { a: 0.9 * (1 - 0.6 * out), dash: [0.25, 0.2], fill: '150,190,255', fa: 0.08 * (1 - out) });
   vTexte('Encyclopédie', 4.3, 0.3, { sz: 0.62, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: er(ge, 0.6, 1) * (1 - 0.6 * out) });
-  vTexte('rassembler · vulgariser', 4.3, -0.7, { sz: 0.42, c: '#9FD8FF', a: vg(3.6, 0.6) * (1 - out) });
+  if (!PH()) vTexte('rassembler · vulgariser', 4.3, -0.7, { sz: 0.42, c: '#9FD8FF', a: vg(3.6, 0.6) * (1 - out) });
   vTexte('jamais réalisée', 4.3, -3.9, { sz: 0.55, b: 1, c: '#FF9A8A', a: vs(1, 0.8, 0.6) });
 }
 function vAcademies(V) {       // 1699 : Académie des Sciences de Paris ; 1700 : Société des Sciences de Brandenburg → Académie de Berlin
@@ -1207,7 +1209,7 @@ function vFinLeibniz(V) {      // une fin triste : la querelle use son énergie 
 function vFontenelle(V) {      // le mot de Fontenelle : « il s'en faut infiniment peu »
   const gp = vg(0, 1.2);
   vParchemin(-3.6, -1.8, 8.0, 4.6, gp, 1, '', 0, 0);
-  vPlume(-0.6 + 2.4 * ease(clamp((V.u - 1.0) / 5)), -0.2 + 0.08 * Math.sin(TR * 11), 1.1, 2.0, er(gp, 0.6, 1));
+  vPlume(-6.4 + 3.2 * ease(clamp((V.u - 1.0) / 5)), -0.05 + 0.08 * Math.sin(TR * 11), 1.1, 2.0, er(gp, 0.6, 1));
   vTexte('Fontenelle', -3.6, 3.6, { sz: 0.6, b: 1, c: '#FFE6A8', a: vg(0.8, 0.6) });
   const tilt = 0.06 * (1 - vg(3.0, 2.0)) + 0.004 * Math.sin(TR * 1.3);
   const pans = vBalance(5.0, -3.6, 3.4, 2.0, tilt, vg(1.4, 1.2), 1, 1.4);
@@ -1588,7 +1590,8 @@ function vPlaine(V) {          // 1593 : « A Plaine Discovery… » ; une lectu
   if (g1 > 0) { const tb = -2.6; vChemin([[0.2, tb], [7.6, tb]], g1, VC.bo, { w: 1.2 });
     vLivre(4.2, tb + 0.05, 5.0, 1.7, vs(1, 0.2, 1.0), g1, 0, 1); vBougie(1.0, tb, 1.3, vs(1, 0.3, 0.9), 1, g1);
     vPlume(5.6, tb + 0.9 + 0.07 * Math.sin(TR * 9), 1.1, 1.8, vs(1, 0.8, 0.6) * g1);
-    vTexte('le livre des Révélations', 4.0, 1.4, { sz: 0.55, b: 1, c: HD, a: vs(1, 0.8, 0.6) * (1 - f2), maxw: 7.2 }); }
+    if (XP()) { vTexte('le livre', 4.4, 2.5, { sz: 0.55, b: 1, c: HD, a: vs(1, 0.8, 0.6) * (1 - f2) }); vTexte('des Révélations', 4.4, 1.4, { sz: 0.55, b: 1, c: HD, a: vs(1, 0.8, 0.6) * (1 - f2) }); }
+    else vTexte('le livre des Révélations', 4.0, 1.4, { sz: 0.55, b: 1, c: HD, a: vs(1, 0.8, 0.6) * (1 - f2), maxw: 7.2 }); }
   // 3ᵉ phrase : des lumières s'allument sur le continent
   if (f2 > 0) { const g = vs(2, 0, 1.2), Mp = vCarte(4.5, 50.6, 0.62, 4.1, 0.2, [0.4, -4.4, 7.9, 3.6], g, f2, ['cont', 'gb', 'fr', 'alpes']);
     const ED = Mp(GBV.edimbourg); vVilleP(ED, '', vs(2, 0.5, 0.5));
@@ -1799,7 +1802,7 @@ function sRegle(V) {
   // les longueurs qui s'ajoutent : log(a) puis log(b)
   const yb = yD + hR + 0.45, av = !ex2 ? 2 : 2.5, bv = !ex2 ? 3 : 3.2, fa = !ex2 ? 1 - er(u, 8.8, 9.2) : er(u, 9.4, 9.8);
   vChemin([[X(1), yb], [X(1) + Lr * s, yb]], 1, VC.cy, { a: fa * er(u, 2.6, 2.9), w: 1.8, tete: 0 }); vChemin([[Xc(1), yb + 0.3], [xk, yb + 0.3]], 1, VC.og, { a: fa * gc, w: 1.8, tete: 0 });
-  const yf = COMPACT ? yD - hR - 1.25 : yD - hR - 1.25, lec = !ex2 ? er(u, 7.0, 7.6) : er(u, 12.0, 12.6);
+  const yf = XP() ? yb + 1.1 : yD - hR - 1.25, lec = !ex2 ? er(u, 7.0, 7.6) : er(u, 12.0, 12.6);
   vFormule([fn(frc(av, 1), HU), fn(' × '), fn(frc(bv, 1), HV), fn(' = '), fn(frc(arr(av * bv, 6), 2), HO, lec)], 0, yf, 1.0, 'center', fa * (!ex2 ? er(u, 4.6, 5.2) : er(u, 10.6, 11.0)));
   if (!COMPACT) vFormule([fn('log(' + frc(av, 1) + ')', HU), fn(' + '), fn('log(' + frc(bv, 1) + ')', HV), fn(' = '), fn('log(' + frc(arr(av * bv, 6), 2) + ')', HO)], 0, yb + 0.95, 0.5, 'center', fa * lec);
   INFO.regle = { a: av, b: bv, glisse: s, curseur: cv, lu };

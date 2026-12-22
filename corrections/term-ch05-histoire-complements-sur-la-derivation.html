@@ -318,6 +318,7 @@ const cv = $('cv'), ctx0 = cv.getContext('2d');
 let ctx = ctx0;          // la scène mathématique peut être dessinée hors écran (fondu sous les vignettes)
 const cvM = document.createElement('canvas'), ctxM = cvM.getContext('2d');
 let CW = 0, CH_ = 0, DPR = 1;
+const XP = () => CW < 375;      // très petit téléphone (360 px de large) : libellés plus courts ou décalés (22 déc. 2026)
 const MF = '"Latin Modern Roman","LM Roman 10","Cambria Math","Times New Roman",Times,serif';
 const LEX = 'Lex,Lexend,"Segoe UI",sans-serif';
 function sprite(rgb, core = 1) {
@@ -1027,7 +1028,7 @@ function vDocteur(V) {         // 1666 : docteur refusé (trop jeune) ; 1667 : d
   const gm = vs(1, 0, 1.4); if (gm <= 0) return;
   const Mp = vCarte(11.6, 50.4, 1.5, 3.9, -0.4, [0.2, -4.9, 7.9, 4.9], gm, 1, ['cont', 'fr', 'alpes']);
   const LE = Mp(VIL.leipzig), AL = Mp(VIL.altdorf);
-  vVilleP(LE, 'Leipzig', vs(1, 0.8, 0.5), -0.35, 0.5, 'right'); vVilleP(AL, 'Altdorf', vs(1, 1.4, 0.5), 0.35, -0.6);
+  vVilleP(LE, 'Leipzig', vs(1, 0.8, 0.5), -0.35, 0.5, 'right'); vVilleP(AL, 'Altdorf', vs(1, 1.4, 0.5), 0, -1.35, 'center');
   vTrajet(vRoute([LE, AL], 0.2), vs(1, 1.2, 1.4), 0.15);
   vLaurier(AL[0], AL[1] + 0.1, 0.9, vs(1, 2.6, 1.0));
   vCart('1667', 'docteur à Altdorf', 7.9, 5, vs(1, 1.6, 0.8), 'right');
@@ -1061,7 +1062,7 @@ function vMayence(V) {         // 1670 : conseiller à la cour suprême de Mayen
   vCart('1670 · Mayence', 'cour suprême de l’électorat', -7.9, 5, vg(0.8, 0.8), 'left');
   const gl = vg(1.4, 1.0);
   vLivre(4.2, sol + 0.1, 5.2, 1.7, gl, 1, 0, 1);
-  vTexte('CODE', 4.2, sol + 2.7, { sz: 0.7, mf: 1, b: 1, c: '#FFE6A8', a: vg(2.0, 0.6) }); vTexte('civil', 4.2, sol + 2.7 - LH(0.8), { sz: 0.5, c: '#9FD8FF', a: vg(2.2, 0.6) });
+  vTexte('CODE', 4.2, sol + 3.2, { sz: 0.7, mf: 1, b: 1, c: '#FFE6A8', a: vg(2.0, 0.6) }); vTexte('civil', 4.2, sol + 3.2 - LH(0.8), { sz: 0.5, c: '#9FD8FF', a: vg(2.2, 0.6) });
   vPlume(5.6, sol + 0.9 + 0.07 * Math.sin(TR * 9), 1.1, 1.8, vg(2.4, 0.6));
 }
 function vMission(V) {         // 1672 : mission auprès de Louis XIV ; détourner la France vers l'Égypte
@@ -1117,7 +1118,7 @@ function vLectures(V) {        // Huygens, Oldenburg (Royal Society) : de nombre
   vTexte('Huygens', -5.4, 2.6, { sz: 0.52, b: 1, c: '#FFE6A8', a: vg(1.0, 0.5) });
   // Oldenburg : des lettres de Londres
   const go = vg(1.6, 1.0);
-  vVol([6.8, 3.4], [3.4, 2.2], [1.0, -0.2], 3, 0.16, go);
+  vVol([6.6, 2.7], [3.4, 2.0], [1.0, -0.2], 3, 0.16, go);
   vTexte('Oldenburg', 6.4, 4.3, { sz: 0.52, b: 1, c: '#FFE6A8', a: er(go, 0.5, 1) }); if (!PH()) vTexte('Royal Society · Londres', 6.4, 4.3 - LH(0.8), { sz: 0.42, c: '#9FD8FF', a: er(go, 0.7, 1) });
   // la pile de lectures qui grandit
   const n = 1 + Math.floor(7.99 * ease(clamp((V.u - 2.6) / 4)));
@@ -1156,7 +1157,7 @@ function vIndependants(V) {    // deux chercheurs, deux chemins indépendants ve
 function vHanovre(V) {         // 1676 : Paris → Hanovre, bibliothécaire du duc de Brünswick
   const g = vg(0, 1.4), Mp = vCarte(6.5, 50.3, 0.78, -2.6, 0, [-7.9, -4.9, 2.2, 4.9], g, 1, ['cont', 'gb', 'fr', 'alpes']);
   const PA = Mp(VIL.paris), HA = Mp(VIL.hanovre);
-  vVilleP(PA, 'Paris', vg(0.8, 0.5), -0.3, -0.6, 'right'); vVilleP(HA, 'Hanovre', vg(1.4, 0.5), 0.35, 0.5);
+  vVilleP(PA, 'Paris', vg(0.8, 0.5), -0.3, -0.6, 'right'); vVilleP(HA, 'Hanovre', vg(1.4, 0.5), -0.35, 0.5, 'right');
   vTrajet(vRoute([PA, HA], 0.16), vg(1.2, 1.6), 0.12);
   vCart('1676', 'retour en Allemagne', -7.9, 5, vg(0.8, 0.8), 'left');
   vEtagere(3.4, -3.6, 7.8, 2.2, vg(2.4, 1.4));
@@ -1184,9 +1185,9 @@ function vEncyclo(V) {         // la généalogie des Brünswick ; le projet d'e
   if (!PH()) vTexte('la maison de Brünswick', -5.0, -3.2, { sz: 0.5, c: '#FFE6A8', a: vg(2.6, 0.6) });
   // l'encyclopédie : un gros livre en pointillés, qui ne se concrétise jamais
   const ge = vg(2.6, 1.2), out = vs(1, 0.4, 1.4);
-  vChemin(vR(1.6, -3.0, 7.0, 2.6), ge, VC.iv, { a: 0.9 * (1 - 0.6 * out), dash: [0.25, 0.2], fill: '150,190,255', fa: 0.08 * (1 - out) });
+  vChemin(vR(PH() ? 0.9 : 1.6, -3.0, PH() ? 7.7 : 7.0, 2.6), ge, VC.iv, { a: 0.9 * (1 - 0.6 * out), dash: [0.25, 0.2], fill: '150,190,255', fa: 0.08 * (1 - out) });
   vTexte('Encyclopédie', 4.3, 0.3, { sz: 0.62, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: er(ge, 0.6, 1) * (1 - 0.6 * out) });
-  vTexte('rassembler · vulgariser', 4.3, -0.7, { sz: 0.42, c: '#9FD8FF', a: vg(3.6, 0.6) * (1 - out) });
+  if (!PH()) vTexte('rassembler · vulgariser', 4.3, -0.7, { sz: 0.42, c: '#9FD8FF', a: vg(3.6, 0.6) * (1 - out) });
   vTexte('jamais réalisée', 4.3, -3.9, { sz: 0.55, b: 1, c: '#FF9A8A', a: vs(1, 0.8, 0.6) });
 }
 function vAcademies(V) {       // 1699 : Académie des Sciences de Paris ; 1700 : Société des Sciences de Brandenburg → Académie de Berlin
@@ -1217,7 +1218,7 @@ function vFinLeibniz(V) {      // une fin triste : la querelle use son énergie 
 function vFontenelle(V) {      // le mot de Fontenelle : « il s'en faut infiniment peu »
   const gp = vg(0, 1.2);
   vParchemin(-3.6, -1.8, 8.0, 4.6, gp, 1, '', 0, 0);
-  vPlume(-0.6 + 2.4 * ease(clamp((V.u - 1.0) / 5)), -0.2 + 0.08 * Math.sin(TR * 11), 1.1, 2.0, er(gp, 0.6, 1));
+  vPlume(-6.4 + 3.2 * ease(clamp((V.u - 1.0) / 5)), -0.05 + 0.08 * Math.sin(TR * 11), 1.1, 2.0, er(gp, 0.6, 1));
   vTexte('Fontenelle', -3.6, 3.6, { sz: 0.6, b: 1, c: '#FFE6A8', a: vg(0.8, 0.6) });
   const tilt = 0.06 * (1 - vg(3.0, 2.0)) + 0.004 * Math.sin(TR * 1.3);
   const pans = vBalance(5.0, -3.6, 3.4, 2.0, tilt, vg(1.4, 1.2), 1, 1.4);
@@ -1592,7 +1593,7 @@ function vTelescope(V) {       // 1672 : le télescope à miroir (pas d'aberrati
     vChemin(P, gr, VC.iv, { a: 0.9, w: 0.8 }); if (gr >= 1) { const q = vPath(P, (TR * 0.35 + (dy > 0 ? 0 : 0.5)) % 1); vLueur(q[0], q[1], 0.8, SPB, 0.9); } }
   vLueur(xm, yc + hh + 1.05, 1.5, SPB, er(gr, 0.9, 1) * (0.7 + 0.3 * Math.sin(TR * 3)));
   vTexte('miroir', x1 + 0.4, yc - hh - 0.6, { sz: 0.48, b: 1, c: '#4FC3F7', a: vg(1.2, 0.6) }); vTexte('œil', xm, yc + hh + 1.75, { sz: 0.45, c: '#FFE6A8', a: vg(2.8, 0.6) });
-  vTexte('aucune frange colorée', (x0 + x1) / 2, -3.3, { sz: 0.5, c: '#9FD8FF', a: vg(3.2, 0.7), maxw: 7 });
+  vTexte('aucune frange colorée', (x0 + x1) / 2, XP() ? -3.75 : -3.3, { sz: 0.5, c: '#9FD8FF', a: vg(3.2, 0.7), maxw: 7 });
   // la Royal Society de Londres
   vSceauRS(4.9, 0.2, 1.9, vg(2.4, 1.2)); vTexte('Royal Society', 4.9, -2.45, { sz: 0.55, b: 1, c: '#FFFFFF', a: vg(3.0, 0.6) });
   vCart('1672', 'Londres', 7.9, 5, vg(2.6, 0.8), 'right');
@@ -1600,7 +1601,7 @@ function vTelescope(V) {       // 1672 : le télescope à miroir (pas d'aberrati
 function vPrincipia(V) {       // 1687 : les « Principia », sommet de sa pensée ; la physique s'écrit en mathématiques
   const g = vg(0, 1.2), m = vs(1, 0, 1.2);
   vCouverture(-4.2, -2.9, 5.0, 6.0, g, 1, 'PRINCIPIA', '1687', VC.or, 0.9);
-  vTexte('Philosophiae naturalis', -4.1, 1.75, { sz: 0.36, mf: 1, it: 1, c: '#FFE6A8', a: vg(0.9, 0.6), maxw: 3.9, nolab: 1 }); vTexte('mathematica', -4.1, -0.25, { sz: 0.42, mf: 1, it: 1, c: '#FFE6A8', a: vg(1.1, 0.6), maxw: 3.9, nolab: 1 });
+  if (!TEL()) vTexte('Philosophiae naturalis', -4.1, 1.75, { sz: 0.36, mf: 1, it: 1, c: '#FFE6A8', a: vg(0.9, 0.6), maxw: 3.9, nolab: 1 }); vTexte('mathematica', -4.1, -0.25, { sz: 0.42, mf: 1, it: 1, c: '#FFE6A8', a: vg(1.1, 0.6), maxw: 3.9, nolab: 1 });
   // le sommet : une montagne et son drapeau
   const gm = vg(1.4, 1.4) * (1 - m);
   vChemin([[0.6, -3.4], [2.6, -0.6], [3.4, -1.4], [5.0, 2.2], [6.2, 0.2], [7.8, -3.4]], gm, VC.bl, { a: 0.8, w: 0.9 });
@@ -1612,7 +1613,7 @@ function vPrincipia(V) {       // 1687 : les « Principia », sommet de sa pens�
     vPommeObj(1.6, ys[1] + 0.3 - 0.5 * (((TR * 0.5) % 1) ** 2), 0.22, m);
     vChemin([...Array(25).keys()].map(k => [0.6 + 2.0 * k / 24, ys[2] + 0.22 * Math.sin(k / 24 * 9 + TR * 2)]), m, VC.cy, { a: 0.9, w: 0.8, tete: 0 });
     ys.forEach((y, k) => { vFleche(3.1, y, 4.5, y, vs(1, 0.5 + 0.4 * k, 0.6), VC.or, { a: 0.8, w: 0.9 }); vTexte(['= × ²', '∝', '+ − ='][k], 6.0, y, { sz: 0.8, mf: 1, c: '#FFFFFF', a: vs(1, 0.9 + 0.4 * k, 0.6), nolab: 1 }); });
-    vTexte('la physique s’écrit en mathématiques', 3.8, -4.2, { sz: 0.48, b: 1, c: '#9FD8FF', a: vs(1, 2.0, 0.7), maxw: 8.4 }); }
+    vTexte(TEL() ? 'la physique s’écrit en maths' : 'la physique s’écrit en mathématiques', TEL() ? 0.8 : 3.8, -4.2, { sz: 0.48, b: 1, c: '#9FD8FF', a: vs(1, 2.0, 0.7), maxw: 8.4 }); }
   vCart('1687', 'son œuvre majeure', 7.9, 5, vg(0.9, 0.8) * (1 - m), 'right');
 }
 function vTourmente(V) {       // une personnalité complexe et tourmentée (sobre)
@@ -1707,7 +1708,7 @@ function vDanois(V) {          // un mathématicien danois, à la frontière du 
   vChemin([[X(1900), yf - 0.5], [X(1900), yf + 2.0]], er(gf, 0.4, 1), VC.or, { a: 0.9, w: 0.9, dash: [0.18, 0.16], tete: 0 });
   vTexte('XIXᵉ', X(1870), yf + 1.6, { sz: 0.55, b: 1, c: '#9FD8FF', a: vg(2.2, 0.6) }); vTexte('XXᵉ', X(1924), yf + 1.6, { sz: 0.55, b: 1, c: '#9FD8FF', a: vg(2.5, 0.6) });
   const gv = vg(2.8, 1.4); vChemin([[X(1859), yf + 0.5], [lerp(X(1859), X(1925), gv), yf + 0.5]], 1, VC.cy, { w: 2.0, tete: 0 }); vLueur(X(1859), yf + 0.5, 0.9, SPB, gv); vLueur(lerp(X(1859), X(1925), gv), yf + 0.5, 0.9, SPU, gv);
-  vTexte('1859', X(1859), yf - 0.6, { sz: 0.46, b: 1, c: '#FFFFFF', a: vg(2.8, 0.5) }); vTexte('1925', X(1925), yf - 0.6, { sz: 0.46, b: 1, c: '#FFFFFF', a: vg(4.0, 0.5) }); vTexte('1900', X(1900), yf + 2.45, { sz: 0.46, c: '#FFD778', a: vg(2.0, 0.5) });
+  vTexte('1859', X(1859), yf - 0.6, { sz: 0.46, b: 1, c: '#FFFFFF', a: vg(2.8, 0.5) }); vTexte('1925', X(1925), yf - 0.6, { sz: 0.46, b: 1, c: '#FFFFFF', a: vg(4.0, 0.5) }); vTexte('1900', X(1900), yf + (XP() ? 2.75 : 2.45), { sz: 0.46, c: '#FFD778', a: vg(2.0, 0.5) });
 }
 function vEnfanceJensen(V) {   // une enfance entre la Suède et le Danemark ; 1876 : le collège de Copenhague, les sciences
   const g = vg(0, 1.4), Mp = vCarte(14.0, 58.6, 0.66, -3.9, 0, [-7.9, -4.9, 0.3, 4.9], g, 1, ['cont', 'scand', 'sjael', 'gb']);
@@ -1722,8 +1723,8 @@ function vEnfanceJensen(V) {   // une enfance entre la Suède et le Danemark ; 1
   const gc = vg(4.0, 0.8); vVilleP(CO, 'Copenhague', gc, 0.35, 0.5, 'left', SPG, '#8CFFAA');
   vCart('1876', 'collège de Copenhague', 7.9, 5, gc, 'right');
   vBatiment(4.4, -1.5, 3.6, 1.8, vg(4.2, 1.2), 1, 1);
-  motsAutour([['physique', 2.4, -2.5], ['chimie', 6.4, -2.5], ['mathématiques', 4.4, -3.4]], 5.0, 0.5, { sz: 0.5 });
-  vTexte('un bagage sérieux', 4.4, -4.4, { sz: 0.48, c: '#FFE6A8', a: vg(6.4, 0.6), maxw: 7 });
+  motsAutour([['physique', 2.4, -2.5], ['chimie', 6.4, -2.5], ['mathématiques', 4.4, XP() ? -3.75 : -3.4]], 5.0, 0.5, { sz: 0.5 });
+  vTexte('un bagage sérieux', 4.4, XP() ? -4.9 : -4.4, { sz: 0.48, c: '#FFE6A8', a: vg(6.4, 0.6), maxw: 7 });
 }
 function vSeulJensen(V) {      // les mathématiques le passionnent : il vise, par lui-même, le niveau d'un chercheur
   const tb = -2.6;
@@ -1879,7 +1880,7 @@ function vPure(V) {            // 1908 : « A course of pure mathematics » ; sa
     vFronton(x, sol, 2.1, 2.1, 4, vg(1.2 + 0.3 * k, 1.2), 0.55 + 0.45 * on, VC.iv);
     vLueur(x, sol + 1.3, 3.4, SPV, 0.45 * on * (0.85 + 0.15 * Math.sin(TR * 2 + k))); vTexte('★', x, sol + 3.6 + 0.08 * Math.sin(TR * 2 + k), { sz: 0.55, c: '#FFD778', a: on, nolab: 1 }); });
   vTexte('universités anglaises', 4.0, 1.9, { sz: 0.5, b: 1, c: '#9FD8FF', a: vg(3.2, 0.6), maxw: 7 });
-  vTexte('une exposition rigoureuse', 4.0, 1.9 - LH(0.9), { sz: 0.44, c: '#FFE6A8', a: vg(5.4, 0.6), maxw: 7 });
+  vTexte(XP() ? 'un exposé rigoureux' : 'une exposition rigoureuse', 4.0, 1.9 - LH(0.9), { sz: 0.44, c: '#FFE6A8', a: vg(5.4, 0.6), maxw: 7 });
 }
 function vTournant(V) {        // le début des années 1910 : un tournant dans la carrière de Hardy
   const g = vg(0, 1.2), R0 = bezPts([-7.6, -3.6], [0.4, -3.6], [0.4, -0.4], 40), RA = bezPts([0.4, -0.4], [0.4, 2.2], [-3.4, 2.7], 24), RB = bezPts([0.4, -0.4], [0.4, 2.2], [4.2, 2.7], 24);
@@ -1908,7 +1909,7 @@ function vLittlewood(V) {      // 1911 : la collaboration avec Littlewood ; une 
   if (p1 > 0.003) {   // les publications s'empilent : une centaine
     const n = Math.round(100 * ease(clamp((vsr(1) - 1.0) / 5.0))), x0 = 1.6, nf = Math.min(24, Math.ceil(n * 0.24));
     for (let k = 0; k < nf; k++) { const dx = 0.1 * Math.sin(k * 2.1), c = k % 2 ? VC.cy : VC.or; vChemin(vR(x0 - 1.3 + dx, sol + 0.2 * k, x0 + 1.3 + dx, sol + 0.2 * k + 0.16), 1, c, { a: p1, w: 0.7, fill: c, fa: 0.15, tete: 0, halo: 0 }); }
-    vTexte(n >= 100 ? '≈ 100' : String(n), x0, 3.1, { sz: 0.9, b: 1, c: '#FFD778', a: p1, nolab: n < 100 }); vTexte('publications', x0, 2.2, { sz: 0.5, b: 1, c: '#FFFFFF', a: vs(1, 0.6, 0.6) });
+    vTexte(n >= 100 ? '≈ 100' : String(n), x0, XP() ? 2.6 : 3.1, { sz: 0.9, b: 1, c: '#FFD778', a: p1, nolab: n < 100 }); vTexte('publications', x0, XP() ? 1.6 : 2.2, { sz: 0.5, b: 1, c: '#FFFFFF', a: vs(1, 0.6, 0.6) });
     vTexte('théorie analytique', 5.6, -0.4, { sz: 0.5, b: 1, c: '#9FD8FF', a: vs(1, 3.4, 0.6), maxw: 4.4 }); vTexte('des nombres', 5.6, -0.4 - LH(0.9), { sz: 0.5, b: 1, c: '#9FD8FF', a: vs(1, 3.6, 0.6), maxw: 4.4 });
     [2, 3, 5, 7, 11].forEach((p, k) => vTexte(String(p), 4.0 + 0.8 * k, -2.4 + 0.1 * Math.sin(TR * 1.6 + k), { sz: 0.46, c: '#CFE6FF', a: 0.8 * vs(1, 4.0 + 0.15 * k, 0.5), nolab: 1 }));
     vCart('1911 – 1947', '', 7.9, 5, vs(1, 1.6, 0.8), 'right');
@@ -2538,8 +2539,8 @@ function ch3(q, A) {
   if (TEL()) { vFormule([{ t: [mi('f'), md('(')] }, { f: [[mi('a + b')], [md('2')]] }, { t: [md(')')] }], xd, 4.2 - 0.9 * lh, 0.66, 'center', p3);      // téléphone : l'inégalité sur deux lignes
     vFormule([{ t: [md('≤  ')] }, { f: [[mi('f(a) + f(b)')], [md('2')]], c: VC.og }], xd, 4.2 - 3.5 * lh, 0.66, 'center', p3); }
   else vFormule([{ t: [mi('f'), md('(')] }, { f: [[mi('a + b')], [md('2')]] }, { t: [md(')  ≤  ')] }, { f: [[mi('f(a) + f(b)')], [md('2')]], c: VC.og }], xd, 4.0 - 1.9 * lh, 0.66, 'center', p3);
-  vTexte('l’image de la moyenne', xd, 4.0 - (TEL() ? 5.4 : 3.9) * lh, { sz: 0.48, c: '#4FC3F7', a: aJ * env(q, 30.0, 30.8, 36.6, 37.2), maxw: 6.4 });
-  vTexte('≤ la moyenne des images', xd, 4.0 - (TEL() ? 6.35 : 4.8) * lh, { sz: 0.48, c: '#FFB74D', a: aJ * env(q, 30.6, 31.4, 36.6, 37.2), maxw: 6.4 });
+  if (!XP()) vTexte('l’image de la moyenne', xd, 4.0 - (TEL() ? 5.4 : 3.9) * lh, { sz: 0.48, c: '#4FC3F7', a: aJ * env(q, 30.0, 30.8, 36.6, 37.2), maxw: 6.4 });
+  if (!XP()) vTexte('≤ la moyenne des images', xd, 4.0 - (TEL() ? 6.35 : 4.8) * lh, { sz: 0.48, c: '#FFB74D', a: aJ * env(q, 30.6, 31.4, 36.6, 37.2), maxw: 6.4 });
   INFO.jensen = { a, b, yK, yJ };
   // ----- phase 4 : n points (Jensen, 1906) : leur centre de gravité G est au-dessus de la courbe -----
   if (ph4 > 0) {
@@ -2641,7 +2642,7 @@ function ch5(q, A) {
       vDroite(tm, TX(tm), TV(tm), Math.max(0, tm - 2.6), Math.min(21, tm + 2.6), T, 1, VC.iv, { a: 0.85 * aT, w: 0.9 }); vLueur(X(tm), Y(TX(tm)), 1.2, SPB, aT); }
     const gi = er(tm, 10, 10.6); vLueur(X(10), Y(TX(10)), 1.4 + 0.4 * Math.sin(TR * 3), SPG, aT * gi);
     if (!PH()) vTexte('point d’inflexion', X(10) + 2.4, Y(TX(10)) - 0.55, { sz: 0.45, b: 1, c: '#8CFFAA', a: aT * gi, maxw: 5 });
-    vTexte('convexe', X(4.2), Y(TX(4.2)) + 1.15, { sz: 0.5, b: 1, c: '#4FC3F7', a: aT * er(tm, 4, 5.5) }); vTexte('concave', X(15.5), Y(TX(15.5)) + 0.85, { sz: 0.5, b: 1, c: '#FFB74D', a: aT * er(tm, 14.5, 16) });
+    vTexte('convexe', X(4.2), Y(TX(4.2)) + 1.15, { sz: 0.5, b: 1, c: '#4FC3F7', a: aT * er(tm, 4, 5.5) }); vTexte('concave', X(XP() ? 12.6 : 15.5), Y(TX(15.5)) + 0.85, { sz: 0.5, b: 1, c: '#FFB74D', a: aT * er(tm, 14.5, 16) });
     // la route, les deux feux, la voiture
     const yr = -4.1, xr0 = X(0), xr1 = X(20), xv = lerp(xr0, xr1, TX(tm) / 200), gr = er(q, 1.0, 1.8);
     vChemin([[xr0 - 0.4, yr - 0.32], [xr1 + 0.5, yr - 0.32]], gr, VC.iv, { a: 0.5 * aT, w: 0.8, tete: 0 });

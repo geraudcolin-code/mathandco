@@ -317,6 +317,7 @@ const cv = $('cv'), ctx0 = cv.getContext('2d');
 let ctx = ctx0;          // la scène mathématique peut être dessinée hors écran (fondu sous les vignettes)
 const cvM = document.createElement('canvas'), ctxM = cvM.getContext('2d');
 let CW = 0, CH_ = 0, DPR = 1;
+const XP = () => CW < 375;      // très petit téléphone (360 px de large) : libellés plus courts ou décalés (22 déc. 2026)
 const MF = '"Latin Modern Roman","LM Roman 10","Cambria Math","Times New Roman",Times,serif';
 const LEX = 'Lex,Lexend,"Segoe UI",sans-serif';
 function sprite(rgb, core = 1) {
@@ -1066,7 +1067,7 @@ function vPreches(V) {         // le plus mauvais choix pour ce poste : ses prê
   vBonhomme(0, sol + 0.9, 3.0, vg(0.3, 0.9), 1, { rgb: VC.cy, joie: vs(1, 0, 0.6), bras: p1 ? 'haut' : 'montre' });
   vChemin([[-1.5, sol - 0.4], [-1.2, sol + 1.9], [1.2, sol + 1.9], [1.5, sol - 0.4], [-1.5, sol - 0.4]], vg(0.2, 1.0), VC.or, { fill: '30,40,80', fa: 0.92 });      // la chaire
   vCroix(0, sol + 0.2, 1.3, vg(0.9, 0.6), 1, 0);
-  vTexte('le plus mauvais choix pour ce poste', 0, 4.3, { sz: 0.52, b: 1, c: '#FF9A8A', a: vg(1.0, 0.6) * (1 - vs(1, 0, 0.3)), maxw: 14 });
+  vTexte(XP() ? 'le plus mauvais choix' : 'le plus mauvais choix pour ce poste', 0, 4.3, { sz: 0.52, b: 1, c: '#FF9A8A', a: vg(1.0, 0.6) * (1 - vs(1, 0, 0.3)), maxw: 14 });
   if (p1) { vBulle(['Tous égaux,', 'tous libres !'], 0, 3.5, 0, sol + 3.95, vs(1, 0.35, 0.45), { rgb: VC.cy });
     vTexte('une société égalitaire', -5.3, 0.9, { sz: 0.48, b: 1, c: '#8CFFAA', a: vs(1, 1.3, 0.6), maxw: 5.4 }); vTexte('et libertaire', 5.3, 0.9, { sz: 0.48, b: 1, c: '#8CFFAA', a: vs(1, 1.9, 0.6), maxw: 5.4 }); }
 }
@@ -1191,12 +1192,12 @@ function vPolyedres(V) {       // à Cherbourg : premières recherches sur les p
 }
 function vParisPure(V) {       // Paris : la recherche mathématique pure
   const sol = -3.4; SOL(sol, vg(0, 0.8));
-  vCoupole(-4.4, sol, 4.8, vg(0.1, 1.2), 0.9); vTexte('Paris', -4.4, sol - 0.7, { sz: 0.5, b: 1, c: '#9FD8FF', a: vg(0.9, 0.5) });
+  vCoupole(-4.4, sol, 4.8, vg(0.1, 1.2), 0.9); vTexte('Paris', -4.4, sol - 0.7, { sz: 0.5, b: 1, c: '#9FD8FF', a: vg(0.9, 0.5) * (PH() ? 1 - vg(2.1, 0.4) : 1) });
   vSilh(1.0, sol, 3.4, vg(0.6, 1.0), 0.9, { bras: 0.9 });
   ['∫', 'Σ', 'lim', 'dx', '√'].forEach((s, k) => { const t = TR * 0.35 + k * 1.26, x = 4.6 + 2.4 * Math.cos(t), y = 0.6 + 1.6 * Math.sin(t);
     vTexte(s, x, y, { sz: 0.9, mf: 1, it: s !== 'lim', c: k % 2 ? '#9FD8FF' : '#FFE6A8', a: vg(1.2 + 0.3 * k, 0.6), nolab: 1 }); });
   vLueur(4.6, 0.6, 5, SPV, 0.22 * vg(1.4, 0.8) * (0.85 + 0.15 * Math.sin(TR * 1.3)));
-  vTexte('recherche mathématique pure', 4.6, -2.4, { sz: 0.55, b: 1, c: '#FFD778', a: vg(2.6, 0.6) });
+  vTexte('recherche mathématique pure', PH() ? 3.0 : 4.0, -4.1, { sz: 0.55, b: 1, c: '#FFD778', a: vg(2.6, 0.6) });
 }
 function vRestauration(V) {    // chute de l'Empire : le bicorne tombe, la couronne monte ; 1815 : professeur d'analyse
   const sol = -3.4; SOL(sol, vg(0, 0.8));
@@ -1220,8 +1221,8 @@ function vPolygonaux(V) {      // le théorème de Fermat sur les nombres polygo
   sq.forEach((n, k) => { const x0 = -6.4 + 3.4 * k, gk = vg(3.6 + 0.6 * k, 0.8); let c = 0;
     for (let r = 0; r <= k; r++) for (let j = 0; j <= k; j++) { vLueur(x0 + (j - k / 2) * 0.5, -1.4 - r * 0.5 + k * 0.25, 0.8, SPU, gk * er(gk, c / n, c / n + 0.3)); c++; }
     vTexte(String(n), x0, -3.4, { sz: 0.6, b: 1, c: '#9FD8FF', a: er(gk, 0.7, 1) }); });
-  vTexte('carrés…', 4.6, -2.0, { sz: 0.5, c: '#9FD8FF', a: vg(5.6, 0.6) });
-  vTexte('théorème de Fermat', 4.6, 2.2, { sz: 0.55, b: 1, c: '#FFE6A8', a: vg(1.4, 0.6), maxw: 6 });
+  vTexte('carrés…', 4.6, -2.4, { sz: 0.5, c: '#9FD8FF', a: vg(5.6, 0.6) * (1 - vs(1, 0, 0.5)) });
+  vTexte('théorème de Fermat', PH() ? 0 : 4.9, PH() ? 4.7 : 0.1, { sz: 0.55, b: 1, c: '#FFE6A8', a: vg(1.4, 0.6) * (PH() ? 1 - vs(1, 0, 0.4) : 1), maxw: 6 });
   const g1 = vs(1, 0, 1.4); if (g1 > 0) { vCoupole(5.0, -4.6, 4.6, g1, 1); vCart('1816', 'Académie des Sciences', 7.9, 5, vs(1, 0.6, 0.8), 'right'); }
 }
 function vDecrie(V) {          // son cours d'analyse, décrié par ses élèves et ses collègues
@@ -1251,7 +1252,7 @@ function vAbelGalois(V) {      // jeunes chercheurs : Abel, Galois ; des mémoir
   const gm = vg(1.6, 0.8);
   for (const sg of [-1, 1]) { for (let k = 0; k < 3; k++) { const p = (TR * 0.22 + k / 3 + (sg + 1) * 0.17) % 1, x = sg * 3.4 - sg * 0.8 * p + 0.3 * Math.sin(p * 9), y = sol + 1.9 + 3.6 * p * p;
     vLettre(x, y, 0.9, 0.6 * p * sg, gm * env(p, 0, 0.1, 0.6, 1)); } }
-  vTexte('des mémoires de première importance', 0, 3.9, { sz: 0.5, c: '#FFE6A8', a: vg(2.4, 0.6) });
+  vTexte(XP() ? 'des mémoires importants' : 'des mémoires de première importance', 0, 3.9, { sz: 0.5, c: '#FFE6A8', a: vg(2.4, 0.6) });
   vTexte('sous-estimés… ou perdus', 0, 3.9 - LH(0.8), { sz: 0.52, b: 1, c: '#FF9A8A', a: vg(3.2, 0.6) * (PH() ? 1 - vg(4.3, 0.45) : 1) });
   // Abel réclame son mémoire (illustration humoristique)
   const ka1 = vg(1.8, 0.45) * (1 - vg(4.0, 0.3)), ka2 = vg(4.3, 0.45);
@@ -1271,7 +1272,7 @@ function vCollegues(V) {       // des relations difficiles ; la bigoterie intran
   if (!PH()) vTexte('l’Académie : conditions reprochées', -4.6, 2.8, { sz: 0.45, c: '#9FD8FF', a: vs(1, 0.6, 0.6), maxw: 6.4 });
 }
 function vRegimes(V) {         // monarchie absolue ; République, Empire, Monarchie… ; 1830 : départ en Italie
-  vCouronne(-5.0, 1.6, 2.6, vg(0.2, 1.0)); vTexte('monarchie absolue', -5.0, 0.4, { sz: 0.5, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6) });
+  vCouronne(-5.0, 1.6, 2.6, vg(0.2, 1.0)); vTexte('monarchie absolue', -5.0, 0.4, { sz: 0.5, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6) * (PH() ? 1 - vs(1, 3.0, 0.5) : 1) });
   const g1 = vs(1, 0, 1.0); if (g1 <= 0) return;
   const ph = ((vsr(1) - 0.5) / 1.6) % 3, k = Math.floor(clamp(ph, 0, 2.999));
   const dr = [['République', ['70,110,230', '245,245,245', '230,70,70']], ['Empire', ['70,110,230', '245,245,245', '230,70,70']], ['Monarchie', ['245,245,245']]];
@@ -1306,8 +1307,8 @@ function vRetour(V) {          // retour en France en 1838, sous Louis-Philippe 
   const PA = Mp(VIL.paris), TU = Mp(VIL.turin), PR = Mp(VIL.prague);
   vVilleP(TU, 'Turin', vg(0.8, 0.5), 0.35, -0.55); vVilleP(PR, 'Prague', vg(1.0, 0.5), 0.35, 0.5); vVilleP(PA, 'Paris', vg(2.4, 0.5), -0.3, 0.5, 'right');
   vTrajet(vRoute([TU, PR, PA], 0.14), vg(1.2, 2.2), 0.1);
-  vDrapeau(6.6, 1.2, 2.4, 1.3, ['70,110,230', '245,245,245', '230,70,70'], vg(0.6, 0.8), 1);
-  vTexte('Louis-Philippe', 6.0, 0.4, { sz: 0.45, c: '#9FD8FF', a: vg(1.0, 0.6) });
+  vDrapeau(6.6, 0.4, 2.4, 1.3, ['70,110,230', '245,245,245', '230,70,70'], vg(0.6, 0.8), 1);
+  vTexte('Louis-Philippe', 6.0, -0.4, { sz: 0.45, c: '#9FD8FF', a: vg(1.0, 0.6) });
   vCart('1838', 'retour en France', 7.9, 5, vg(1.4, 0.8), 'right');
 }
 function vSorbonne(V) {        // toujours en activité à la Sorbonne ; la nuit du 22 au 23 mai 1857
@@ -1495,7 +1496,7 @@ function vEtudiants(V) {       // ses cours : les meilleurs étudiants européen
   vSalle(vg(0, 1.4));
   for (let k = 0; k < 6; k++) { const p = (TR * 0.12 + k / 6) % 1, sg = k % 2 ? 1 : -1, x = sg * (8.4 - 6.0 * p), a = vg(1.6, 0.8) * env(p, 0, 0.1, 0.85, 1);
     vSilh(x, -4.6 + 0.3 * Math.sin(p * 9), 1.5, 1, 0.7 * a, { fill: '206,147,216' }); }
-  vCart('les meilleurs étudiants européens', '', 7.9, 5, vg(1.0, 0.8), 'right');
+  vCart(XP() ? 'les meilleurs étudiants' : 'les meilleurs étudiants européens', XP() ? 'd’Europe' : '', 7.9, 5, vg(1.0, 0.8), 'right');
 }
 function vSonia(V) {           // Sonia Kovalevskaya : l'université lui est fermée ; Weierstrass l'instruit à part
   const sol = -3.4; SOL(sol, vg(0, 0.8));
@@ -1913,7 +1914,7 @@ function ch3(q, A) {
       vChemin([[X(EA - del), Y(-0.5)], [X(EA - del), Y(4.2)]], 1, VC.cy, { a: 0.8 * ad, w: 0.7, tete: 0 }); vChemin([[X(EA + del), Y(-0.5)], [X(EA + del), Y(4.2)]], 1, VC.cy, { a: 0.8 * ad, w: 0.7, tete: 0 });
       vFleche(X(5.3), Y(EL), X(5.3), Y(EL + eps), 1, VC.og, { a: aE, w: 0.8 }); vMorceaux([{ s: 'ε', c: HV, m: 1 }, { s: ' = ' + frc(eps, 2), c: HV }], X(5.3) - 0.3, Y(EL + eps) + 0.55, 0.62, 'right', aE);
       vFleche(X(EA), Y(4.0), X(EA + del), Y(4.0), 1, VC.cy, { a: ad, w: 0.8 }); vMorceaux([{ s: 'δ', c: HU, m: 1 }, { s: ' = ' + frc(del, 2), c: HU }], X(EA + del) + 0.3, Y(4.0), 0.62, 'left', ad);
-      vMorceaux([{ s: 'pour tout ', c: '#fff' }, { s: 'ε', c: HV, m: 1 }, { s: ' > 0, il existe ', c: '#fff' }, { s: 'δ', c: HU, m: 1 }, { s: ' > 0 tel que :', c: '#fff' }], -7.6, 4.4, 0.6, 'left', er(q, 8.2, 8.9) * aE);
+      vMorceaux([{ s: 'pour tout ', c: '#fff' }, { s: 'ε', c: HV, m: 1 }, { s: ' > 0, il existe ', c: '#fff' }, { s: 'δ', c: HU, m: 1 }, { s: XP() ? ' > 0 :' : ' > 0 tel que :', c: '#fff' }], -7.6, 4.4, 0.6, 'left', er(q, 8.2, 8.9) * aE);
       vMorceaux([{ s: 'si |', c: '#fff' }, { s: 'x − a', c: '#fff', m: 1 }, { s: '| < ', c: '#fff' }, { s: 'δ', c: HU, m: 1 }, { s: '  alors  |', c: '#fff' }, { s: 'f(x) − f(a)', c: '#fff', m: 1 }, { s: '| < ', c: '#fff' }, { s: 'ε', c: HV, m: 1 }], -7.6, 4.4 - LH(0.9), 0.6, 'left', er(q, 9.0, 9.7) * aE);
       INFO.epsdel = { eps, del, fa: EL, a: EA, ok: Math.abs(EF(EA + del * 0.999) - EL) < eps && Math.abs(EF(EA - del * 0.999) - EL) < eps };
     }

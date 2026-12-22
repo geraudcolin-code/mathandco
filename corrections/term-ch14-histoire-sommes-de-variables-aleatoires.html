@@ -477,7 +477,7 @@ function vTexte(s, x, y, o = {}) {
   const al = o.al || 'center', gx = al === 'center' ? w / 2 : al === 'right' ? w : 0;
   const X = clamp(vx(x), 6 + gx, Math.max(6 + gx, CW - 6 - w + gx)), Y = vy(y);
   const R = { s, x0: X - gx, x1: X - gx + w, y0: Y - sz * 0.5, y1: Y + sz * 0.5, a, k: oblig, p: oblig ? 2 : 1 };
-  if (!o.nolab && (oblig ? COMPACT && masque(R) : (touche(R, OBST) || touche(R, VLAB)))) return null;
+  if (!o.nolab && (oblig ? COMPACT && masque(R) : (touche(R, OBST) || touche(R, VLAB)))) { if (ctx === ctx0) (INFO.masq = INFO.masq || []).push('« ' + s + ' »'); return null; }
   texte(s, X, Y, { sz, b: o.b, it: o.it, mf: o.mf, al, c: o.c || '#E8ECF8', a, ombre: o.ombre });
   if (a > 0.05 && !o.nolab) VLAB.push(R);
   return { w: w / VU_, sz: sz / VU_ };
@@ -978,10 +978,14 @@ function fm(s, col = '#FFFFFF', a = 1) {
 // formule posée dans la scène (x, y en unités, taille en unités, ≥ 22 px) ; notée dans VLAB (contrôle des chevauchements)
 function vM(T, x, y, sz, al = 'center', a = 1, o = {}) {
   a *= VAL; if (a <= 0.003) return 0; let s = Math.max(22, sz * VU_); const w0 = morceaux(T, 0, 0, s, al, 0); if (w0 > CW - 14) s = Math.max(13, s * (CW - 14) / w0);   // jamais plus large que la scène
-  const wm = morceaux(T, 0, 0, s, al, 0); let X = al === 'center' ? vx(x) - wm / 2 : al === 'right' ? vx(x) - wm : vx(x); X = clamp(X, 6, Math.max(6, CW - 6 - wm));
-  const R = { s: T.map(m => m.s).join(''), x0: X, x1: X + wm, y0: vy(y) - s * 0.55, y1: vy(y) + s * 0.45, a, k: 1, p: 3 };
-  if (COMPACT && !o.nolab && masque(R)) return 0;
-  const w = morceaux(T, vx(x), vy(y), s, al, a);
+  let wm = morceaux(T, 0, 0, s, al, 0), Y = vy(y); let X = al === 'center' ? vx(x) - wm / 2 : al === 'right' ? vx(x) - wm : vx(x); X = clamp(X, 6, Math.max(6, CW - 6 - wm));
+  const R = { s: T.map(m => m.s).join(''), x0: X, x1: X + wm, y0: Y - s * 0.55, y1: Y + s * 0.45, a, k: 1, p: 3 };
+  if (COMPACT && !o.nolab && masque(R)) {      // même repli que vForm sur petit écran
+    const s0 = s, Y0 = Y; let ok = false;
+    for (const [f, d] of REPLI) { s = Math.max(15, s0 * f); wm = morceaux(T, 0, 0, s, al, 0); X = clamp(al === 'center' ? vx(x) - wm / 2 : al === 'right' ? vx(x) - wm : vx(x), 6, Math.max(6, CW - 6 - wm)); Y = Y0 + d * s0;
+      R.x0 = X; R.x1 = X + wm; R.y0 = Y - s * 0.55; R.y1 = Y + s * 0.45; if (R.y0 > 4 && !sousRepere(R) && R.y1 < CH_ - 4 && !masque(R)) { ok = true; break; } }
+    if (ok) (INFO.repli = INFO.repli || []).push(R.s); else { if (ctx === ctx0) (INFO.masq = INFO.masq || []).push(R.s); return 0; } }      // INFO.masq : ce qui s'efface sur un petit écran (contrôle)
+  const w = morceaux(T, vx(x), Y, s, al, a);
   if (a > 0.05 && !o.nolab) VLAB.push(R);
   return w / VU_;
 }
@@ -1038,14 +1042,19 @@ function morceauxA(T, x, y, sz, ga) {
   if (m.ov) { const w = ctx.measureText(m.s).width; ctx.shadowBlur = 0; ctx.strokeStyle = m.c || '#E8ECF8'; ctx.lineWidth = Math.max(1.6, sz * 0.07); ctx.beginPath(); ctx.moveTo(x + w * 0.1, y - sz * 0.57); ctx.lineTo(x + w * 1.04, y - sz * 0.57); ctx.stroke(); }
   ctx.shadowBlur = 0; ctx.globalAlpha = 1;
 }
+const REPLI = [[0.86, 0], [0.73, 0], [0.86, -0.45], [0.86, 0.45], [0.73, -0.7], [0.73, 0.7], [0.73, -1.1], [0.73, 1.1], [0.68, -1.6], [0.68, 1.6], [0.62, -0.4], [0.62, 0.4]];      // [taille, décalage vertical] essayés tour à tour
 function vForm(T, x, y, sz, al = 'center', a = 1, o = {}) {
   a *= VAL; if (a <= 0.003) return 0;
-  let s = Math.max(22, sz * VU_), w = fMes(T, s); if (w > CW - 14) { s = Math.max(13, s * (CW - 14) / w); w = fMes(T, s); }      // jamais plus large que la scène
+  let s = Math.max(o.min || 22, sz * VU_), w = fMes(T, s); if (w > CW - 14) { s = Math.max(13, s * (CW - 14) / w); w = fMes(T, s); }      // jamais plus large que la scène
   let X = al === 'center' ? vx(x) - w / 2 : al === 'right' ? vx(x) - w : vx(x); X = clamp(X, 6, Math.max(6, CW - 6 - w));
   const hh = T.some(m => m.frac || m.bin || (m.rac && (m.h || 1) > 1.2)) ? 1.3 : 0.6;
-  const R = { s: T.map(m => m.s || '□').join(''), x0: X, x1: X + w, y0: vy(y) - s * hh, y1: vy(y) + s * hh, a, k: 1, p: 3 };
-  if (COMPACT && !o.nolab && masque(R)) return 0;
-  fDes(T, X, vy(y), s, a);
+  let Y = vy(y); const R = { s: T.map(m => m.s || '□').join(''), x0: X, x1: X + w, y0: Y - s * hh, y1: Y + s * hh, a, k: 1, p: 3 };
+  if (COMPACT && !o.nolab && masque(R)) {      // petit écran : avant de s'effacer, la formule s'écrit plus petite, puis se décale un peu (22 déc. 2026)
+    const s0 = s, Y0 = Y; let ok = false;
+    for (const [f, d] of REPLI) { s = Math.max(15, s0 * f); w = fMes(T, s); X = clamp(al === 'center' ? vx(x) - w / 2 : al === 'right' ? vx(x) - w : vx(x), 6, Math.max(6, CW - 6 - w)); Y = Y0 + d * s0;
+      R.x0 = X; R.x1 = X + w; R.y0 = Y - s * hh; R.y1 = Y + s * hh; if (R.y0 > 4 && !sousRepere(R) && R.y1 < CH_ - 4 && !masque(R)) { ok = true; break; } }
+    if (ok) (INFO.repli = INFO.repli || []).push(R.s); else { if (ctx === ctx0) (INFO.masq = INFO.masq || []).push(R.s); return 0; } }      // INFO.masq : ce qui s'efface sur un petit écran (contrôle)
+  fDes(T, X, Y, s, a);
   if (a > 0.05 && !o.nolab) VLAB.push(R);
   return w / VU_;
 }
@@ -1176,7 +1185,7 @@ const fSub = (i, c) => ({ s: i, m: /^[a-z]/.test(i) ? 1 : 0, d: /^[a-z]/.test(i)
 const fS = (c, i = 'n') => [{ s: 'S', m: 1, c }, fSub(i, c)], fMn = (c, i = 'n') => [{ s: 'M', m: 1, c }, fSub(i, c)], fXi = (i, c) => [{ s: 'X', m: 1, c }, fSub(i, c)];      // Sₙ, Mₙ, Xᵢ
 const fFr = (n, d, c) => ({ frac: [Array.isArray(n) ? n : [fD(n, c)], Array.isArray(d) ? d : [fD(d, c)]], c });                                          // fraction à vraie barre
 const BLC2 = '#FFFFFF';
-function vNum(s, x, y, px, c, a, gras = 1) {                         // petit nombre dans une case de tableau (taille en pixels, à la mesure de la case)
+function vNum(s, x, y, px, c, a, gras = 1) {                         // petit nombre dans une case (taille en pixels, à la mesure de la case)
   a *= VAL; if (a <= 0.003) return; ctx.font = (gras ? '700 ' : '400 ') + px.toFixed(1) + 'px ' + LEX; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = c; ctx.fillText(s, vx(x), vy(y)); ctx.globalAlpha = 1;
 }
 /* les lancers de l'ouverture : LANC.N lancers de deux dés (générateur à graine fixe : l'état ne dépend que du temps) */
@@ -1295,7 +1304,7 @@ function vHuyPere(V) {          // le père diplomate et le père Mersenne : tou
   const sol = -3.4, p1 = parle(0, 2.6, 6.4), p2 = parle(0, 6.8, 10.6), gl = vg(1.2, 0.8); vSol(sol, vg(0, 0.8));
   const Pe = vBon(-5.8, sol, 3.6, vg(0.3, 0.9), 1, { rgb: VC.bl, dir: 1, coif: 'plume', mood: 1, parle: p2, bd: p2 > 0.2 ? 0.8 : -0.3 });
   const Me = vBon(5.6, sol, 3.5, vg(0.5, 0.9), 1, { rgb: VC.or, dir: -1, robe: 1, coif: 'calotte', mood: 1, parle: p1, bd: 0.5, agite: p1 });
-  vTexte('son père, diplomate', -5.6, sol - 0.7, { sz: 0.48, b: 1, c: '#9FD8FF', a: vg(0.9, 0.6), maxw: 5.6 }); vTexte('le père Mersenne', 5.5, sol - 0.7, { sz: 0.48, b: 1, c: '#FFE6A8', a: vg(1.1, 0.6), maxw: 5.6 });
+  vTexte(TEL() ? 'son père' : 'son père, diplomate', -5.6, sol - 0.7, { sz: 0.48, b: 1, c: '#9FD8FF', a: vg(0.9, 0.6), maxw: 5.6 }); vTexte(TEL() ? 'Mersenne' : 'le père Mersenne', 5.5, sol - 0.7, { sz: 0.48, b: 1, c: '#FFE6A8', a: vg(1.1, 0.6), maxw: 5.6 });
   vVol([-4.5, -0.5], [-0.2, 2.6], [4.3, -0.4], 3, 0.2, gl); vVol([4.3, -1.3], [0.2, 0.3], [-4.5, -1.4], 2, 0.17, gl, 0.4);
   [[7.7, 4.3], [2.6, 4.7], [7.9, 0.9]].forEach(([x, y], k) => { const a = vg(1.8 + 0.5 * k, 0.8); vLueur(x, y, 1.3, k % 2 ? SPU : SPG, a * (0.7 + 0.3 * Math.sin(TR * 2 + k)));      // les savants de toute l'Europe lui écrivent
     vVol([x, y], [(x + 5.6) / 2 + 0.6, (y + 0.8) / 2 + 0.8], [5.7, 0.9], 1, 0.22 + 0.03 * k, a, 0.3 * k); });
@@ -1324,17 +1333,17 @@ function vHuyEtudes(V) {        // jusqu'à 16 ans : des précepteurs ; puis l'u
   vPile(-4.3, tb, 3, 1.2, vg(0.6, 0.8)); vLivre(-2.7, tb + 0.05, 1.8, 0.7, vg(0.8, 0.8), 1, 0, 1);
   const Pr = vBon(-7.0, sol, 3.5, vg(0.3, 0.9), 1, { rgb: VC.or, dir: 1, robe: 1, coif: 'toque', parle: p1, bd: 0.4, agite: p1 });
   vBon(-0.6, sol, 2.4, vg(0.5, 0.9), 1 - 0.75 * g2, { rgb: HUY, dir: -1, enfant: 1, mood: 0 });
-  vTexte(age + ' ans', -1.3, 3.4, { sz: 0.8, b: 1, c: HO, a: vg(0.8, 0.5) * (1 - g2), k: 1 }); vTexte('des précepteurs, à la maison', -3.9, sol - 0.7, { sz: 0.46, c: '#9FD8FF', a: vg(1.0, 0.6) * (1 - 0.6 * g2), opt: 1, maxw: 7 });
-  vFronton(4.9, sol, 4.6, 2.9, 5, g2); vTexte('l’université de Leyde', 4.9, sol - 0.7, { sz: 0.46, b: 1, c: '#FFE6A8', a: er(g2, 0.5, 1), maxw: 6 });
+  vTexte(age + ' ans', -1.3, 3.4, { sz: 0.8, b: 1, c: HO, a: vg(0.8, 0.5) * (1 - g2), k: 1 }); vTexte('des précepteurs, à la maison', -3.9, sol - 0.7, { sz: 0.46, c: '#9FD8FF', a: vg(1.0, 0.6) * (1 - (TEL() ? 1 : 0.6) * g2), opt: 1, maxw: 7 });
+  vFronton(4.9, sol, 4.6, 2.9, 5, g2); vTexte(TEL() ? 'l’université' : 'l’université de Leyde', 4.9, sol - 0.7, { sz: 0.46, b: 1, c: '#FFE6A8', a: er(g2, 0.5, 1), maxw: 6 });
   const gb = er(u, 6.4, 7.4), gm = er(u, 7.0, 8.0);
   vBalance(3.5, 2.2, 1.5, 0.85, 0.08 * Math.sin(TR * 1.1), gb, 1, 0.8); vTexte('le droit', 3.5, 1.75, { sz: 0.44, b: 1, c: '#E8ECF8', a: gb, opt: 1 });
   vChemin([[5.6, 2.3], [7.2, 2.3], [6.1, 3.7], [5.6, 2.3]], gm, VC.cy, { w: 0.9 }); vChemin(vC(6.9, 3.3, 0.55, 0, TAU, 20), gm, VC.ma, { w: 0.9 }); vTexte('les mathématiques', 6.3, 1.75, { sz: 0.44, b: 1, c: '#E8ECF8', a: gm, opt: 1, maxw: 4.2 });
   const Et = vBon(1.4, sol, 3.2, g2, 1, { rgb: HUY, dir: 1, coif: 'perruque', mood: p2 > 0.2 ? 1 : 0, parle: p2, bd: p2 > 0.2 ? 1.0 : -1.2, saut: 0.5 * p2 });
-  bulle(Pr, ['Leçon du jour :', 'le latin !'], -6.2, 2.4, 0, 1.6, 4.8); bulle(Et, ['Le droit… et les', 'mathématiques !'], 1.0, 1.7, 0, 7.2, 11.0);
-  vCart('1645', 'il entre à l’université', 7.9, 5, er(g2, 0.4, 1), 'right');
+  bulle(Pr, ['Leçon du jour :', 'le latin !'], -6.2, 2.4, 0, 1.6, 4.8); bulle(Et, ['Le droit… et les', 'mathématiques !'], TEL() ? 1.0 : 0.0, 1.7, 0, 7.2, 11.0);
+  vCart('1645', 'il entre à l’université', TEL() ? 7.9 : -7.9, 5, er(g2, 0.4, 1), TEL() ? 'right' : 'left');
 }
 function vHuyLentilles(V) {     // polir les lentilles : avant, les rayons se dispersent ; après, ils se rejoignent en un point
-  const u = V.u, y0 = 1.3, xl = -2.0, xf = 3.6, q = er(u, 3.6, 6.4), sol = -3.9, p = parle(0, 6.6, 9.4);
+  const u = V.u, y0 = 1.3, xl = -2.0, xf = 3.6, q = er(u, 3.6, 6.4), sol = TEL() ? -5.0 : -3.9, p = parle(0, 6.6, 9.4);
   const L = []; for (let k = 0; k <= 20; k++) { const t = -1 + 2 * k / 20; L.push([xl + 0.42 * (1 - t * t), y0 + 2.0 * t]); } for (let k = 20; k >= 0; k--) { const t = -1 + 2 * k / 20; L.push([xl - 0.42 * (1 - t * t), y0 + 2.0 * t]); }
   vChemin(L, vg(0.2, 1.0), VC.cy, { w: 1.1, fill: '79,195,247', fa: 0.14 + 0.12 * q });
   for (let k = 0; k < 7; k++) { const h = -1.5 + 0.5 * k, gk = vg(0.8 + 0.1 * k, 1.2), f = xf - (1 - q) * 2.3 * (h / 1.5) * (h / 1.5), xe = 6.6, ye = y0 + h * (f - xe) / (f - xl);      // le rayon de hauteur h coupe l'axe en f
@@ -1344,7 +1353,7 @@ function vHuyLentilles(V) {     // polir les lentilles : avant, les rayons se di
   vTexte(q < 0.5 ? 'image floue' : 'image nette', xf, y0 - 1.0, { sz: 0.48, b: 1, c: q < 0.5 ? HR : HG, a: vg(1.8, 0.6), k: 1 });
   vTexte('la lentille', xl, y0 + 2.5, { sz: 0.44, c: '#9FD8FF', a: vg(0.8, 0.6), opt: 1 });
   const Hu = vBon(-6.4, sol, 2.7, vg(0.5, 0.9), 1, { rgb: HUY, dir: 1, coif: 'perruque', mood: q > 0.9 ? 1 : 0, parle: p, bd: 0.3, agite: u > 3.4 && u < 6.4 ? 1 : p });
-  bulle(Hu, ['Et maintenant,', 'c’est net !'], -5.0, -0.4, 0, 6.6, 9.4);
+  bulle(Hu, ['Et maintenant,', 'c’est net !'], -5.0, TEL() ? -0.85 : -0.4, 0, 6.6, 9.4);
   vCart('vers 1654', 'il polit ses lentilles', 7.9, 5, vg(0.9, 0.8), 'right');
 }
 function vHuySaturne(V) {       // 1655 : au bout de sa lunette, une lune tourne autour de Saturne
@@ -1356,12 +1365,12 @@ function vHuySaturne(V) {       // 1655 : au bout de sa lunette, une lune tourne
   vLueur(S[0], S[1], 4.6, SPV, 0.4 * gs); vChemin(vC(S[0], S[1], 0.95, 0, TAU, 30), gs, VC.or, { w: 1.1, fill: '255,215,120', fa: 0.32 });
   vChemin(vE(S[0], S[1], 1.9, 0.42, 0, TAU, 40).map(([x, y]) => { const dx = x - S[0], dy = y - S[1]; return [S[0] + dx * Math.cos(0.3) - dy * Math.sin(0.3), S[1] + dx * Math.sin(0.3) + dy * Math.cos(0.3)]; }), er(gs, 0.4, 1), VC.iv, { w: 0.9 });
   if (devant) lune();
-  vTexte('Saturne', S[0], S[1] - 1.75, { sz: 0.5, b: 1, c: '#FFE6A8', a: vg(1.4, 0.6) }); if (!TEL()) vTexte('une lune !', T[0], T[1] + 0.65, { sz: 0.44, b: 1, c: '#FFFFFF', a: vg(3.0, 0.6) * (devant ? 1 : 0.55), nolab: 1 });      // sur téléphone, la bulle le dit déjà
+  vTexte('Saturne', S[0], S[1] - 1.75, { sz: 0.5, b: 1, c: '#FFE6A8', a: vg(1.4, 0.6) }); if (!TEL()) vTexte('une lune !', T[0], T[1] + 0.65, { sz: 0.44, b: 1, c: '#FFFFFF', a: vg(3.0, 0.6) * (devant ? 1 : 0.55) * er(Math.abs(T[0] - S[0]), 1.7, 2.3), nolab: 1 });      // sur téléphone, la bulle le dit déjà
   vLunette(-4.6, sol, vg(0.3, 1.0)); vChemin([[-3.4, sol + 2.25], [1.6, 0.9]], vg(1.4, 1.0), VC.iv, { a: 0.22, w: 0.5, dash: [0.14, 0.2], tete: 0, halo: 0 });
   const Hu = vBon(-6.5, sol, 2.9, vg(0.5, 0.9), 1, { rgb: HUY, dir: 1, coif: 'perruque', mood: p > 0.2 ? 1 : 3, parle: p, bd: 0.9, saut: p });
   bulle(Hu, ['Saturne a', 'une lune !'], -5.6, 0.1, 0, 3.6, 8.8);
-  vTexte('on l’appelle aujourd’hui Titan', 3.2, -3.4, { sz: 0.42, c: '#9FD8FF', a: vg(5.4, 0.8), opt: 1, maxw: 8 });
-  vCart('1655', 'la première lune de Saturne', -7.9, 5, vg(0.9, 0.8), 'left');
+  vTexte(TEL() ? 'aujourd’hui : Titan' : 'on l’appelle aujourd’hui Titan', TEL() ? 3.8 : 3.2, -3.4, { sz: 0.42, c: '#9FD8FF', a: vg(5.4, 0.8), opt: 1, maxw: 8 });
+  if (!TEL()) vCart('1655', 'la première lune de Saturne', -7.9, 5, vg(0.9, 0.8), 'left');
 }
 function vHuyColbert(V) {       // 1666 : Colbert l'invite à Paris, à l'Académie royale des sciences
   const g = vg(0, 1.3), { LH, PA } = carteNord(g), p = parle(0, 2.4, 7.0), sol = -3.7;
@@ -1396,8 +1405,8 @@ function vHuyRenes(V) {         // il connaît les rouages de la Royal Society (
   vChemin([[-2.4, sol], [-2.15, sol + 1.5], [-0.85, sol + 1.5], [-0.6, sol], [-2.4, sol]], vg(0.6, 0.8), VC.or, { fill: '40,50,90', fa: 0.85 });
   const Hu = vBon(-1.5, sol + 0.1, 3.5, vg(0.4, 0.9), 1, { rgb: HUY, dir: 1, coif: 'perruque', mood: 1, parle: p1, bd: 0.7, agite: p1 });
   const A = [[2.4, VC.ma], [4.3, VC.ve], [6.2, VC.og]].map(([x, c], k) => vBon(x, sol, 2.7, vg(1.0 + 0.2 * k, 0.8), 1, { rgb: c, dir: -1, coif: 'perruque', mood: 1, parle: k === 1 ? p2 : 0, bd: k === 1 && p2 > 0.2 ? 1.0 : -1.2 }));
-  vTableau(2.0, 1.2, 6.8, 3.9, vg(1.6, 0.9)); for (let k = 0; k < 3; k++) { const gk = vg(2.4 + 0.9 * k, 0.8); vTexte((k + 1) + '.', 2.5, 3.3 - 0.75 * k, { sz: 0.42, b: 1, c: '#F2F6FF', a: gk, nolab: 1 }); vChemin([[3.0, 3.3 - 0.75 * k], [3.0 + 3.2 * gk, 3.3 - 0.75 * k]], 1, '235,245,235', { a: 0.75 * gk, w: 0.7, tete: 0, halo: 0 }); }
-  bulle(Hu, ['Messieurs,', 'un peu d’ordre !'], -1.9, 2.3, 0, 2.2, 6.2); bulle(A[1], ['Enfin un', 'programme !'], 4.6, 0.6, 0, 6.8, 10.8);
+  vTableau(2.0, TEL() ? 1.2 : 0.95, 6.8, TEL() ? 3.9 : 3.35, vg(1.6, 0.9)); for (let k = 0; k < 3; k++) { const gk = vg(2.4 + 0.9 * k, 0.8); const yk = TEL() ? 3.5 - 0.62 * k : 2.85 - 0.62 * k; vNum((k + 1) + '.', 2.5, yk, Math.max(14, 0.42 * VU_), '#F2F6FF', gk); vChemin([[3.0, yk], [3.0 + 3.2 * gk, yk]], 1, '235,245,235', { a: 0.75 * gk, w: 0.7, tete: 0, halo: 0 }); }
+  bulle(Hu, ['Messieurs,', 'un peu d’ordre !'], -1.9, 2.3, 0, 2.2, 6.2); bulle(A[1], ['Enfin un', 'programme !'], 4.6, TEL() ? 0.6 : 0.35, 0, 6.8, 10.8);
   vCart('Londres, 1661', 'il a vu la Royal Society', 7.9, 5, vg(0.9, 0.8) * (COMPACT ? 1 - vg(1.6, 0.6) : 1), 'right');
 }
 /* le pendule : pour de petites oscillations, T = 2π √(l / g) ; deux longueurs comparées (calcul dans la page) */
@@ -1407,18 +1416,18 @@ function vPendule(x, y, L, th, g, rgb, spr) {
   vChemin([[x, y], P], g, VC.iv, { a: 0.85, w: 0.7, tete: 0 }); vLueur(P[0], P[1], 1.9, spr, g); vChemin(vC(P[0], P[1], 0.3, 0, TAU, 18), g, rgb, { w: 1.0, fill: rgb, fa: 0.5, tete: 0 }); return P;
 }
 function vHuyPendule(V) {       // 1673 : « Horologium Oscillatorium », l'horloge à pendule
-  const u = V.u, big = !COMPACT, yb = 4.6, ech = 4.5, x1 = big ? 1.2 : -4.4, x2 = big ? 4.3 : 0.4, g1 = vg(1.0, 0.8), g2 = vg(8.0, 0.8), t = Math.max(0, u - 1.8);
+  const u = V.u, big = !COMPACT, yb = TEL() ? 4.2 : 4.6, ech = 4.5, x1 = big ? 1.2 : -4.4, x2 = big ? 4.3 : 0.4, g1 = vg(1.0, 0.8), g2 = vg(8.0, 0.8), t = Math.max(0, u - 1.8);
   if (big) { vCouverture(-6.2, -0.2, 3.1, 3.9, vg(0.1, 1.2), 1, 'Horologium', '1673'); vTexte('Oscillatorium', -6.05, 1.55, { sz: 0.4, mf: 1, it: 1, c: '#FFE6A8', a: vg(1.0, 0.6), opt: 1, maxw: 2.6 }); }
   vChemin([[x1 - 1.4, yb], [x2 + 1.4, yb]], g1, VC.bo, { w: 1.4, tete: 0 });
   vPendule(x1, yb, ech * PEND.l1, PEND.th0 * Math.cos(TAU * t / PEND.T1), g1, VC.cy, SPU);
   vPendule(x2, yb, ech * PEND.l2, PEND.th0 * Math.cos(TAU * Math.max(0, u - 8.6) / PEND.T2), g2, VC.og, SPV);
-  const af = vg(4.0, 0.8), xf = big ? -3.3 : 4.0, yf = big ? -2.45 : 0.6;                                                     // la formule, en grand
+  const af = vg(4.0, 0.8), xf = big ? -3.3 : 4.0, yf = big ? -2.45 : TEL() ? -0.9 : 0.6;                                                     // la formule, en grand
   vLueur(xf, yf, 9, SPV, 0.22 * af);
   vForm([fI('T', HO), fD(' = 2π '), { rac: [{ frac: [[fI('l', HU)], [fI('g', '#FFFFFF')]], c: '#FFFFFF' }], h: 2.1, c: '#FFFFFF' }], xf, yf, big ? 0.95 : 0.8, 'center', af);
   if (big) { vForm([fI('T', HO), fT(' : la durée d’un aller-retour', '#E8ECF8')], -7.6, -4.2, 0.36, 'left', vg(5.0, 0.6)); vForm([fI('l', HU), fT(' : la longueur du fil', '#E8ECF8')], -7.6, -4.85, 0.36, 'left', vg(5.8, 0.6)); }
   const a1 = vg(10.4, 0.7), a2 = vg(11.2, 0.7);
   vForm([fI('l', HU), fD(' = ' + frc(PEND.l1) + ' m', HU)], x1 - (big ? 0 : 1.3), yb + 0.5, 0.42, 'center', vg(2.4, 0.6), { nolab: 1 }); vForm([fI('l', HV), fD(' = ' + frc(PEND.l2) + ' m', HV)], x2 + (big ? 0 : 2.0), yb + 0.5, 0.42, 'center', er(g2, 0.5, 1), { nolab: 1 });
-  vForm([fI('T', HU), fD(' ≈ ' + fr(PEND.T1) + ' s', HU)], x1 + (big ? 0 : -0.6), yb - ech * PEND.l1 - 0.85, 0.5, 'center', a1); vForm([fI('T', HV), fD(' ≈ ' + fr(PEND.T2) + ' s', HV)], x2 + (big ? 0.2 : 4.2), yb - ech * PEND.l2 - (big ? 0.85 : 0.1), 0.5, 'center', a2);
+  vForm([fI('T', HU), fD(' ≈ ' + fr(PEND.T1) + ' s', HU)], x1 + (big ? 0 : -0.6), yb - ech * PEND.l1 - 0.85, 0.5, 'center', a1); vForm([fI('T', HV), fD(' ≈ ' + fr(PEND.T2) + ' s', HV)], x2 + (big ? 0.2 : 4.2), yb - ech * PEND.l2 - (big ? 0.85 : TEL() ? 0.55 : 0.1), 0.5, 'center', a2);
   const gh = vg(14.2, 1.0), n = Math.floor(2 * Math.max(0, u - 15) / PEND.T1);                                               // l'horloge : chaque demi-oscillation du grand pendule fait avancer l'aiguille
   if (big) { vHorloge(6.6, -2.4, 1.25, 10 + n / 60, gh); vTexte('tic… tac…', 6.6, -4.15, { sz: 0.42, c: '#9FD8FF', a: gh * (0.6 + 0.4 * Math.abs(Math.cos(Math.PI * t / PEND.T1))), nolab: 1 }); }
 }
@@ -1461,12 +1470,12 @@ function vHuySante(V) {         // 1666 – 1681 : le séjour à Paris, coupé d
 }
 function vHuyDepart(V) {        // 1681 : il quitte la France ; Colbert meurt (1683) ; la politique de Louis XIV
   const sol = -3.4, u = V.u, p = parle(0, 8.6, 12.2), gm = vg(3.6, 1.0), gl = vg(6.2, 1.0); vSol(sol, vg(0, 0.8));
-  vChemin([[-7.2, sol], [-7.2, sol + 2.6]], vg(0.2, 0.6), VC.bo, { w: 1.0 }); vChemin([[-7.2, sol + 2.6], [-5.2, sol + 2.6], [-4.8, sol + 2.25], [-5.2, sol + 1.9], [-7.2, sol + 1.9]], vg(0.5, 0.7), VC.bo, { w: 0.9, fill: '200,160,110', fa: 0.18 });
+  const pt = TEL() ? 1.7 : 0, ph = TEL() ? 0.25 : 0; vChemin([[-7.2, sol], [-7.2, sol + 2.6 + ph]], vg(0.2, 0.6), VC.bo, { w: 1.0 }); vChemin([[-7.2 - 0.5 * pt, sol + 2.6 + ph], [-5.2 + 0.6 * pt, sol + 2.6 + ph], [-4.8 + 0.6 * pt, sol + 2.25], [-5.2 + 0.6 * pt, sol + 1.9 - ph], [-7.2 - 0.5 * pt, sol + 1.9 - ph]], vg(0.5, 0.7), VC.bo, { w: 0.9, fill: '200,160,110', fa: 0.18 });
   vTexte('La Haye', -6.1, sol + 2.25, { sz: 0.4, b: 1, c: '#FFE6A8', a: vg(0.9, 0.5), nolab: 1 });
   const xh = lerp(-0.6, -3.4, er(u, 0.8, 4.4)), Hu = vBon(xh, sol, 3.2, vg(0.3, 0.8), 1, { rgb: HUY, dir: -1, coif: 'perruque', mood: p > 0.2 ? 0 : 4, parle: p, marche: u > 0.8 && u < 4.4 ? 1 : 0, bd: -1.0 });
   if (Hu) vChemin(vR(Hu.main2[0] - 0.15, Hu.main2[1] - 0.85, Hu.main2[0] + 0.95, Hu.main2[1] - 0.15), vg(0.5, 0.6), VC.bo, { w: 0.9, fill: '200,160,110', fa: 0.3, tete: 0 });      // sa malle
   vBougie(1.5, sol, 1.3, gm, 1 - er(u, 4.6, 6.4)); vFumee(1.5, sol + 1.6, er(u, 6.2, 7.0) * (1 - er(u, 9.5, 11.5)));
-  vTexte('Colbert, son protecteur', 1.5, sol - 0.65, { sz: 0.44, b: 1, c: '#FFE6A8', a: gm, maxw: 5.6 }); vTexte('meurt en 1683', 1.5, sol - 1.3, { sz: 0.4, c: '#9FD8FF', a: er(u, 4.8, 5.6), opt: 1 });
+  vTexte(TEL() ? 'Colbert' : 'Colbert, son protecteur', TEL() ? 0.9 : 1.5, sol - 0.65, { sz: 0.44, b: 1, c: '#FFE6A8', a: gm, maxw: 5.6 }); vTexte('meurt en 1683', 1.5, sol - 1.3, { sz: 0.4, c: '#9FD8FF', a: er(u, 4.8, 5.6), opt: 1 });
   for (let k = 0; k < 12; k++) { const t = TAU * k / 12 + TR * 0.12; vChemin([[6.3 + 1.15 * Math.cos(t), 2.6 + 1.15 * Math.sin(t)], [6.3 + 1.6 * Math.cos(t), 2.6 + 1.6 * Math.sin(t)]], gl, VC.or, { a: 0.6, w: 0.7, tete: 0, halo: 0 }); }      // le Roi-Soleil
   vChemin(vC(6.3, 2.6, 0.95, 0, TAU, 28), gl, VC.or, { a: 0.7, w: 0.9, fill: '255,215,120', fa: 0.12 });
   const Ro = vBon(6.3, sol, 3.4, gl, 1, { rgb: VC.or, dir: -1, robe: 1, mood: 2, bd: -0.9, bg: -0.9 }); if (Ro) vCouronne(Ro.tete[0], Ro.tete[1] + 0.02, 0.95, er(gl, 0.6, 1));
@@ -1483,7 +1492,7 @@ function vHuyNewton(V) {        // 1689 : il suit son frère en Angleterre et re
   vChemin([[1.0, sol], [8, sol]], vg(0.4, 0.6), VC.bl, { a: 0.4, w: 0.7, tete: 0 });
   const Hu = vBon(2.6, sol, 3.3, vg(2.6, 0.9), 1, { rgb: HUY, dir: 1, coif: 'perruque', mood: 1, parle: p1, bd: 0.5, agite: p1 });
   const Ne = vBon(6.2, sol, 3.3, vg(1.8, 0.9), 1, { rgb: VC.og, dir: -1, coif: 'perruque', mood: u > 5.2 && u < 6.9 ? 3 : 1, parle: p2, bd: 0.4 });
-  vTexte('Huygens', 2.6, sol - 0.65, { sz: 0.46, b: 1, c: COUL[1], a: vg(3.0, 0.6) }); vTexte('Newton', 6.2, sol - 0.65, { sz: 0.46, b: 1, c: HV, a: vg(2.2, 0.6) });
+  vTexte('Huygens', 2.6, sol - 0.65, { sz: 0.46, b: 1, c: COUL[1], a: vg(3.0, 0.6) }); vTexte('Newton', 6.2, sol - (TEL() ? 1.9 : 0.65), { sz: 0.46, b: 1, c: HV, a: vg(2.2, 0.6) });
   const f1 = clamp((u - 4.6) / 0.8), f2 = clamp((u - 5.4) / 0.7), yr = u < 5.4 ? lerp(4.6, sol + 3.6, f1 * f1) : sol + 3.6 - 3.4 * f2 * f2 + 0.6 * Math.sin(Math.PI * f2), xa2 = 6.2 + 0.9 * f2, aa = vg(4.4, 0.3);      // une pomme tombe (clin d'œil)
   vChemin(vC(xa2, yr, 0.2, 0, TAU, 14), 1, VC.ro, { a: aa, w: 0.9, fill: '255,120,110', fa: 0.6, tete: 0 }); vChemin([[xa2, yr + 0.2], [xa2 + 0.08, yr + 0.36]], 1, VC.ve, { a: aa, w: 0.8, tete: 0, halo: 0 });
   bulle(Hu, ['Monsieur Newton,', 'enfin !'], 2.4, 1.6, 0, 3.4, 6.6); bulle(Ne, ['Parlons de', 'la lumière…'], 6.0, 1.6, 0, 7.0, 10.3);
@@ -1494,7 +1503,7 @@ scene('sHuyPere', { an: ['1629', 'Huygens<small>un père diplomate</small>'] }, 
 scene('sHuyDescartes', { an: ['1640', 'Huygens<small>Descartes, ami de la famille</small>'] }, vHuyDescartes);
 scene('sHuyEtudes', { an: ['1645', 'Huygens<small>droit et mathématiques</small>'] }, vHuyEtudes);
 scene('sHuyLentilles', { leg: 1, an: ['1654', 'Huygens<small>les lentilles</small>'] }, V => { vHuyLentilles(V);
-  lgf('Une lentille mal polie : une image floue', 0, 1.0, 3.8); lgf('Mieux polie : les rayons se rejoignent', 0, 4.2, 9.5); });
+  lgf(LT('Une lentille mal polie : une image floue', 'Mal polie : tout est flou'), 0, 1.0, 3.8); lgf(LT('Mieux polie : les rayons se rejoignent', 'Mieux polie : c’est net'), 0, 4.2, 9.5); });
 scene('sHuySaturne', { an: ['1655', 'Huygens<small>la lune de Saturne</small>'] }, vHuySaturne);
 scene('sHuyColbert', { an: ['1666', 'Huygens<small>à Paris</small>'], fi: 'h2' }, vHuyColbert);
 scene('sHuyAcademie', { an: ['1666', 'l’Académie<small>toute neuve</small>'], fi: 'h2' }, vHuyAcademie);
@@ -1532,7 +1541,7 @@ function vBerEtudes(V) {        // ses parents veulent un théologien ; lui rega
   vTexte('épices', -6.7, sol - 0.65, { sz: 0.42, c: '#9FD8FF', a: vg(1.0, 0.6), opt: 1 });
   const Pe = vBon(-4.4, sol, 3.6, vg(0.4, 0.9), 1, { rgb: VC.or, dir: 1, coif: 'plume', mood: p1 > 0.2 ? 2 : 0, parle: p1, bd: p1 > 0.2 ? 0.7 : -0.6, agite: p1 });
   vCouverture(-1.9, sol, 1.9, 2.5, vg(0.8, 1.0), 1, '', ''); vCouverture(0.7, sol, 1.9, 2.5, vg(1.1, 1.0), 1, '', '');
-  vTexte('théologie', -1.9, sol - 0.65, { sz: 0.44, b: 1, c: '#FFE6A8', a: vg(1.4, 0.6) }); vTexte('philosophie', 0.75, sol - 0.65, { sz: 0.44, b: 1, c: '#FFE6A8', a: vg(1.7, 0.6) });
+  vTexte('théologie', -1.9, sol - 0.65, { sz: 0.44, b: 1, c: '#FFE6A8', a: vg(1.4, 0.6) }); vTexte('philosophie', 0.75, sol - (TEL() ? 1.9 : 0.65), { sz: 0.44, b: 1, c: '#FFE6A8', a: vg(1.7, 0.6) });
   vEtoiles(16, 2.4, 7.8, 0.4, 4.6, vg(1.6, 1.0), 11); vLunette(5.9, sol, vg(1.4, 1.0));
   const Ja = vBon(3.8, sol, 3.2, vg(0.6, 0.9), 1, { rgb: BER, dir: 1, coif: 'perruque', mood: p2 > 0.2 ? 1 : 0, parle: p2, bd: p2 > 0.2 ? 0.9 : -0.2 });
   vTexte('Jacques', 3.8, sol - 0.65, { sz: 0.46, b: 1, c: COUL[2], a: vg(1.0, 0.6) });
@@ -1561,10 +1570,10 @@ function vBerChaire(V) {        // 1687 (correction du 22 déc. 2026 ; il y ense
   [[3.6, VC.cy], [5.1, VC.ve], [6.6, VC.og]].forEach(([x, c], k) => vBon(x, sol, 2.3, vg(1.2 + 0.2 * k, 0.8), 1, { rgb: c, dir: -1, mood: 1, saut: k === 1 ? 0.3 * p : 0 }));
   vTexte('ses étudiants', 5.1, sol - 0.65, { sz: 0.44, c: '#9FD8FF', a: vg(1.8, 0.6), opt: 1 });
   vChemin([[x0, yb], [x1, yb]], vg(1.6, 0.6), VC.iv, { a: 0.4, w: 0.8, tete: 0, halo: 0 }); vChemin([[x0, yb], [lerp(x0, x1, gt), yb]], vg(1.8, 0.4), BER, { w: 1.4 });
-  vTexte('1687', x0, yb - 0.6, { sz: 0.42, c: '#9FD8FF', a: vg(1.8, 0.5), nolab: 1 }); vTexte(String(Math.round(1687 + 18 * gt)), lerp(x0, x1, gt), yb + 0.65, { sz: 0.56, b: 1, c: COUL[2], a: vg(2.0, 0.5), nolab: 1 });
-  vTexte('jusqu’à la fin de sa vie', (x0 + x1) / 2, yb - 1.3, { sz: 0.42, c: '#FFE6A8', a: er(gt, 0.8, 1), opt: 1, maxw: 5.4 });
+  if (!TEL()) vTexte('1687', x0, yb - 0.6, { sz: 0.42, c: '#9FD8FF', a: vg(1.8, 0.5), nolab: 1 }); vTexte(String(Math.round(1687 + 18 * gt)), lerp(x0, x1, gt), yb + 0.65, { sz: 0.56, b: 1, c: COUL[2], a: vg(2.0, 0.5), nolab: 1 });
+  vTexte('jusqu’à la fin de sa vie', (x0 + x1) / 2, yb - (TEL() ? 1.1 : 1.3), { sz: 0.42, c: '#FFE6A8', a: er(gt, 0.8, 1), opt: 1, maxw: 5.4 });
   bulle(Ja, ['Bienvenue à', 'l’université !'], -1.7, 2.3, 0, 2.4, 7.4);
-  vCart('1687 · Bâle', 'professeur à l’université', -7.9, 5, vg(0.9, 0.8), 'left');
+  vCart('1687 · Bâle', TEL() ? '' : 'professeur à l’université', -7.9, 5, vg(0.9, 0.8), 'left');
 }
 /* le tableau des deux frères : f : x ⟼ 0,3x² + 0,5 ; pente de la tangente f′(x) = 0,6x ; aire sous la courbe entre 0 et x : 0,1x³ + 0,5x */
 const BERF = { f: x => 0.3 * x * x + 0.5, df: x => 0.6 * x, F: x => 0.1 * x * x * x + 0.5 * x };
@@ -1572,7 +1581,7 @@ function vBerFreres(V) {        // son frère Jean, destiné à la médecine ; e
   const sol = -3.5, u = V.u, s1 = V.s(1), p = parle(0, 2.2, 6.4), a1 = vs(1, 0, 0.8), big = !COMPACT; vSol(sol, vg(0, 0.8));
   vBon(-6.3, sol, 3.5, vg(0.3, 0.9), 1, { rgb: BER, dir: 1, coif: 'perruque', mood: 1, bd: a1 > 0.5 ? 0.8 : -0.4 });
   const Je = vBon(-3.4, sol, 3.0, vg(0.5, 0.9), 1, { rgb: VC.ve, dir: a1 > 0.5 ? 1 : -1, coif: 'perruque', mood: 1, parle: p, bd: p > 0.2 ? 1.0 : a1 > 0.5 ? 0.6 : -0.6, saut: 0.5 * p });
-  vTexte('Jacques', -6.3, sol - 0.65, { sz: 0.46, b: 1, c: COUL[2], a: vg(0.8, 0.6) }); vTexte('Jean', -3.4, sol - 0.65, { sz: 0.46, b: 1, c: HG, a: vg(1.0, 0.6) });
+  vTexte('Jacques', -6.3, sol - 0.65, { sz: 0.46, b: 1, c: COUL[2], a: vg(0.8, 0.6) }); vTexte('Jean', TEL() ? -2.2 : -3.4, sol - 0.65, { sz: 0.46, b: 1, c: HG, a: vg(1.0, 0.6) });
   const gm = vg(1.0, 0.8) * (1 - a1), X = 2.8, Sp = []; for (let k = 0; k <= 18; k++) Sp.push([X + 0.45 * Math.sin(k * 0.9), -1.3 + 0.2 * k]);      // la médecine : le bâton et le serpent
   vChemin([[X, -1.7], [X, 2.6]], gm, VC.ve, { w: 1.2, tete: 0 }); vChemin(Sp, gm, VC.ve, { w: 0.9 }); vTexte('la médecine', X, -2.4, { sz: 0.46, b: 1, c: HG, a: gm });
   vCroixRouge(X - 1.3, -1.9, X + 1.3, 2.8, er(u, 4.4, 5.2), 0.9 * (1 - a1));
@@ -1586,7 +1595,7 @@ function vBerFreres(V) {        // son frère Jean, destiné à la médecine ; e
     const m = BERF.df(xm), tx = ex, ty = m * ey, tn = Math.hypot(tx, ty), Pm = [X2(xm), Y2(BERF.f(xm))];
     vChemin([[Pm[0] - 1.5 * tx / tn, Pm[1] - 1.5 * ty / tn], [Pm[0] + 1.5 * tx / tn, Pm[1] + 1.5 * ty / tn]], vs(1, 2.4, 0.8), VC.cy, { w: 1.1, tete: 0 }); vLueur(Pm[0], Pm[1], 1.3, SPB, vs(1, 2.2, 0.6));
     vChemin([Pm, [Pm[0], Y2(0)]], vs(1, 2.2, 0.6), cr, { a: 0.5, w: 0.5, dash: [0.12, 0.12], tete: 0, halo: 0 }); vForm([fI('x', '#FFFFFF')], Pm[0], Y2(0) - 0.4, 0.44, 'center', vs(1, 2.2, 0.6), { nolab: 1 });
-    vForm([fI('f', '#FFFFFF'), fD(' : ', '#FFFFFF'), fI('x', '#FFFFFF'), fD(' ⟼ 0,3', '#FFFFFF'), fI('x', '#FFFFFF'), { s: '2', d: 1, sup: 1, c: '#FFFFFF' }, fD(' + 0,5', '#FFFFFF')], 0.2, 3.25, 0.46, 'left', vs(1, 1.0, 0.8));
+    vForm([fI('f', '#FFFFFF'), fD(' : ', '#FFFFFF'), fI('x', '#FFFFFF'), fD(' ⟼ 0,3', '#FFFFFF'), fI('x', '#FFFFFF'), { s: '2', d: 1, sup: 1, c: '#FFFFFF' }, fD(' + 0,5', '#FFFFFF')], TEL() ? -0.2 : 0.2, 3.25, 0.46, 'left', vs(1, 1.0, 0.8), { min: TEL() ? 18 : 22 });
     if (big) { vForm([fT('pente de la tangente : ', HU), fD(fr(m, 2), HU)], 0.2, 2.5, 0.4, 'left', vs(1, 3.0, 0.8)); vForm([fT('aire sous la courbe : ', HV), fD(fr(BERF.F(xm), 2), HV)], 0.2, 1.8, 0.4, 'left', vs(1, 5.4, 0.8)); }
     if (big) vTexte('Leibniz, 1684', 6.1, -3.2, { sz: 0.4, c: '#9FD8FF', a: vs(1, 6.5, 0.8), opt: 1 });
     INFO.calcul = { x: xm, pente: m, aire: BERF.F(xm) }; }
@@ -1596,7 +1605,7 @@ function vBerQuerelle(V) {      // dix ans plus tard : la rivalité, la chaire c
   const sol = -3.5, p1 = parle(0, 2.2, 6.2), p2 = parle(0, 6.6, 11.0), q1 = parle(1, 0.8, 4.0), q2 = parle(1, 4.2, 7.6), ec = vg(1.4, 0.6), gd = vs(1, 0, 0.8), fJa = p2 > 0.2 || q2 > 0.2, fJe = p1 > 0.2 || q1 > 0.2; vSol(sol, vg(0, 0.8));
   vChemin([[-0.9, sol], [-0.9, sol + 0.4], [0.9, sol + 0.4], [0.9, sol]], vg(0.3, 0.8), VC.or, { tete: 0 });
   vChemin([[-0.6, sol + 0.4], [-0.6, sol + 3.3], ...vC(0, sol + 3.3, 0.6, Math.PI, 0, 10), [0.6, sol + 0.4]], vg(0.4, 1.0), VC.or, { w: 1.2, fill: '255,215,120', fa: 0.12 });
-  vLueur(0, sol + 2.2, 4.5, SPV, 0.35 * vg(1.0, 0.8) * (0.8 + 0.2 * Math.sin(TR * 2.2))); vTexte('la chaire', 0, sol - 0.65, { sz: 0.46, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6) });
+  vLueur(0, sol + 2.2, 4.5, SPV, 0.35 * vg(1.0, 0.8) * (0.8 + 0.2 * Math.sin(TR * 2.2))); vTexte('la chaire', 0, sol - (TEL() ? 1.9 : 0.65), { sz: 0.46, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6) });
   const Ja = vBon(-3.3 - 0.6 * ec, sol, 3.5, vg(0.3, 0.9), 1, { rgb: BER, dir: 1, coif: 'perruque', mood: fJa ? 2 : 0, parle: Math.max(p2, q2), bd: fJa ? 1.0 : -0.8, agite: Math.max(p2, q2), poing: p2 > 0.2 });
   const Je = vBon(3.3 + 0.6 * ec, sol, 3.1, vg(0.5, 0.9), 1, { rgb: VC.ve, dir: -1, coif: 'perruque', mood: q1 > 0.2 ? 2 : p1 > 0.2 ? 1 : 0, parle: Math.max(p1, q1), bd: fJe ? 0.9 : -0.8, agite: q1 });
   vTexte('Jacques', -3.9, sol - 0.65, { sz: 0.46, b: 1, c: COUL[2], a: vg(0.8, 0.6) }); vTexte('Jean', 3.9, sol - 0.65, { sz: 0.46, b: 1, c: HG, a: vg(1.0, 0.6) });
@@ -1609,7 +1618,7 @@ function vBerQuerelle(V) {      // dix ans plus tard : la rivalité, la chaire c
 }
 const LEMN = t => { const d = 1 + Math.sin(t) * Math.sin(t); return [Math.cos(t) / d, Math.sin(t) * Math.cos(t) / d]; };      // la lemniscate de Bernoulli (demi-largeur 1)
 function vBerTravaux(V) {       // quatre domaines : calcul différentiel, calcul intégral (le mot est de lui), probabilités, courbes
-  const u = V.u, P = [[-4.0, 1.75, 'calcul différentiel', VC.cy, HU, 1.0], [4.0, 1.75, 'calcul intégral', VC.og, HV, 4.0], [-4.0, -2.55, 'probabilités', VC.or, HO, 7.2], [4.0, -2.55, 'courbes', VC.ma, HW, 10.2]];
+  const u = V.u, P = [[-4.0, 1.75, TEL() ? 'différentiel' : 'calcul différentiel', VC.cy, HU, 1.0], [4.0, 1.75, TEL() ? 'intégral' : 'calcul intégral', VC.og, HV, 4.0], [-4.0, -2.55, 'probabilités', VC.or, HO, 7.2], [4.0, -2.55, 'courbes', VC.ma, HW, 10.2]];
   P.forEach(([x, y, nom, rgb, col, t0], k) => { const g = er(u, t0, t0 + 1.0), on = env(u, t0, t0 + 0.6, t0 + 3.0, t0 + 3.8); if (g <= 0) return;
     vChemin(vR(x - 3.4, y - 1.75, x + 3.4, y + 1.75), g, rgb, { a: 0.55 + 0.45 * on, w: 0.9 + 0.5 * on, fill: rgb, fa: 0.05 + 0.08 * on, tete: 0 });
     vTexte(nom, x, y + 1.2, { sz: 0.5, b: 1, c: col, a: g, k: 1, maxw: 6.2 });
@@ -1630,7 +1639,7 @@ scene('sBerEtudes', { an: ['1671', 'Bernoulli<small>la théologie… et les éto
 scene('sBerVoyages', { an: ['1676', 'Bernoulli<small>les voyages</small>'] }, vBerVoyages);
 scene('sBerChaire', { an: ['1687', 'Bernoulli<small>l’université de Bâle</small>'] }, vBerChaire);
 scene('sBerFreres', { leg: 1, an: ['1684', 'Bernoulli<small>les deux frères</small>'] }, V => { vBerFreres(V);
-  lgf('Deux frères, une même passion', 0, 1.0, 8.6); lgf('La tangente et l’aire : le calcul de Leibniz', 1, 0.8, 13); });
+  lgf('Deux frères, une même passion', 0, 1.0, 8.6); lgf(LT('La tangente et l’aire : le calcul de Leibniz', 'La tangente et l’aire'), 1, 0.8, 13); });
 scene('sBerQuerelle', { an: ['1697', 'Bernoulli<small>la brouille</small>'] }, vBerQuerelle);
 scene('sBerTravaux', { an: ['1690', 'Bernoulli<small>ses travaux</small>'] }, vBerTravaux);
 /* l'urne de Bernoulli (« Ars conjectandi », 4ᵉ partie) : deux sortes de cailloux dans le rapport 3 pour 2, donc p = 3/5 ;
@@ -1671,7 +1680,7 @@ function vBerUrne(V) {          // la loi des grands nombres : on tire, on note,
 }
 function vBerHeritages(V) {     // le calcul des probabilités en matière légale : la répartition des héritages
   const sol = -3.5, p1 = parle(0, 2.2, 5.8), p2 = parle(0, 6.4, 11.0); vSol(sol, vg(0, 0.8));
-  vParchemin(-5.7, -1.4, 3.2, 4.6, vg(0.2, 1.0)); vTexte('Testament', -5.7, 2.45, { sz: 0.5, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6), maxw: 2.8 });
+  vParchemin(-5.7, -1.4, TEL() ? 4.4 : 3.2, 4.6, vg(0.2, 1.0)); vTexte('Testament', -5.7, 2.45, { sz: 0.5, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6), maxw: 2.8 });
   for (let k = 0; k < 4; k++) vChemin([[-6.9, 1.6 - 0.6 * k], [-4.5 - 0.6 * (k % 2), 1.6 - 0.6 * k]], vg(1.0 + 0.2 * k, 0.6), VC.iv, { a: 0.35, w: 0.5, tete: 0, halo: 0 });
   vSceau(-4.7, -0.8, 0.2, vg(1.8, 0.5));
   const pans = vBalance(-0.7, sol, 3.7, 1.9, 0.07 * Math.sin(TR * 0.9), vg(0.6, 1.2), 1, 1.5);
@@ -1687,7 +1696,7 @@ function vBerInacheve(V) {      // 1705 : la quatrième partie reste inachevée 
   const u = V.u, tb = -2.5, g = vg(0, 1.0), W = 2.45 * er(u, 1.2, 5.6), ecrit = u > 1.2 && u < 5.6, gl = vg(8.8, 1.2), big = !COMPACT; let bout = [-6.2, tb + 2.6];
   vChemin([[-7.6, tb], [2.6, tb]], g, VC.bo, { w: 1.2 });
   vFeuille(-3.7, tb + 2.0, 5.8, 3.6, 0, vg(0.3, 0.8), 0);
-  vTexte('Ars conjectandi · pars quarta', -3.7, tb + 3.3, { sz: 0.4, mf: 1, it: 1, c: '#FFE6A8', a: vg(0.9, 0.6), maxw: 5.2 });
+  vTexte(TEL() ? 'pars quarta' : 'Ars conjectandi · pars quarta', -3.7, tb + 3.3, { sz: 0.4, mf: 1, it: 1, c: '#FFE6A8', a: vg(0.9, 0.6), maxw: 5.2 });
   for (let k = 0; k < 4; k++) { const fk = clamp(W - k); if (fk <= 0) break; const y = tb + 2.6 - 0.55 * k, Q = []; for (let j = 0; j <= 20; j++) { const q = j / 20 * fk; Q.push([-6.2 + 5.0 * q, y + 0.06 * Math.sin(q * 34 + k)]); }
     vChemin(Q, 1, VC.iv, { a: 0.6, w: 0.7, tete: 0, halo: 0 }); bout = Q[Q.length - 1]; }
   if (ecrit) vPlume(bout[0], bout[1] + 0.05, 1.0, 1.7, vg(1.0, 0.4)); else vPlume(-1.2, tb + 0.12, 0.12, 1.7, er(u, 5.6, 6.2));
@@ -1729,7 +1738,7 @@ function vBerSpirale(V) {       // la « spirale merveilleuse » : elle se dessi
     if (big) { vForm([fI('r', HO), fT(' : la distance au centre', '#E8ECF8')], 2.2, 2.55, 0.36, 'left', a2 * vs(2, 1.4, 0.6)); vForm([fI('θ', '#FFFFFF'), fT(' : l’angle dont on a tourné', '#E8ECF8')], 2.2, 1.9, 0.36, 'left', a2 * vs(2, 2.0, 0.6));
       vForm([fI('a', '#FFFFFF'), fT(' et ', '#E8ECF8'), fI('b', '#FFFFFF'), fT(' : deux nombres fixés', '#E8ECF8')], 2.2, 1.25, 0.36, 'left', a2 * vs(2, 2.5, 0.6)); }
     vTexte(de < TAU - 0.02 ? 'agrandie ' + fr(lam, 2) + ' fois…' : 'agrandie ' + fr(SPI.k, 2) + ' fois : la même !', big ? 4.5 : 0, big ? 0.3 : -4.7, { sz: 0.5, b: 1, c: HO, a: a2 * vs(2, 2.8, 0.6), k: 1, maxw: 6.6 });
-    vTexte('Eadem mutata resurgo', 4.5, big ? -0.75 : -0.35, { sz: 0.56, mf: 1, it: 1, c: '#FFE6A8', a: a2 * vs(2, 10.6, 0.8), k: 1, maxw: 6.6 });
+    vTexte('Eadem mutata resurgo', 4.5, big ? -0.75 : TEL() ? 2.1 : -0.35, { sz: 0.56, mf: 1, it: 1, c: '#FFE6A8', a: a2 * vs(2, 10.6, 0.8), k: 1, maxw: 6.6 });
   }
   const Ja = vBon(5.7, sol, big ? 2.3 : 1.9, vg(0.8, 0.9), 1, { rgb: BER, dir: -1, coif: 'perruque', mood: 1, parle: Math.max(p0, p1), bd: 0.8, saut: 0.5 * p0 });
   bulle(Ja, ['Quelle merveille !'], 4.4, -0.75, 0, 4.2, 9.6); bulle(Ja, ['Toujours le', 'même angle !'], 4.4, -0.65, 1, 5.0, 10.2);
@@ -1747,7 +1756,7 @@ function vBerTombe(V) {         // la cathédrale de Bâle ; sous l'épitaphe, l
   vTexte('le graveur', 4.6, sol - 0.65, { sz: 0.44, c: '#FFE6A8', a: vg(1.8, 0.6), opt: 1 });
   bulle(Gr, ['Une spirale ?', 'Et voilà !'], 5.2, 1.5, 0, 4.4, 8.8);
   if (gq > 0) { const L = []; for (let k = 0; k <= 140; k++) { const t = 17.5 * k / 140, r = 0.07 * Math.exp(0.17 * t); L.push([6.4 + r * Math.cos(t), 3.0 + r * Math.sin(t)]); }
-    vChemin(L, gq, BER, { w: 0.9, dash: [0.14, 0.1] }); vTexte('celle qu’il voulait', 6.3, 1.25, { sz: 0.4, c: COUL[2], a: er(gq, 0.5, 1), opt: 1, maxw: 3.4 });
+    vChemin(L, gq, BER, { w: 0.9, dash: [0.14, 0.1] }); vTexte(TEL() ? 'la sienne' : 'celle qu’il voulait', 6.3, 1.25, { sz: 0.4, c: COUL[2], a: er(gq, 0.5, 1), opt: 1, maxw: 3.4 });
     if (!COMPACT) vTexte('spirale d’Archimède', X, -2.65, { sz: 0.4, b: 1, c: HO, a: er(gq, 0.3, 1), k: 1, maxw: 3.8 }); }
   vCart('1705', 'Bâle', -7.9, 5, vg(0.8, 0.8), 'left');
 }
@@ -1756,7 +1765,7 @@ scene('sBerUrne', { leg: 1, an: ['1713', 'Bernoulli<small>la loi des grands nomb
 scene('sBerHeritages', { an: ['1713', 'Bernoulli<small>les héritages</small>'] }, vBerHeritages);
 scene('sBerInacheve', { an: ['1705', 'Bernoulli<small>l’œuvre inachevée</small>'] }, vBerInacheve);
 scene('sBerSpirale', { leg: 1, an: ['1705', 'Bernoulli<small>la spirale merveilleuse</small>'] }, V => { vBerSpirale(V);
-  lgf('La « spirale merveilleuse »', 0, 1.2, 10.2); lgf('Elle coupe tous ses rayons sous le même angle', 1, 0.8, 11.2); lgf('Agrandie, elle retombe sur elle-même', 2, 1.0, 16); });
+  lgf('La « spirale merveilleuse »', 0, 1.2, 10.2); lgf(LT('Elle coupe tous ses rayons sous le même angle', 'Un angle toujours égal'), 1, 0.8, 11.2); lgf('Agrandie, elle retombe sur elle-même', 2, 1.0, 16); });
 /* Dans ce diaporama, la dernière phrase du film TERM CH12 (« Après sa mort, on l'enterre… ») n'existe pas : la tombe de Bâle
    accompagne le début de la dernière phrase (l'épitaphe), puis la spirale revient pour la devise (troisième temps de
    vBerSpirale, rejoué seul : les deux premiers sont donnés pour terminés). */
@@ -1783,7 +1792,7 @@ function vMoiNaissance(V) {     // 1667, Vitry-le-François ; 1754, Londres ; «
   vVilleP(LO, 'Londres', vg(6.0, 0.5), -0.4, 0.5, 'right'); vTexte('1754', LO[0] + 0.15, LO[1] - 0.6, { sz: 0.46, b: 1, c: COUL[0], a: vg(6.4, 0.5), opt: 1 });
   vChemin([[1.0, sol], [8, sol]], vg(0.4, 0.6), VC.bl, { a: 0.4, w: 0.7, tete: 0 });
   const Mo = vBon(4.6, sol, 3.5, vg(0.6, 0.9), 1, { rgb: MOI, dir: -1, coif: 'perruque', mood: 1, parle: p, bd: p > 0.2 ? 0.8 : -1.2, agite: p });
-  vTexte(COMPACT ? 'De Moivre' : 'Abraham de Moivre', 4.6, sol - 0.65, { sz: 0.48, b: 1, c: COUL[0], a: vg(1.0, 0.6), maxw: 6 });
+  vTexte(COMPACT ? 'De Moivre' : 'Abraham de Moivre', 4.6, sol - (TEL() ? 1.0 : 0.65), { sz: 0.48, b: 1, c: COUL[0], a: vg(1.0, 0.6), maxw: 6 });
   bulle(Mo, ['Né « Moivre »…', 'devenu « de Moivre » !'], 4.4, 1.7, 0, 3.2, 8.6);
   vCart('1667', 'Vitry-le-François', 7.9, 5, vg(0.9, 0.8), 'right');
 }
@@ -1792,7 +1801,7 @@ function vMoiEducation(V) {     // fils de chirurgien : une bonne éducation, qu
   const X = -7.3, Sp = []; for (let k = 0; k <= 14; k++) Sp.push([X + 0.3 * Math.sin(k * 0.9), sol + 0.5 + 0.18 * k]);      // l'emblème de la médecine : le bâton et le serpent
   vChemin([[X, sol + 0.2], [X, sol + 3.3]], vg(0.6, 0.8), VC.ve, { w: 1.1, tete: 0 }); vChemin(Sp, vg(0.8, 0.8), VC.ve, { w: 0.8 });
   const Pe = vBon(-5.4, sol, 3.6, vg(0.3, 0.9), 1, { rgb: VC.bl, dir: 1, coif: 'plume', mood: 1, parle: p1, bd: p1 > 0.2 ? 0.7 : -0.4, agite: p1 });
-  vTexte('son père, chirurgien', -5.6, sol - 0.7, { sz: 0.46, b: 1, c: '#9FD8FF', a: vg(0.9, 0.6), maxw: 5.6 });
+  vTexte(TEL() ? 'son père' : 'son père, chirurgien', -5.6, sol - 0.7, { sz: 0.46, b: 1, c: '#9FD8FF', a: vg(0.9, 0.6), maxw: 5.6 });
   const tb = sol + 1.3; vChemin([[-1.9, tb], [2.2, tb]], vg(0.4, 0.8), VC.bo, { w: 1.2 }); for (const x of [-1.5, 1.8]) vChemin([[x, tb], [x, sol]], vg(0.5, 0.5), VC.bo, { a: 0.8, tete: 0 });
   vPile(-1.0, tb, 4, 1.3, vg(0.7, 0.9)); vLivre(1.0, tb + 0.05, 1.9, 0.75, vg(0.9, 0.8), 1, 0, 1);
   const En = vBon(3.7, sol, 2.5, vg(0.5, 0.9), 1, { rgb: MOI, dir: -1, enfant: 1, mood: p2 > 0.2 ? 1 : 0, parle: p2, bd: p2 > 0.2 ? 0.9 : -0.3, saut: 0.5 * p2 });
@@ -1807,7 +1816,7 @@ function vMoiExil(V) {          // 1685 : l'édit de Nantes est révoqué ; prot
   const g = vg(0, 1.3), u = V.u, { PA, LO } = carteNord(g), R = vRoute([PA, LO], 0.2), gr = vg(4.4, 3.8), sol = -3.7;
   vVilleP(PA, 'Paris', vg(0.6, 0.5), 0.4, -0.5); vChemin(R, gr, VC.or, { w: 1.0, dash: [0.22, 0.15] }); vVilleP(LO, 'Londres', vg(7.4, 0.5), -0.4, 0.5, 'right');
   vBateau(vPath(R, gr), vg(4.4, 0.5) * (1 - vg(8.4, 0.8)));
-  vParchemin(3.1, -0.7, 2.8, 3.6, vg(0.4, 1.0)); vTexte('Édit', 3.1, 2.3, { sz: 0.5, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6), nolab: 1 }); vTexte('de Nantes', 3.1, 1.65, { sz: 0.44, mf: 1, it: 1, c: '#FFE6A8', a: vg(1.2, 0.6), nolab: 1 });
+  vParchemin(3.1, -0.7, 2.8, 3.6, vg(0.4, 1.0)); vTexte('Édit', 3.1, 2.3, { sz: 0.5, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.0, 0.6), nolab: 1 }); if (!TEL()) vTexte('de Nantes', 3.1, 1.65, { sz: 0.44, mf: 1, it: 1, c: '#FFE6A8', a: vg(1.2, 0.6), nolab: 1 });
   for (let k = 0; k < 3; k++) vChemin([[2.1, 0.9 - 0.5 * k], [4.1 - 0.5 * (k % 2), 0.9 - 0.5 * k]], vg(1.2 + 0.2 * k, 0.6), VC.iv, { a: 0.35, w: 0.5, tete: 0, halo: 0 });
   vCroixRouge(1.9, -0.5, 4.3, 2.8, er(u, 2.4, 3.2));
   vTexte(COMPACT ? 'révoqué' : 'révoqué en 1685', 3.1, -1.5, { sz: 0.46, b: 1, c: HR, a: er(u, 3.0, 3.6), k: 1 });
@@ -1821,8 +1830,8 @@ function vMoiRoyal(V) {         // 1697 : il est élu membre de la Royal Society
   vFronton(-4.8, sol, 5.0, 3.5, 5, vg(0.2, 1.3)); vTexte('Royal Society', -4.8, sol - 0.65, { sz: 0.5, b: 1, c: '#9FD8FF', a: vg(1.0, 0.6) }); vTexte('Londres', -4.8, sol - 1.35, { sz: 0.42, c: '#9FD8FF', a: vg(1.2, 0.6), opt: 1 });
   const Ne = vBon(0.2, sol, 3.4, vg(0.6, 0.9), 1, { rgb: VC.og, dir: 1, coif: 'perruque', mood: 1, parle: p1, bd: p1 > 0.2 ? 0.6 : -1.2, agite: 0.6 * p1 });
   const Mo = vBon(3.9, sol, 3.4, vg(0.9, 0.9), 1, { rgb: MOI, dir: -1, coif: 'perruque', mood: p2 > 0.2 ? 1 : 0, parle: p2, bd: p2 > 0.2 ? 0.9 : -1.2, saut: 0.6 * p2 });
-  vTexte('Newton', 0.2, sol - 0.65, { sz: 0.46, b: 1, c: HV, a: vg(1.0, 0.6) }); vTexte('De Moivre', 3.9, sol - 0.65, { sz: 0.46, b: 1, c: COUL[0], a: vg(1.3, 0.6) });
-  vFeuille(6.7, -1.6, 1.9, 2.4, 0.08, gd, 2); vSceau(7.1, -2.4, 0.2, er(gd, 0.5, 1)); vTexte('F. R. S.', 6.7, -0.85, { sz: 0.4, mf: 1, b: 1, c: '#FFE6A8', a: er(gd, 0.4, 1), nolab: 1 });      // son diplôme : « Fellow of the Royal Society »
+  vTexte('Newton', 0.2, sol - (TEL() ? 1.9 : 0.65), { sz: 0.46, b: 1, c: HV, a: vg(1.0, 0.6) }); vTexte('De Moivre', 3.9, sol - 0.65, { sz: 0.46, b: 1, c: COUL[0], a: vg(1.3, 0.6) });
+  vFeuille(6.7, -1.6, 1.9, 2.4, 0.08, gd, 2); vSceau(7.1, -2.4, 0.2, er(gd, 0.5, 1)); vNum('F. R. S.', 6.7, -0.85, TEL() ? 11 : Math.max(16, 0.4 * VU_), '#FFE6A8', er(gd, 0.4, 1));      // son diplôme : « Fellow of the Royal Society »
   bulle(Ne, ['Une question difficile ?', 'Voyez M. de Moivre !'], 0.0, 2.0, 0, 2.2, 5.8); bulle(Mo, ['Élu ! Quel honneur !'], 3.9, 1.7, 0, 6.2, 9.8);
   vCart('1697', 'membre de la Royal Society', 7.9, 5, vg(0.9, 0.8), 'right');
 }
@@ -1840,9 +1849,9 @@ function vMoiRecherches(V) {    // l'astronomie ; diverses méthodes de résolut
   vCourbe(EQ3.f, -2.2, 2.2, X, vg(2.4, 2.0), '255,255,255', { w: 1.2 });
   EQ3.racines.forEach((r, k) => { const a = vg(4.6 + 0.8 * k, 0.6), Pr = X(r, 0); vLueur(Pr[0], Pr[1], 1.5, SPV, a * (0.8 + 0.2 * Math.sin(TR * 2.5 + k))); vRemplir(vC(Pr[0], Pr[1], 0.13, 0, TAU, 10), VC.or, a); });
   vForm([fI('x', BLC2), { s: '3', d: 1, sup: 1, c: BLC2 }, fD(' − 3', BLC2), fI('x', BLC2), fD(' + 1 = 0', BLC2)], O[0], 4.5, 0.62, 'center', vg(2.0, 0.8));
-  vForm([fI('x', HO), fD(' ≈ ' + EQ3.racines.map(r => fr(r, 2)).join('  ;  '), HO)], O[0], -1.6, 0.46, 'center', vg(7.0, 0.8));
-  vTexte('résoudre une équation', O[0], -2.4, { sz: 0.46, b: 1, c: HV, a: vg(1.8, 0.6), k: 1, maxw: 6.4 });
-  const sol = -4.9, Mo = vBon(-0.4, sol, 2.7, vg(0.6, 0.9), 1, { rgb: MOI, dir: 1, coif: 'perruque', mood: 1, parle: p, bd: p > 0.2 ? 0.9 : -1.2, agite: p });
+  vForm([fI('x', HO), fD(' ≈ ' + EQ3.racines.map(r => fr(r, 2)).join('  ;  '), HO)], O[0], TEL() ? -1.0 : -1.6, 0.46, 'center', vg(7.0, 0.8));
+  vTexte('résoudre une équation', O[0], TEL() ? -2.6 : -2.4, { sz: 0.46, b: 1, c: HV, a: vg(1.8, 0.6), k: 1, maxw: 6.4 });
+  const sol = -4.9, xm = TEL() ? -4.0 : -0.4, Mo = vBon(xm, sol, 2.7, vg(0.6, 0.9), 1, { rgb: MOI, dir: 1, coif: 'perruque', mood: 1, parle: p, bd: p > 0.2 ? 0.9 : -1.2, agite: p });
   bulle(Mo, ['Les astres…', 'et les équations !'], -0.9, -0.7, 0, 5.6, 9.6);
   vCart('ses recherches', '', -7.9, 5, vg(0.9, 0.8), 'left');
   INFO.equation = { racines: EQ3.racines };
@@ -1893,7 +1902,7 @@ function vMoiDoctrine(V) {      // 1718 : « The Doctrine of Chances », entre P
   vFleche(X(1640), yF, X(1790) + 0.3, yF, gf, VC.iv, { a: 0.7, w: 0.9 });
   [[1650, 'Pascal et Fermat', 'vers 1650', VC.iv, '#E8ECF8', SPB, 0.4], [1718, 'De Moivre', '1718', MOI, COUL[0], SPC[0], 1.4], [1768, 'Laplace', '50 ans après', LAP, COUL[4], SPC[4], 2.4]].forEach(([an, nom, quand, rgb, col, sp, t0], k) => { const a = vg(1.8 + t0, 0.7), x = X(an);
     vLueur(x, yF, k === 1 ? 2.4 : 1.4, sp, a * (0.8 + 0.2 * Math.sin(TR * 1.6 + k))); vRemplir(vC(x, yF, 0.12, 0, TAU, 10), rgb, a);
-    vTexte(nom, x, yF + 0.8, { sz: k === 1 ? 0.56 : 0.44, b: 1, c: col, a, k: 1, maxw: 4 }); vTexte(quand, x, yF - 0.7, { sz: 0.42, c: '#9FD8FF', a, opt: 1 }); });
+    vTexte(TEL() && !k ? 'Pascal, Fermat' : nom, x - (TEL() && !k ? 0.3 : 0), yF + (TEL() ? (k === 1 ? 2.0 : 0.9) : 0.8), { sz: k === 1 ? 0.56 : 0.44, b: 1, c: col, a, k: 1, maxw: TEL() ? 8 : 4 }); vTexte(quand, x, yF - 0.7, { sz: 0.42, c: '#9FD8FF', a, opt: 1 }); });
   vChemin([[-1.6, sol], [8, sol]], vg(0.4, 0.6), VC.bl, { a: 0.4, w: 0.7, tete: 0 });
   const Jo = vBon(0.2, sol, 2.8, vg(2.6, 0.9), 1, { rgb: VC.ve, dir: 1, mood: p1 > 0.2 ? 3 : 0, parle: p1, bd: p1 > 0.2 ? 0.8 : -1.2, agite: p1 });
   const Mo = vBon(5.6, sol, 2.9, vg(2.9, 0.9), 1, { rgb: MOI, dir: -1, coif: 'perruque', mood: 1, parle: p2, bd: p2 > 0.2 ? 0.9 : -0.2, agite: p2 });
@@ -1913,11 +1922,16 @@ function vMoiProduit(V) {       // deux dés : A « six au premier », B « six 
   if (gI > 0) vLueur(x0 + 5.5 * c, y0 + 0.5 * c, 2.2, SPV, gI * (0.7 + 0.3 * Math.sin(TR * 3)));
   vTexte('36 issues', x0 + 3 * c, y0 - (big ? 0.55 : 0.8), { sz: 0.44, b: 1, c: '#E8ECF8', a: vg(1.6, 0.6) * (TEL() ? 1 - vg(11.4, 0.5) : 1), k: 1 });      // téléphone : elle s'efface avant la légende sur trois lignes
   const xf = 3.7;
-  vForm([fI('A', HU), ...(big ? [fT(' : « six au premier dé »', HU)] : [fT(' : six au 1', HU), { s: 'er', sup: 1, c: HU }, fT(' dé', HU)])], xf, 4.5, 0.44, 'center', gA); vForm([fI('P', w), fD('(', w), fI('A', HU), fD(') = ', w), fFr('6', '36', HU), fD(' = ', w), fFr('1', '6', HU)], xf, 3.35, 0.6, 'center', er(gA, 0.4, 1));
-  vForm([fI('B', HV), ...(big ? [fT(' : « six au second dé »', HV)] : [fT(' : six au 2', HV), { s: 'e', sup: 1, c: HV }, fT(' dé', HV)])], xf, 2.0, 0.44, 'center', gB); vForm([fI('P', w), fD('(', w), fI('B', HV), fD(') = ', w), fFr('6', '36', HV), fD(' = ', w), fFr('1', '6', HV)], xf, 0.85, 0.6, 'center', er(gB, 0.4, 1));
+  if (TEL()) { const m = { min: 18 }, al = (o, a) => ({ ...o, a });      // téléphone : une colonne serrée ; la dernière ligne se complète quand on multiplie
+    vForm([fI('A', HU), fT(' : six au 1', HU), { s: 'er', sup: 1, c: HU }, fT(' dé', HU)], xf, 4.9, 0.44, 'center', gA); vForm([fI('P', w), fD('(', w), fI('A', HU), fD(') = ', w), fFr('1', '6', HU)], xf, 2.7, 0.5, 'center', er(gA, 0.4, 1), m);
+    vForm([fI('B', HV), fT(' : six au 2', HV), { s: 'e', sup: 1, c: HV }, fT(' dé', HV)], xf, 0.45, 0.44, 'center', gB); vForm([fI('P', w), fD('(', w), fI('B', HV), fD(') = ', w), fFr('1', '6', HV)], xf, -1.75, 0.5, 'center', er(gB, 0.4, 1), m);
+    vForm([fI('P', w), fD('(', w), fI('A', HU), fD(' ∩ ', w), fI('B', HV), fD(') = ', w), fFr('1', '36', HO), al(fD(' = ', w), gP), al(fFr('1', '6', HU), gP), al(fD(' × ', w), gP), al(fFr('1', '6', HV), gP)], xf, -4.5, 0.5, 'center', gI, m);
+    INFO.produit = { PA: 6 / 36, PB: 6 / 36, PAB: 1 / 36 }; return; }
+  vForm([fI('A', HU), ...(big ? [fT(' : « six au premier dé »', HU)] : [fT(' : six au 1', HU), { s: 'er', sup: 1, c: HU }, fT(' dé', HU)])], xf, big ? 4.5 : 4.85, 0.44, 'center', gA); vForm([fI('P', w), fD('(', w), fI('A', HU), fD(') = ', w), fFr('6', '36', HU), fD(' = ', w), fFr('1', '6', HU)], xf, big ? 3.35 : 3.4, 0.6, 'center', er(gA, 0.4, 1));
+  vForm([fI('B', HV), ...(big ? [fT(' : « six au second dé »', HV)] : [fT(' : six au 2', HV), { s: 'e', sup: 1, c: HV }, fT(' dé', HV)])], xf, 2.0, 0.44, 'center', gB); vForm([fI('P', w), fD('(', w), fI('B', HV), fD(') = ', w), fFr('6', '36', HV), fD(' = ', w), fFr('1', '6', HV)], xf, big ? 0.85 : 0.55, 0.6, 'center', er(gB, 0.4, 1));
   vLueur(xf, -1.6, 10, SPV, 0.18 * gI);
-  vForm([fI('P', w), fD('(', w), fI('A', HU), fD(' ∩ ', w), fI('B', HV), fD(') = ', w), fFr('1', '36', HO)], xf, -1.0, 0.8, 'center', gI);
-  vForm([fD('= ', w), fFr('1', '6', HU), fD(' × ', w), fFr('1', '6', HV), fD(' = ', w), fI('P', w), fD('(', w), fI('A', HU), fD(') × ', w), fI('P', w), fD('(', w), fI('B', HV), fD(')', w)], xf, -2.9, 0.62, 'center', gP);
+  vForm([fI('P', w), fD('(', w), fI('A', HU), fD(' ∩ ', w), fI('B', HV), fD(') = ', w), fFr('1', '36', HO)], xf, big ? -1.0 : -1.3, big ? 0.8 : 0.68, 'center', gI);
+  vForm([fD('= ', w), fFr('1', '6', HU), fD(' × ', w), fFr('1', '6', HV), fD(' = ', w), fI('P', w), fD('(', w), fI('A', HU), fD(') × ', w), fI('P', w), fD('(', w), fI('B', HV), fD(')', w)], xf, big ? -2.9 : -3.2, 0.62, 'center', gP);
   INFO.produit = { PA: 6 / 36, PB: 6 / 36, PAB: 1 / 36 };
 }
 /* la fréquence du six : Xᵢ = 1 si le i-ième lancer donne six, 0 sinon ; Sₙ = X₁ + … + Xₙ suit la loi binomiale ℬ(n ; 1/6).
@@ -1935,7 +1949,7 @@ function vMoiSix(V) {
     vForm([...fXi('i', HO), fD(' = 1', HO), fT(big ? ' si le lancer n° ' : ' si le lancer ', '#E8ECF8'), fI('i', HO), fT(' donne six,  ', '#E8ECF8'), ...fXi('i', '#B9C8FF'), fD(' = 0', '#B9C8FF'), fT(' sinon', '#E8ECF8')], 0, 4.45, 0.46, 'center', a0 * vg(0.4, 0.8));
     vForm([...fS(HG, String(Math.max(nb, 1))), fD(' = ', w), ...fXi('1', w), fD(' + ', w), ...fXi('2', w), fD(' + … + ', w), ...fXi(String(Math.max(nb, 1)), w), fD(' = ' + S, HO)], 0, 0.3, 0.66, 'center', a0 * vg(2.2, 0.8));
     vForm([fT('fréquence des six : ', '#E8ECF8'), fFr([...fS(HG, String(Math.max(nb, 1)))], String(Math.max(nb, 1)), w), fD(' = ', w), fFr(String(S), String(Math.max(nb, 1)), w), fD((S * 1000 % Math.max(nb, 1) === 0 ? ' = ' : ' ≈ ') + fr(S / Math.max(nb, 1), 3), HO)], 0, -1.6, 0.56, 'center', a0 * vg(4.0, 0.8));
-    vForm([fT('à comparer à la probabilité théorique : ', '#E8ECF8'), fFr('1', '6', HG), fD(' ≈ ' + fr(1 / 6, 3), HG)], 0, -3.4, 0.48, 'center', a0 * vg(8.4, 0.8)); }
+    vForm([fT(TEL() ? 'la probabilité : ' : 'à comparer à la probabilité théorique : ', '#E8ECF8'), fFr('1', '6', HG), fD(' ≈ ' + fr(1 / 6, 3), HG)], 0, -3.4, 0.48, 'center', a0 * vg(8.4, 0.8)); }
   if (a1 > 0) {                 // la loi de la fréquence Sₙ / n : les bâtons se resserrent autour de 1/6 et dessinent une cloche
     // la fraction 1/6 est écrite sous le petit triangle blanc ; sur téléphone (écritures à leur taille minimale), l'axe remonte pour qu'elle reste au-dessus de la légende
     const fh = 1.1 * Math.max(22, 0.46 * VU_) / VU_, yb = big ? -3.3 : -4.77 + 2 * fh, X = f => -6.9 + 24 * f, Hs = 1.5 - yb, yfr = yb - 0.48 - fh, ygr = yb - (big ? 0.5 : 0.75), q = clamp((s1 - 0.8) / 3.0, 0, SIX.NS.length - 1e-6), ki = Math.floor(q), fq = q - ki;
@@ -1974,9 +1988,9 @@ function vMoiSommeil(V) {
   vChemin([[X(0) - 0.4, yb + 24 * eh], [X(SOM.n24) + 0.6, yb + 24 * eh]], a1, VC.ro, { a: 0.85, w: 0.8, dash: [0.18, 0.14], tete: 0 }); vTexte('24 h', X(0) - 0.52, yb + 24 * eh, { sz: 0.42, b: 1, c: HR, a: a1, al: 'right', nolab: 1 });
   vTexte('8 h', X(0) - 0.52, yb + 8 * eh, { sz: 0.4, c: '#9FD8FF', a: vg(1.6, 0.6), al: 'right', nolab: 1 });
   if (big) vTexte('nuits', X(SOM.n24) + 0.6, yb - 0.5, { sz: 0.36, c: '#9FD8FF', a: vg(1.6, 0.6), opt: 1 });
-  vForm([fI('u', HU), { s: 'n + 1', m: 1, sub: 1, c: HU }, fD(' = ', w), fI('u', HU), { s: 'n', m: 1, sub: 1, c: HU }, fD(' + ', w), fFr('1', '4', HO)], big ? 0.1 : 0.5, big ? 4.45 : 3.3, 0.58, 'center', vg(3.0, 0.8) * (big ? 1 : 1 - a1));
-  if (a1 > 0) vForm([fI('u', HU), { s: 'n', m: 1, sub: 1, c: HU }, fD(' = 8 + ', w), fI('n', HO), fD(' × ', w), fFr('1', '4', HO)], big ? 5.6 : 0.5, big ? 4.45 : 3.3, 0.58, 'center', a1 * vs(1, 0.6, 0.8));
-  vForm([fT('nuit ', '#E8ECF8'), fI('n', HO), fD(' = ' + n, HO), fT(' : ' + hmin(SOM.u(n)), '#E8ECF8')], big ? 0.9 : 2.6, big ? 2.2 : 1.5, 0.46, 'center', vg(2.4, 0.6));
+  vForm([fI('u', HU), { s: 'n + 1', m: 1, sub: 1, c: HU }, fD(' = ', w), fI('u', HU), { s: 'n', m: 1, sub: 1, c: HU }, fD(' + ', w), fFr('1', '4', HO)], big ? 0.1 : 0.5, big ? 4.45 : TEL() ? 3.75 : 3.3, 0.58, 'center', vg(3.0, 0.8) * (big ? 1 : 1 - a1), { min: TEL() ? 18 : 22 });
+  if (a1 > 0) vForm([fI('u', HU), { s: 'n', m: 1, sub: 1, c: HU }, fD(' = 8 + ', w), fI('n', HO), fD(' × ', w), fFr('1', '4', HO)], big ? 5.6 : 0.5, big ? 4.45 : TEL() ? 3.75 : 3.3, 0.58, 'center', a1 * vs(1, 0.6, 0.8), { min: TEL() ? 18 : 22 });
+  vForm([fT('nuit ', '#E8ECF8'), fI('n', HO), fD(' = ' + n, HO), fT(' : ' + hmin(SOM.u(n)), '#E8ECF8')], big ? 0.9 : 2.6, big ? 2.2 : TEL() ? 3.75 - 40 / VU_ : 1.5, 0.46, 'center', vg(2.4, 0.6));
   INFO.sommeil = { n, heures: SOM.u(n), n24: SOM.n24 };
 }
 scene('sMoiNaissance', { an: ['1667', 'De Moivre<small>naît en Champagne</small>'] }, vMoiNaissance);
@@ -1988,13 +2002,13 @@ scene('sMoiFormule', { leg: 1, an: ['1707', 'De Moivre<small>sa formule</small>'
   lgf('Un point du cercle : cos <i>x</i> + <i>i</i> sin <i>x</i>', 0, 1.6, 10.2); lgf(LT('Multiplier par ce nombre : tourner encore de <i>x</i>', 'On multiplie : on tourne encore de <i>x</i>'), 1, 0.8, 8.4); lgf('Puissance <i>n</i> : on a tourné de <i>n</i> × <i>x</i>', 1, 8.8, 15); });
 scene('sMoiDoctrine', { an: ['1718', 'De Moivre<small>Doctrine of chances</small>'] }, vMoiDoctrine);
 scene('sMoiProduit', { leg: 1, an: ['1718', 'De Moivre<small>plusieurs événements</small>'] }, V => { vMoiProduit(V);
-  lgf('Deux dés : 36 issues, toutes aussi probables', 0, 0.8, 5.6); lgf('Six… et encore six : une seule issue sur 36', 0, 6.0, 11.6); lgf('Événements indépendants : on multiplie', 0, 12.0, 17); });
+  lgf(LT('Deux dés : 36 issues, toutes aussi probables', 'Deux dés : 36 issues'), 0, 0.8, 5.6); lgf(LT('Six… et encore six : une seule issue sur 36', 'Une issue sur 36'), 0, 6.0, 11.6); lgf(LT('Événements indépendants : on multiplie', 'On multiplie'), 0, 12.0, 17); });
 scene('sMoiSix', { leg: 1, an: ['1718', 'De Moivre<small>la fréquence du six</small>'] }, V => { vMoiSix(V);
   lgf('Chaque lancer : 1 pour un six, 0 sinon', 0, 1.0, 6.6); lgf('La somme compte les six', 0, 7.0, 13); lgf('La fréquence se resserre autour de la probabilité', 1, 0.8, 9.8); lgf('… et une cloche se dessine', 1, 10.2, 19);
   lgf(LT('Avec 600 lancers : presque sûr d’être à 0,05 près', '600 lancers : presque sûr à 0,05 près'), 2, 0.4, 8); });
 scene('sMoiMort', { an: ['1754', 'De Moivre<small>Londres</small>'] }, vMoiMort);
 scene('sMoiSommeil', { leg: 1, an: ['1754', 'De Moivre<small>la légende du sommeil</small>'] }, V => { vMoiSommeil(V);
-  lgf('Chaque nuit : un quart d’heure de plus', 0, 1.0, 9.3); lgf('Une suite arithmétique de raison un quart', 1, 0.6, 6.0); lgf('Exemple : de 8 h à 24 h en 64 nuits', 1, 6.4, 13); });
+  lgf('Chaque nuit : un quart d’heure de plus', 0, 1.0, 9.3); lgf(LT('Une suite arithmétique de raison un quart', 'Une suite arithmétique'), 1, 0.6, 6.0); lgf('Exemple : de 8 h à 24 h en 64 nuits', 1, 6.4, 13); });
 
 /* =============== 4. Pierre-Simon de Laplace (diapositives 10 à 12) ===============
    Comme pour De Moivre : une fonction AUTONOME par vignette, vLap…(V). Laplace n'est pas sur la frise de la diapositive 1 :
@@ -2034,12 +2048,12 @@ function vLapEcole(V) {         // l'École militaire de Beaumont-en-Auge ; les 
   else { vTableau(-1.3, -0.6, 3.3, 1.5, vg(0.6, 0.8));      // téléphone : un tableau plus large, et la formule à sa mesure (à la taille minimale des formules, elle en débordait)
     const sf = Math.min(22, 0.84 * 4.6 * VU_ * 22 / fMes(Tf, 22)), af = vg(1.2, 0.6) * VAL; if (af > 0.003) fDes(Tf, vx(1.0) - fMes(Tf, sf) / 2, vy(0.45), sf, af); }
   const La = vBon(-1.8, sol, 2.7, vg(0.5, 0.9), 1, { rgb: LAP, dir: 1, mood: 1, parle: p0, bd: 0.7, agite: p0 });
-  vTexte('Laplace', -1.8, sol - 0.65, { sz: 0.46, b: 1, c: COUL[4], a: vg(1.0, 0.6) });
+  vTexte('Laplace', -1.8, sol - (TEL() ? 1.9 : 0.65), { sz: 0.46, b: 1, c: COUL[4], a: vg(1.0, 0.6) });
   bulle(La, ['À mon tour', 'd’expliquer !'], -2.2, 2.3, 0, 1.2, 4.2);
   const V1 = vBon(4.5, sol, 3.4, g1, 1, { rgb: VC.or, dir: -1, coif: 'plume', mood: 1, parle: p1, bd: p1 > 0.2 ? 0.8 : -1.2, agite: p1 });
   const V2 = vBon(6.8, sol, 3.2, er(g1, 0.2, 1), 1, { rgb: VC.ma, dir: -1, coif: 'perruque', mood: 1, parle: p2, bd: p2 > 0.2 ? 0.8 : -1.2, saut: 0.4 * p2 });
   vTexte('ses voisins', 5.7, sol - 0.65, { sz: 0.44, c: '#FFE6A8', a: er(g1, 0.5, 1), opt: 1 });
-  bulle(V1, ['Ce garçon', 'ira loin !'], 4.0, 2.1, 1, 1.0, 4.4); bulle(V2, ['Aidons-le', 'à étudier !'], 6.2, 2.1, 1, 4.8, 8.8);
+  bulle(V1, ['Ce garçon', 'ira loin !'], TEL() ? 5.4 : 4.0, 2.1, 1, 1.0, 4.4); bulle(V2, ['Aidons-le', 'à étudier !'], 6.2, 2.1, 1, 4.8, 8.8);
   vCart('une intelligence', 'exceptionnelle', 7.9, 5, vs(1, 0.8, 0.8), 'right');
 }
 function vLapRefus(V) {         // à 18 ans, Paris : une lettre de recommandation… et d'Alembert refuse de recevoir l'inconnu
@@ -2080,7 +2094,7 @@ function vLapPoste(V) {         // d'Alembert lui obtient un poste d'enseignemen
   vCourbe(x => 0.6 * Math.sin(1.6 * x), -1.7, 1.7, (x, y) => [2.6 + x, 0.7 + y], vg(1.4, 1.6), '235,245,235', { w: 0.9 });
   const La = vBon(-1.2, sol, 3.4, vg(0.5, 0.9), 1, { rgb: LAP, dir: 1, mood: 1, parle: p, bd: 0.7, agite: p });
   [[5.3, VC.cy], [6.4, VC.ve], [7.5, VC.og]].forEach(([x, c], k) => vBon(x, sol, 2.2, vg(1.0 + 0.2 * k, 0.8), 1, { rgb: c, dir: -1, mood: k === 1 ? 3 : 1 }));
-  vTexte('Laplace', -1.2, sol - 0.65, { sz: 0.46, b: 1, c: COUL[4], a: vg(1.0, 0.6) }); vTexte('ses élèves', 6.4, sol - 0.65, { sz: 0.44, c: '#9FD8FF', a: vg(1.6, 0.6), opt: 1 });
+  vTexte('Laplace', -1.2, sol - (TEL() ? 1.9 : 0.65), { sz: 0.46, b: 1, c: COUL[4], a: vg(1.0, 0.6) }); vTexte('ses élèves', 6.4, sol - 0.65, { sz: 0.44, c: '#9FD8FF', a: vg(1.6, 0.6), opt: 1 });
   bulle(La, ['Messieurs,', 'à vos calculs !'], -1.9, 2.3, 0, 2.2, 6.8);
   vCart('professeur de mathématiques', '', 7.9, 5, vg(0.9, 0.8), 'right');
 }
@@ -2094,7 +2108,7 @@ function vLapExaminateur(V) {   // 1783 : examinateur du corps de l'artillerie ;
   if (Ca) vBicorneP(Ca.x, Ca.tete[1] - 0.1, 1.25, vg(1.2, 0.6));
   vTexte('Laplace', 1.3, sol - 0.65, { sz: 0.46, b: 1, c: COUL[4], a: vg(1.0, 0.6) }); vTexte('un cadet', -3.4, sol - 0.65, { sz: 0.44, c: '#FFE6A8', a: vg(1.3, 0.6), opt: 1 }); vTexte('l’artillerie', -6.6, sol - 0.65, { sz: 0.44, c: '#9FD8FF', a: vg(1.0, 0.6), opt: 1 });
   bulle(La, ['Votre nom,', 'jeune homme ?'], 1.3, 2.3, 0, 2.2, 5.0); bulle(Ca, ['Bonaparte,', 'monsieur.'], -3.6, 1.7, 0, 5.3, 8.2);
-  vFronton(5.7, sol, 3.4, 2.7, 4, g2); vTexte('l’Académie des sciences', 5.7, sol - 0.65, { sz: 0.42, b: 1, c: '#FFE6A8', a: er(g2, 0.5, 1), maxw: 4.4 });
+  vFronton(5.7, sol, 3.4, 2.7, 4, g2); vTexte(TEL() ? 'l’Académie' : 'l’Académie des sciences', 5.7, sol - 0.65, { sz: 0.42, b: 1, c: '#FFE6A8', a: er(g2, 0.5, 1), maxw: 4.4 });
   vLaurier(5.7, 1.9, 0.85, er(g2, 0.4, 1)); vTexte('1785', 5.7, 1.9, { sz: 0.5, b: 1, c: HO, a: er(g2, 0.6, 1), k: 1 });
   vCart('1783', 'examinateur de l’artillerie', -7.9, 5, vg(0.9, 0.8), 'left');
 }
@@ -2153,7 +2167,7 @@ function vLapLavoisier(V) {     // avec Lavoisier (1782 – 1784) : la chaleur ;
   vChemin(vE(cx, sol + 2.6, 1.0, 0.25, 0, TAU, 24), er(gc, 0.5, 1), VC.iv, { w: 0.9, tete: 0 }); for (const dx of [-0.5, 0.5]) vChemin([[cx + dx, sol + 0.5], [cx + dx * 1.3, sol]], er(gc, 0.6, 1), VC.iv, { a: 0.8, w: 0.8, tete: 0 });
   for (let k = 0; k < 7; k++) { const x = cx - 0.6 + 0.2 * k + 0.05 * Math.sin(k * 3), y = sol + 1.2 + 0.45 * (k % 3) + 0.3 * h01(k); vChemin(vR(x - 0.16, y - 0.16, x + 0.16, y + 0.16), er(gc, 0.6, 1), '200,235,255', { a: 0.9, w: 0.6, fill: '200,235,255', fa: 0.3, tete: 0, halo: 0 }); }
   for (let k = 0; k < 2; k++) { const ph = ((TR * 0.5 + k / 2) % 1); vLueur(cx, sol + 0.45 - 0.4 * ph, 0.5, SPU, vg(1.6, 0.4) * (1 - ph)); }
-  vTexte('la glace fond', cx, sol - 0.65, { sz: 0.42, c: '#9FD8FF', a: vg(1.4, 0.6), opt: 1 });
+  if (!TEL()) vTexte('la glace fond', cx, sol - 0.65, { sz: 0.42, c: '#9FD8FF', a: vg(1.4, 0.6), opt: 1 });
   const Lv = vBon(-6.8, sol, 3.3, vg(0.4, 0.9), 1, { rgb: VC.ve, dir: 1, coif: 'perruque', mood: 1, parle: p1, bd: p1 > 0.2 ? 0.7 : -0.2, agite: p1 });
   const La = vBon(-1.8, sol, 3.3, vg(0.6, 0.9), 1, { rgb: LAP, dir: -1, coif: 'perruque', mood: 1, parle: p2, bd: p2 > 0.2 ? 0.8 : -0.2, agite: p2 });
   vTexte('Lavoisier', -6.9, sol - 0.65, { sz: 0.46, b: 1, c: HG, a: vg(0.9, 0.6) }); vTexte('Laplace', -1.8, sol - 0.65, { sz: 0.46, b: 1, c: COUL[4], a: vg(1.1, 0.6) });
@@ -2284,7 +2298,8 @@ scene('sEchantillon', { leg: 1, an: ['2026', 'aujourd’hui<small>l’échantill
     vChemin([[X(st.E - st.s), ys], [X(st.E + st.s), ys]], a1, VC.ve, { w: 1.5, tete: 0 }); for (const sg of [-1, 1]) vChemin([[X(st.E + sg * st.s), ys - 0.16], [X(st.E + sg * st.s), ys + 0.16]], a1, VC.ve, { w: 1.2, tete: 0 });
     vForm([fI('n', HO), fD(' = ' + n, HO)], -5.6, 4.4, 0.8, 'center', a1 * vs(1, 0.4, 0.6));
     vForm([fI('E', HG), fD('(', HG), ...fMn(HG), fD(') = ', HG), fI('E', HG), fD('(', HG), fI('X', HG), fD(') = ' + frc(st.E, 2), HG)], -4.6, 3.1, 0.5, 'center', a1 * vs(1, 1.0, 0.6));
-    vForm([fI('σ', w), fD('(', w), ...fMn(w), fD(') = ', w), fFr([fI('σ', w), fD('(', w), fI('X', w), fD(')', w)], [{ rac: [fI('n', HO)], c: w }], w), fD(' = ', w), fFr(fr(ECH.s1, 2), [{ rac: [fD(String(n), HO)], c: w }], w), fD(' ≈ ' + fr(st.s, 2), HO)], 4.0, 3.5, 0.56, 'center', a1 * vs(1, 1.6, 0.6));
+    if (TEL()) vForm([fI('σ', w), fD('(', w), ...fMn(w), fD(') = ', w), fFr(fr(ECH.s1, 2), [{ rac: [fD(String(n), HO)], c: w }], w), fD(' ≈ ' + fr(st.s, 2), HO)], 4.6, 4.15, 0.5, 'center', a1 * vs(1, 1.6, 0.6), { min: 17 });      // téléphone : sans l'étape littérale, sous le repère d'époque
+    else vForm([fI('σ', w), fD('(', w), ...fMn(w), fD(') = ', w), fFr([fI('σ', w), fD('(', w), fI('X', w), fD(')', w)], [{ rac: [fI('n', HO)], c: w }], w), fD(' = ', w), fFr(fr(ECH.s1, 2), [{ rac: [fD(String(n), HO)], c: w }], w), fD(' ≈ ' + fr(st.s, 2), HO)], 4.0, 3.5, 0.56, 'center', a1 * vs(1, 1.6, 0.6));
     INFO.echantillon = { n, E: st.E, s: st.s, attendu: ECH.s1 / Math.sqrt(n) };
   }
   lgf('Un échantillon : la même expérience, répétée', 0, 1.0, 6.4); lgf('Sa somme <i>S<sub>n</sub></i>, sa moyenne <i>M<sub>n</sub></i>', 0, 6.8, 13); lgf('La moyenne vise toujours 3,5…', 1, 0.8, 5.6); lgf((COMPACT ? '… et son ' : '… et se resserre : l’') + '<span style="white-space:nowrap">écart-type</span> est divisé par ' + RACH('<i>n</i>'), 1, 6.0, 16);      // « écart-type » ne se coupe pas au trait d'union
@@ -2547,6 +2562,7 @@ function majVit() {
   $('temps').title = 'Temps de lecture à la vitesse ' + s;
 }
 const leg = $('legende'), ann = $('annee');
+const sousRepere = R => ann.parentNode === $('stage') && R.y0 < ann.offsetTop + ann.offsetHeight + 1 && R.x1 > ann.offsetLeft - 4;      // sous le repère d'époque (en haut à droite)
 const annBas = () => ann.parentNode === $('stage') ? ann.offsetTop + ann.offsetHeight : 0;   // bas du repère s'il est dans la scène
 let memo = {};
 function setTxt(el, k, v) { if (memo[k] !== v) { memo[k] = v; el.innerHTML = v; } }

@@ -213,6 +213,7 @@ button.on{background:rgba(79,195,247,.22);border-color:rgba(79,195,247,.8)}
   .fr{gap:3px}.fr b{font-size:20px}.fr span{font-size:14px}
   #fin{bottom:4%}
 }
+@media (max-width:375px){.cart{gap:0;padding-top:0}.cart b{line-height:1.02}.cart span{line-height:1.12}}
 @media (max-aspect-ratio:1/1){
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"col" "stage" "barre"}
   #stage{height:min(100vw,52vh)}
@@ -326,6 +327,7 @@ const cv = $('cv'), ctx0 = cv.getContext('2d');
 let ctx = ctx0;          // la scène mathématique peut être dessinée hors écran (fondu sous les vignettes)
 const cvM = document.createElement('canvas'), ctxM = cvM.getContext('2d');
 let CW = 0, CH_ = 0, DPR = 1;
+const XP = () => CW < 375;      // très petit téléphone (360 px de large) : libellés plus courts ou décalés (22 déc. 2026)
 const MF = '"Latin Modern Roman","LM Roman 10","Cambria Math","Times New Roman",Times,serif';
 const LEX = 'Lex,Lexend,"Segoe UI",sans-serif';
 function sprite(rgb, core = 1) {
@@ -1098,7 +1100,7 @@ function vPrincipes(V) {       // 1644 : les Principes ; querelles ; Mersenne à
   vVol([-4.6, -1.6], [0, -0.1], [4.4, -1.4], 3, 0.18, gl); vVol([4.4, -1.9], [0, -0.9], [-4.6, -2.1], 2, 0.15, gl, 0.3);
   // querelle de priorité : un contestataire crie ; Mersenne, à Paris, soutient son ami (humour)
   vParle(-3.6, -4.7, 2.3, vs(1, 0, 0.8), fq, { rgb: VC.ro, dir: 1, colere: 1, cri: kq * fq }, ['Cette idée', 'est la mienne !'], [COMPACT ? -4.6 : -4.8, -0.4], kq, { a: fq });
-  vParle(5.6, -3.0, 2.6, gm, 1, { rgb: VC.ma, dir: -1, bras: km > 0.3 ? 'montre' : 'bas' }, ['Je te soutiens,', 'René !'], [COMPACT ? 7.6 : 5.6, 0.9], km);
+  vParle(5.6, -3.0, 2.6, gm, 1, { rgb: VC.ma, dir: -1, bras: km > 0.3 ? 'montre' : 'bas' }, XP() ? ['Je te', 'soutiens !'] : ['Je te soutiens,', 'René !'], [COMPACT ? 7.6 : 5.6, 0.9], km);
 }
 function vChristine(V) {       // septembre 1649 : vers Stockholm, chez la reine Christine ; la neige
   const g = vg(0, 1.4), M = vCarte(12, 55.5, 0.62, -2.75, 0, [-7.9, -4.9, 2.4, 4.9], g, 1, ['cont', 'scand', 'gb', 'sjael']);
@@ -1229,7 +1231,8 @@ function vNuitFeu(V) {          // 23 novembre 1654 : la nuit, une flamme (sobre
   vChemin([[-6.0, -3.6], [6.0, -3.6]], g, VC.bo, { w: 1.2 });
   vFlamme(0, -3.4, vg(0.5, 1.5), 1, 2.2);
   vTexte('FEU', 0, 1.2, { sz: 1.0, b: 1, mf: 1, c: '#FFE6A8', a: vg(1.6, 0.8), ombre: 20 });
-  vTexte('« certitude, joie, paix, pleurs de joie »', 0, -0.1, { sz: 0.5, it: 1, c: '#FFD778', a: vg(2.2, 0.8), maxw: 15 });
+  if (XP()) { vTexte('« certitude, joie, paix,', 0, 0, { sz: 0.5, it: 1, c: '#FFD778', a: vg(2.2, 0.8) }); vTexte('pleurs de joie »', 0, -1.05, { sz: 0.5, it: 1, c: '#FFD778', a: vg(2.2, 0.8) }); }
+  else vTexte('« certitude, joie, paix, pleurs de joie »', 0, -0.1, { sz: 0.5, it: 1, c: '#FFD778', a: vg(2.2, 0.8), maxw: 15 });
   vCart('nuit du 23 novembre 1654', '', -7.9, 5, vg(0.8, 0.8), 'left');
   const gr = vs(1, 0.3, 1.0), out = vs(1, 1.0, 1.4);
   for (let k = 0; k < 4; k++) { const x = 4.2 + 1.0 * k, y = 3.6 - 0.2 * (k % 2); vLueur(x, y, 1.0, SPV, gr * (1 - out) * (0.7 + 0.3 * Math.sin(TR * 2 + k))); }
@@ -1244,7 +1247,8 @@ function vPensees(V) {          // les Pensées : des liasses de papiers
     vChemin([[-0.7, -0.9], [0.7, -0.9], [0.7, 0.9], [-0.7, 0.9], [-0.7, -0.9]].map(T), gk, VC.iv, { fill: '255,240,220', fa: 0.12, w: 0.7, tete: 0 });
     for (let j = 0; j < 4; j++) { const yy = 0.5 - 0.35 * j; vChemin([[-0.5, yy], [0.5 - (j === 3 ? 0.4 : 0), yy]].map(T), er(gk, 0.5, 1), VC.iv, { a: 0.35, w: 0.5, tete: 0, halo: 0 }); } }
   vTexte('Pensées', 0, 2.3, { sz: 1.0, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.4, 0.8), ombre: 18 });
-  vTexte('une apologie de la religion chrétienne', 0, 1.1, { sz: 0.46, c: '#9FD8FF', a: vg(1.8, 0.6), maxw: 15 });
+  if (XP()) { vTexte('une apologie de la', 0, 1.25, { sz: 0.46, c: '#9FD8FF', a: vg(1.8, 0.6) }); vTexte('religion chrétienne', 0, 0.25, { sz: 0.46, c: '#9FD8FF', a: vg(1.8, 0.6) }); }
+  else vTexte('une apologie de la religion chrétienne', 0, 1.1, { sz: 0.46, c: '#9FD8FF', a: vg(1.8, 0.6), maxw: 15 });
   vCart('publiées après sa mort', '', 0, -3.1, vg(2.2, 0.8), 'center');
 }
 function vMalade(V) {           // février 1659 : gravement malade
@@ -1585,7 +1589,7 @@ function ch1(q, A) {
   // la règle de la « Lilavati » : 8/1 × 7/2 × 6/3 × … (vraies barres de fraction), produits de proche en proche
   const ar = aP * er(q, 19.2, 19.9);
   if (ar > 0.003) {
-    const E = []; for (let k = 1; k <= 8; k++) { const ak = er(q, 19.6 + 0.85 * (k - 1), 20.0 + 0.85 * (k - 1)); if (k > 1) E.push({ t: [T_(' × ')], a: ak }); E.push({ f: [[T_(String(9 - k), HU)], [T_(String(k), HV)]], a: ak }); }
+    const E = []; for (let k = 1; k <= 8; k++) { const ak = er(q, 19.6 + 0.85 * (k - 1), 20.0 + 0.85 * (k - 1)); if (k > 1) E.push({ t: [T_(XP() ? '×' : ' × ')], a: ak }); E.push({ f: [[T_(String(9 - k), HU)], [T_(String(k), HV)]], a: ak }); }
     const tot = er(q, 27.0, 27.6), yR = COMPACT ? -2.1 : -1.75, yS = COMPACT ? -0.1 : -0.35, F = vFormule(E, 0, yR, 0.6, 'center', ar, { maxw: 15.2 });
     vSec('la règle de la « Lilavati »', 0, -0.35, { sz: 0.42, c: '#9FD8FF', a: ar * (1 - tot) });
     let somme = 0;
@@ -1594,7 +1598,7 @@ function ch1(q, A) {
       vSec('p = ' + k, F.xs[2 * (k - 1)], -4.25, { sz: 0.3, c: '#9FD8FF', a: 0.85 * ar * ak, nolab: 1 }); }
     // le total : 255 = 2⁸ − 1
     const a255 = ar * tot * (1 - er(q, 30.0, 30.6)), a2 = ar * er(q, 30.2, 30.9);
-    vMorceaux([T_('8 + 28 + 56 + 70 + 56 + 28 + 8 + 1 = '), T_('255', HO)], 0, yS, 0.56, 'center', a255, { maxw: 15.2 });
+    vMorceaux([T_(XP() ? '8 + 28 + 56 + ⋯ + 8 + 1 = ' : '8 + 28 + 56 + 70 + 56 + 28 + 8 + 1 = '), T_('255', HO)], 0, yS, 0.56, 'center', a255, { maxw: 15.2 });
     vFormule([{ t: [T_('255', HO), T_(' = 2'), T_('8', '#FFFFFF', { sup: 1 }), T_(' − 1')] }], 0, yS, 0.72, 'center', a2);
     INFO.bhaskara = { ligne: [1, 2, 3, 4, 5, 6, 7, 8].map(k => Number(comb(8, k))), somme };
   }

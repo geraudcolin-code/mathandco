@@ -329,6 +329,8 @@ function vieux(tn) { const i = chapAtN(tn); return T0[i] + clamp(qVieux(i, tn - 
 const DEG = Math.PI / 180, PI2 = Math.PI / 2;
 // corde d'un arc d'angle au centre a (en radians) dans un cercle de rayon 1 : deux fois le sinus de la moitié
 const corde = a => 2 * Math.sin(a / 2);
+const eg = (v, d) => Math.abs(aff(v, d) - v) < 1e-9 ? ' = ' : ' ≈ ';       // « = » si l'écriture à d décimales est exacte, « ≈ » sinon
+const aff = (v, d = 2) => Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
 // ouverture, astrolabe : hauteur d'un astre (angle au-dessus de l'horizon, en degrés)
 const HAUT0 = 35, HAUT1 = 42;
 // Hipparque : un astre repéré par deux angles (valeurs d'exemple) ; Rhodes (valeurs arrondies) ; inclinaison de l'axe
@@ -803,12 +805,17 @@ function vLaurier(x, y, r, g, a = 1) {       // couronne de lauriers : deux bran
         vChemin(vE(0, 0, 0.26, 0.09, 0, TAU, 10).map(([qx, qy]) => [ox + qx * c - qy * s, oy + qx * s + qy * c]), gk, VC.ve, { a: 0.85 * a, w: 0.55, fill: '140,255,170', fa: 0.25, tete: 0, halo: 0 }); } }
   }
 }
-function vCanon(x, y, s, sens, g, a = 1, ph = 0) {
-  const P = [[x, y + 0.45 * s], [x + sens * 1.6 * s, y + 0.75 * s], [x + sens * 1.62 * s, y + 0.98 * s], [x, y + 0.85 * s]];
-  vChemin([...P, P[0]], g, VC.iv, { a, fill: '170,190,220', fa: 0.25 });
-  vChemin(vC(x + sens * 0.25 * s, y + 0.35 * s, 0.36 * s, 0, TAU, 16), er(g, 0.4, 1), VC.or, { a, tete: 0 });
-  const p = ((TR * 0.42 + ph) % 1), mx = x + sens * (1.7 + 1.2 * p) * s, my = y + (0.9 + 0.8 * p) * s;
-  if (g > 0.9) { vLueur(mx, my, (0.8 + 2.4 * p) * s, SPW, 0.55 * a * (1 - p)); if (p < 0.12) vLueur(x + sens * 1.7 * s, y + 0.88 * s, 1.6 * s, SPV, a * (1 - p / 0.12)); }
+function vCanon(V) {           // 1571 : un premier ouvrage de trigonométrie, le « Canon mathematicus »
+  const C = COMPACT, x = C ? -4.0 : -3.9, w = C ? 7.6 : 5.2, y0 = -4.3, h = C ? 6.2 : 7.0, g = vg(0, 1.2), ym = y0 + h * 0.6;
+  vCouverture(x, y0, w, h, g, 1, '', '');
+  vTexte('Canon', x + 0.15, ym + 0.5, { sz: 0.66, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(0.9, 0.6) });
+  vTexte('mathematicus', x + 0.15, ym - 0.55, { sz: 0.56, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.2, 0.6) });
+  // des pages de tables qui se tournent
+  const bx = C ? 4.4 : 3.9, bw = C ? 5.2 : 6.6, gb = vg(1.4, 1.0);
+  vLivre(bx, -3.9, bw, 2.2, gb, 1, 0, 1, VC.iv);
+  const p = (TR * 0.5) % 1; if (p < 0.6) vChemin(vPage(bx, -3.9, bw, 2.2, 1, Math.cos(Math.PI * p / 0.6)), 1, VC.iv, { a: 0.7 * vg(2.2, 0.5), fill: '150,190,255', fa: 0.25, tete: 0 });
+  for (let k = 0; k < 5; k++) vLueur(bx - 2.2 + 1.1 * k, -0.9 + 0.5 * Math.sin(TR * 1.2 + k), 0.6, k % 2 ? SPU : SPV, vg(2.0 + 0.2 * k, 0.5) * (0.5 + 0.5 * Math.sin(TR * 2.2 + k * 1.7)));
+  vCart('1571', 'un premier ouvrage', 7.9, 5, vg(0.9, 0.8) * (C ? 0 : 1), 'right');
 }
 
 /* ---------- cartes (dessin du trait de côte, d'après des points de côte approximatifs, longitude / latitude) ---------- */
@@ -1122,13 +1129,13 @@ function vNicee(V) {           // Nicée (Bithynie), puis Rhodes (« le Rhodien 
     vTexte('mer Égée', M([25.0, 38.6])[0], M([25.0, 38.6])[1], { sz: 0.36, it: 1, c: 'rgba(159,216,255,.7)', a: vg(1.4, 0.8) }); }
   const g1 = vs(1, 0.2, 1.6), R1 = vRoute([NI, [NI[0] - 1.3, (NI[1] + RH[1]) / 2], RH], 0.1);
   vChemin(R1, g1, VC.or, { w: 1.0, dash: [0.22, 0.16] });
-  vVilleP(RH, 'Rhodes', vs(1, 1.2, 0.6), C ? -0.4 : 0.4, C ? 0.0 : -0.5, C ? 'right' : 'left');
+  vVilleP(RH, 'Rhodes', vs(1, 1.2, 0.6), C ? -0.4 - 0.55 * vs(2, 0, 0.8) : 0.4, C ? 0.0 : -0.5, C ? 'right' : 'left');
   const g2 = vs(2, 0.2, 1.2);       // troisième phrase : il reste à Rhodes (un cercle se trace autour de l'île, son halo bat doucement)
   if (g2 > 0) { vLueur(RH[0], RH[1], 2.6, SPV, 0.55 * g2 * (0.7 + 0.3 * Math.sin(TR * 2.2))); vChemin(vC(RH[0], RH[1], 0.75, 0, TAU, 28), g2, VC.or, { a: 0.8, w: 0.9, tete: 0 }); }
   const kb = vs(1, 1.6, 0.5) * (1 - vs(2, -0.6, 0.4));
   if (!C) { vCart('vers −190', 'en Bithynie', 7.9, 5, vg(0.9, 0.8) * (1 - vs(1, 0, 0.6)), 'right');
     vCart('Rhodes', 'le Rhodien', 7.9, 5, vs(1, 0.5, 0.8) * (1 - vs(2, 0, 0.6)), 'right');
-    vCart('Rhodes', 'sans doute jusqu’à sa mort', 7.9, 5, vs(2, 0.5, 0.8), 'right');
+    vCart('Rhodes', 'sans doute jusqu’à sa mort', 8.9, 5, vs(2, 0.5, 0.8), 'right');
     vParle(5.8, -4.7, 2.7, vs(1, 0.6, 0.8), 1 - vs(2, 0.2, 0.6), { rgb: VC.ma, dir: -1, bras: kb > 0.3 ? 'haut' : 'bas', joie: 0.6 * kb }, ['Appelez-moi', 'le Rhodien !'], [5.6, -0.3], kb);
   } else if (kb > 0) vBulle(['Appelez-moi', 'le Rhodien !'], 0, 3.75, RH[0], RH[1] + 0.5, kb, { rgb: VC.ma });
 }
@@ -1208,10 +1215,10 @@ function vCordeH(V) {          // les principes : à chaque angle au centre, une
   if (!C) vTexte('1', O[0] + R / 2, O[1] - 0.42, { sz: 0.5, mf: 1, c: 'rgba(232,236,248,.8)', a: g1 });
   const a2 = vg(1.8, 0.6), d = Math.round(al / DEG);
   vF(fT('α = ' + d + '°', HV), 4.7, 1.6, { sz: 1.0, a: a2 });
-  vF([...fT('corde = ', HU), ...fT(nf(corde(al), 3), '#FFFFFF')], 4.7, 0.0, { sz: 1.0, a: a2, maxw: 6.2 });
+  vF([...fT('corde' + eg(corde(d * DEG), 3), HU), ...fT(nf(corde(d * DEG), 3), '#FFFFFF')], 4.7, 0.0, { sz: 1.0, a: a2, maxw: 6.2 });
   const note = (t0, t1, s) => vTexte(s, 4.7, -1.6, { sz: 0.55, b: 1, c: '#FFE6A8', a: env(u, t0, t0 + 0.5, t1 - 0.4, t1) });
   note(4.6, 6.2, C ? 'le rayon' : 'c’est le rayon'); note(7.8, 9.2, C ? 'côté du carré' : 'côté du carré inscrit'); note(11.2, 12.5, C ? 'le diamètre' : 'c’est le diamètre');
-  INFO.corde = [al, corde(al)];
+  INFO.corde = [d * DEG, corde(d * DEG)];
   vLeg('À chaque angle, une longueur : la corde de l’arc.', vg(2.6, 0.8));
 }
 function vAstrolabeS(V) {      // l'astrolabe : viser un astre, lire sa hauteur au-dessus de l'horizon
@@ -1358,7 +1365,7 @@ function vAlexandrie(V) {      // observations à Alexandrie de 127 à 141 ; « 
   vF(fT(Math.round(age) + ' ans ?', '#FFE6A8'), (x0 + x1) / 2, yv + 1.15, { sz: 0.95, a: g2 });
 }
 function vAlmageste(V) {       // la « Composition mathématique », devenue l'« Almageste » (al = le, magistos = très grand)
-  const C = COMPACT, x = C ? -4.7 : -3.9, w = C ? 4.6 : 5.4, y0 = -4.3, h = C ? 6.2 : 7.4, g = vg(0, 1.2), m = er(V.u, 5.9, 6.6), m0 = er(V.u, 5.1, 5.8), ym = y0 + h * 0.58;
+  const C = COMPACT, x = C ? -4.3 : -3.9, w = C ? 7.0 : 5.4, y0 = -4.3, h = C ? 6.2 : 7.4, g = vg(0, 1.2), m = er(V.u, 5.9, 6.6), m0 = er(V.u, 5.1, 5.8), ym = y0 + h * 0.58;
   vCouverture(x, y0, w, h, g, 1, '', '');
   vTexte('Composition', x + 0.15, ym + 0.5, { sz: 0.56, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(0.9, 0.6) * (1 - m0) });
   vTexte('Mathématique', x + 0.15, ym - 0.5, { sz: 0.56, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.2, 0.6) * (1 - m0) });
@@ -1519,15 +1526,15 @@ function vCordeP(V) {          // le langage des cordes : corde(α) = 2 sin(α/2
   const X = C ? 4.0 : 4.5, d = Math.round(al / DEG), y0 = C ? 1.5 : 2.5, dy = C ? 1.3 : 1.35, y1 = C ? 0.3 : 0;
   vF([...fT('corde(α)', HU), ...fT(' = 2 ', '#FFFFFF'), ...fT('sin', HV), ...fT('(', HV), fFr(fT('α', HV), fT('2', HV), HV), ...fT(')', HV)], X, y0, { sz: 0.92, a: g2, maxw: 6.8 });
   vF(fT('α = ' + d + '°', '#FFFFFF'), X, y0 - dy * 1.15 - y1, { sz: 0.82, a: g1 });
-  vF([...fT('corde = ', HU), ...fT(nf(corde(al), 3), '#FFFFFF')], X, y0 - dy * 2.15 - y1, { sz: 0.82, a: g1, maxw: 6.6 });
-  vF([...fT('sin(' + nf(d / 2, d % 2 ? 1 : 0) + '°) = ', HV), ...fT(nf(Math.sin(h), 3), '#FFFFFF')], X, y0 - dy * 3.15 - y1, { sz: 0.82, a: g2, maxw: 6.6 });
-  INFO.corde = [al, corde(al), 2 * Math.sin(h)];
+  vF([...fT('corde' + eg(corde(d * DEG), 3), HU), ...fT(nf(corde(d * DEG), 3), '#FFFFFF')], X, y0 - dy * 2.15 - y1, { sz: 0.82, a: g1, maxw: 6.6 });
+  vF([...fT('sin(' + nf(d / 2, d % 2 ? 1 : 0) + '°)' + eg(Math.sin(d * DEG / 2), 3), HV), ...fT(nf(Math.sin(d * DEG / 2), 3), '#FFFFFF')], X, y0 - dy * 3.15 - y1, { sz: 0.82, a: g2, maxw: 6.6 });
+  INFO.corde = [d * DEG, corde(d * DEG), 2 * Math.sin(d * DEG / 2)];
   vLeg('La corde : deux fois le sinus de la moitié de l’angle.', vg(7.0, 0.8));
 }
 function vTheoreme(V) {        // le théorème de Ptolémée : AB × CD + BC × DA = AC × BD si et seulement si ABCD est inscriptible
   const C = COMPACT, O = C ? [-4.8, -1.4] : [-3.3, -0.9], R = C ? 2.8 : 3.3, t = V.u, u2 = V.s(1);
   // quatre points dans cet ordre sur le cercle ; D quitte le cercle un moment (rayon réduit), puis y revient
-  const rD = 1 - 0.42 * env(u2, 9.0, 10.4, 14.4, 15.8), an = [205 + 14 * Math.sin(0.31 * t), 292 + 12 * Math.sin(0.27 * t + 1), 22 + 14 * Math.sin(0.23 * t + 2), 108 + 16 * Math.sin(0.29 * t + 3)].map(d => d * DEG);
+  const r0 = 1 - 0.42 * env(u2, 9.0, 10.4, 14.4, 15.8), rD = r0 > 0.9985 ? 1 : r0, an = [205 + 14 * Math.sin(0.31 * t), 292 + 12 * Math.sin(0.27 * t + 1), 22 + 14 * Math.sin(0.23 * t + 2), 108 + 16 * Math.sin(0.29 * t + 3)].map(d => d * DEG);
   const U = [cerc(an[0]), cerc(an[1]), cerc(an[2]), cerc(an[3], rD)], P = U.map(q => [O[0] + R * q[0], O[1] + R * q[1]]), k = ptol(U[0], U[1], U[2], U[3]), sur = rD === 1;      // égalité affichée seulement quand D est exactement sur le cercle
   const g = vg(0, 1.2), gq = vg(1.0, 1.6), gc = vs(1, 0.3, 1.0), gd = vs(1, 1.4, 1.0);
   vChemin(vC(O[0], O[1], R, 0, TAU, 72), g, VC.iv, { a: 0.75, w: 0.9 });
@@ -1538,8 +1545,8 @@ function vTheoreme(V) {        // le théorème de Ptolémée : AB × CD + BC ×
   const X = C ? 3.5 : 4.5, y0 = C ? 1.6 : 2.6;
   vF([...fT('AB × CD', HU), ...fT(' + ', '#FFFFFF'), ...fT('BC × DA', HV)], X, y0, { sz: 0.8, a: gc, maxw: 6.9 });
   vF([...fT(sur ? '= ' : '> ', sur ? '#FFFFFF' : '#FF9A8A'), ...fT('AC × BD', HW)], X, y0 - 1.2, { sz: 0.8, a: gd, maxw: 6.9 });
-  const a3 = vs(1, 3.0, 0.8);
-  vF([...fT(nf(k.g, 2), '#FFFFFF'), ...fT(sur ? '  =  ' : '  >  ', sur ? '#8CFFAA' : '#FF9A8A'), ...fT(nf(k.d, 2), HW)], X, y0 - 2.9, { sz: 1.1, a: a3, maxw: 6.9 });
+  const a3 = vs(1, 3.0, 0.8); let nd = 2; while (!sur && nd < 9 && nf(k.g, nd) === nf(k.d, nd)) nd++;       // D tout près du cercle : assez de décimales pour voir « > »
+  vF([...fT(nf(k.g, nd), '#FFFFFF'), ...fT(sur ? '  =  ' : '  >  ', sur ? '#8CFFAA' : '#FF9A8A'), ...fT(nf(k.d, nd), HW)], X, y0 - 2.9, { sz: 1.1, a: a3, maxw: 6.9 });
   vTexte(sur ? 'D sur le cercle' : 'D hors du cercle', X, y0 - 4.3, { sz: 0.55, b: 1, c: sur ? '#8CFFAA' : '#FF9A8A', a: vs(1, 7.6, 0.8) });
   INFO.ptol = { g: k.g, d: k.d, sur, rD };
   vLeg(u2 < 8.4 ? 'Côtés opposés : produits ajoutés = produit des diagonales.' : 'Hors du cercle, l’égalité disparaît : « si et seulement si ».', vs(1, 4.0, 0.8) * (1 - env(u2, 8.0, 8.4, 8.4, 8.9)));
@@ -1620,18 +1627,6 @@ function vGrand(V) {           // l'un des plus grands mathématiciens de son te
   for (let k = 0; k < 12; k++) { const t = TAU * k / 12 + TR * 0.15, r = 4.6 + 0.3 * Math.sin(TR + k); vLueur(r * 1.35 * Math.cos(t), y + r * 0.72 * Math.sin(t), 0.8, k % 2 ? SPV : SPB, vg(1.2 + 0.1 * k, 0.6) * (0.5 + 0.5 * Math.sin(TR * 2 + k))); }
   vCart('XVIᵉ siècle', 'l’un des plus grands', 0, 5, vg(1.4, 0.8), 'center');
 }
-function vCanon(V) {           // 1571 : un premier ouvrage de trigonométrie, le « Canon mathematicus »
-  const C = COMPACT, x = C ? -4.6 : -3.9, w = C ? 4.6 : 5.2, y0 = -4.3, h = C ? 6.2 : 7.0, g = vg(0, 1.2), ym = y0 + h * 0.6;
-  vCouverture(x, y0, w, h, g, 1, '', '');
-  vTexte('Canon', x + 0.15, ym + 0.5, { sz: 0.66, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(0.9, 0.6) });
-  vTexte('mathematicus', x + 0.15, ym - 0.55, { sz: 0.56, mf: 1, it: 1, b: 1, c: '#FFE6A8', a: vg(1.2, 0.6) });
-  // des pages de tables qui se tournent
-  const bx = C ? 3.7 : 3.9, bw = C ? 6.0 : 6.6, gb = vg(1.4, 1.0);
-  vLivre(bx, -3.9, bw, 2.2, gb, 1, 0, 1, VC.iv);
-  const p = (TR * 0.5) % 1; if (p < 0.6) vChemin(vPage(bx, -3.9, bw, 2.2, 1, Math.cos(Math.PI * p / 0.6)), 1, VC.iv, { a: 0.7 * vg(2.2, 0.5), fill: '150,190,255', fa: 0.25, tete: 0 });
-  for (let k = 0; k < 5; k++) vLueur(bx - 2.2 + 1.1 * k, -0.9 + 0.5 * Math.sin(TR * 1.2 + k), 0.6, k % 2 ? SPU : SPV, vg(2.0 + 0.2 * k, 0.5) * (0.5 + 0.5 * Math.sin(TR * 2.2 + k * 1.7)));
-  vCart('1571', 'un premier ouvrage', 7.9, 5, vg(0.9, 0.8) * (C ? 0 : 1), 'right');
-}
 function vTables(V) {          // des tables trigonométriques en nombres décimaux ; des formules qui simplifient les calculs
   const C = COMPACT, L = C ? TABLE.filter(r => [0, 30, 45, 60, 90].includes(r[0])) : TABLE, g = vg(0, 1.0);
   const x0 = C ? -6.6 : -7.7, x1 = C ? 6.6 : -0.7, yT = C ? 2.3 : 3.7, dy = C ? 1.05 : 0.96, cx = C ? [-4.6, -0.5, 4.0] : [-6.7, -4.6, -2.2], n = L.length;
@@ -1666,9 +1661,9 @@ function vCercleTrigo(V) {     // la trigonométrie d'aujourd'hui : le cercle tr
   const X = C ? 3.6 : 4.6, y0 = C ? 1.5 : 2.5, dy = C ? 1.2 : 1.4;
   vF([...fT('M(', '#FFFFFF'), ...fT('cos x', HU), ...fT(' ; ', '#FFFFFF'), ...fT('sin x', HV), ...fT(')', '#FFFFFF')], X, y0, { sz: 0.95, a: vg(3.0, 0.8), maxw: 6.8 });
   vF(fT('x ≈ ' + nf(x, 2), '#FFD778'), X, y0 - dy, { sz: 0.8, a: g1 });
-  vF([...fT('cos x ≈ ', HU), ...fT(nf(Math.cos(x), 2), '#FFFFFF')], X, y0 - 2 * dy, { sz: 0.8, a: vg(2.0, 0.6) });
-  vF([...fT('sin x ≈ ', HV), ...fT(nf(Math.sin(x), 2), '#FFFFFF')], X, y0 - 3 * dy, { sz: 0.8, a: vg(2.6, 0.6) });
-  INFO.cercle = [x, Math.cos(x), Math.sin(x)];
+  vF([...fT('cos x ≈ ', HU), ...fT(nf(Math.cos(aff(x)), 2), '#FFFFFF')], X, y0 - 2 * dy, { sz: 0.8, a: vg(2.0, 0.6) });
+  vF([...fT('sin x ≈ ', HV), ...fT(nf(Math.sin(aff(x)), 2), '#FFFFFF')], X, y0 - 3 * dy, { sz: 0.8, a: vg(2.6, 0.6) });
+  INFO.cercle = [aff(x), Math.cos(aff(x)), Math.sin(aff(x))];
   vLeg('Aujourd’hui : le cercle trigonométrique du cours.', vg(4.0, 0.8));
 }
 function vBattani(V) {         // depuis al Battani et Abu'l-Wafa : la demi-corde (le sinus), la tangente

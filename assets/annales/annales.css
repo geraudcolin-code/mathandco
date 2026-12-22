@@ -36,3 +36,13 @@ a.an-exo:hover { transform: translateY(-2px); box-shadow: var(--ombre); }
 .an-option { display: flex; align-items: center; gap: 6px; margin: 14px 0 0; color: var(--gris); font-size: var(--t-petit); cursor: pointer; }
 /* TeSciA : les pastilles sont des thèmes, pas des chapitres */
 .an-pastilles.an-de-themes::before{content:"Thèmes :"}
+
+/* Accès libre, Terminale : deux grands blocs (annales du bac, annales du TeSciA), puis les blocs de rangement à l'intérieur */
+.libre-deux { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.libre-deux .ch-tuile { min-height: 210px; padding: 28px 28px 24px; }
+.libre-deux .ch-tuile-titre { font-size: 1.9rem; letter-spacing: -.035em; }
+.libre-titre { margin: 16px 0 6px; font-size: 1.9rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+.an-vues[hidden], .an-option[hidden] { display: none; }
+.an-corps > .ch-tuiles { margin-top: 14px; }
+@media (max-width: 640px) { .libre-deux .ch-tuile { min-height: 130px; padding: 20px; } .libre-deux .ch-tuile-titre, .libre-titre { font-size: 1.5rem; } }
+#p-terminale { padding-bottom: 34px; }

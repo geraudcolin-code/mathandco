@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-19T22:12:38+00:00",
+ "maj": "2026-12-23T09:24:36+00:00",
  "notes": [
   "1ere-ch03-quiz-probabilites-conditionnelles",
   "1ere-ch04-quiz-derivation-locale",
@@ -23,9 +23,21 @@
    "id": "2nde-ch03-devfact",
    "titre": "Seconde · Chapitre 3 · Développer et factoriser"
   },
+  "term-ch01-quiz-suites-recurrence": {
+   "id": "term-ch01-quiz",
+   "titre": "Terminale spécialité · Chapitre 1 · Suites et récurrence"
+  },
   "term-ch02-quiz-suites": {
    "id": "term-ch02-quiz",
    "titre": "Terminale spécialité · Chapitre 2 · Suites : rappels, récurrence et limites"
+  },
+  "term-ch03-quiz-limites-fonctions": {
+   "id": "term-ch03-quiz",
+   "titre": "Terminale spécialité · Chapitre 3 · Limites de fonctions"
+  },
+  "term-ch04-quiz-vecteurs-droites-plans": {
+   "id": "term-ch04-quiz",
+   "titre": "Terminale spécialité · Chapitre 4 · Vecteurs, droites et plans de l’espace"
   },
   "term-ch05-quiz-derivation": {
    "id": "term-ch05-quiz",
@@ -34,6 +46,46 @@
   "term-ch06-quiz-continuite": {
    "id": "term-ch06-quiz",
    "titre": "Terminale spécialité · Chapitre 6 · Continuité des fonctions"
+  },
+  "term-ch07-quiz-produit-scalaire-espace": {
+   "id": "term-ch07-quiz",
+   "titre": "Terminale spécialité · Chapitre 7 · Produit scalaire dans l’espace, orthogonalité, distances"
+  },
+  "term-ch08-quiz-logarithme": {
+   "id": "term-ch08-quiz",
+   "titre": "Terminale spécialité · Chapitre 8 · Fonction logarithme népérien"
+  },
+  "term-ch09-quiz-representations-parametriques": {
+   "id": "term-ch09-quiz",
+   "titre": "Terminale spécialité · Chapitre 9 · Représentations paramétriques et équations cartésiennes"
+  },
+  "term-ch10-quiz-combinatoire": {
+   "id": "term-ch10-quiz",
+   "titre": "Terminale spécialité · Chapitre 10 · Combinatoire et dénombrement"
+  },
+  "term-ch11-quiz-primitives-equations-differentielles": {
+   "id": "term-ch11-quiz",
+   "titre": "Terminale spécialité · Chapitre 11 · Primitives et équations différentielles"
+  },
+  "term-ch12-quiz-schema-bernoulli": {
+   "id": "term-ch12-quiz",
+   "titre": "Terminale spécialité · Chapitre 12 · Succession d’épreuves indépendantes, schéma de Bernoulli"
+  },
+  "term-ch13-quiz-calcul-integral": {
+   "id": "term-ch13-quiz",
+   "titre": "Terminale spécialité · Chapitre 13 · Calcul intégral"
+  },
+  "term-ch14-quiz-sommes-variables-aleatoires": {
+   "id": "term-ch14-quiz",
+   "titre": "Terminale spécialité · Chapitre 14 · Sommes de variables aléatoires"
+  },
+  "term-ch15-quiz-concentration-loi-grands-nombres": {
+   "id": "term-ch15-quiz",
+   "titre": "Terminale spécialité · Chapitre 15 · Concentration et loi des grands nombres"
+  },
+  "term-ch16-quiz-fonctions-trigonometriques": {
+   "id": "term-ch16-quiz",
+   "titre": "Terminale spécialité · Chapitre 16 · Fonctions trigonométriques"
   }
  }
 }

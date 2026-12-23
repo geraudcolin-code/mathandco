@@ -378,6 +378,31 @@
       var a = sansParentheses(n.a);
       return a.t === 'num' && a.v >= 1 && a.v < 10 && estPuissanceDe10(n.b);
     },
+    angle: function (n) {                     // kπ/n irréductible, ou 0 (quiz de Première CH08, 23 déc. 2026) : 5π/6, −π/4, 5/6 π, 2π
+      n = sansSigne(n);
+      function estPi(m) { m = sansParentheses(m); return m.t === 'num' && m.cst === 'pi'; }
+      function ent(m) { return estEntier(m) && evaluer(sansSigne(m), {}) !== 1 ? Math.abs(evaluer(m, {})) : 0; }
+      function kpi(m) { m = sansSigne(m); if (estPi(m)) return 1; if (m.t !== '*') return 0; return estPi(m.b) ? ent(m.a) : estPi(m.a) ? ent(m.b) : 0; }   // le k de kπ (0 : pas cette forme)
+      if (n.t === 'num' && n.v === 0) return true;
+      if (kpi(n)) return true;
+      if (n.t === '/') { var k = kpi(n.a), d = estEntier(n.b) ? Math.abs(evaluer(n.b, {})) : 0; return k > 0 && d > 1 && pgcd(k, d) === 1; }
+      if (n.t === '*') return (estFractionIrred(n.a) && estPi(n.b)) || (estPi(n.a) && estFractionIrred(n.b));
+      return false;
+    },
+    trigo: function (n, x) {                  // a cos x + b sin x + c, réduite : cos et sin de la lettre seule, une fois chacun
+      var vus = {}, ts = termes(n, 1);
+      function coef(m) { return estDecimal(m) || estFractionIrred(m) || estRadical(m); }
+      function fn(m) { m = sansParentheses(m); if (m.t !== 'fn' || (m.nom !== 'cos' && m.nom !== 'sin')) return ''; var a = sansParentheses(m.a); return a.t === 'var' && a.n === x ? m.nom : ''; }
+      function genre(m) {
+        m = sansParentheses(m); if (m.t === 'neg') return genre(m.a);
+        if (fn(m)) return fn(m);
+        if (m.t === '*' && coef(m.a) && fn(m.b)) return evaluer(m.a, {}) === 0 || Math.abs(evaluer(m.a, {})) === 1 ? '' : fn(m.b);
+        if (m.t === '/' && estEntier(m.b)) return genre(m.a);
+        return coef(m) ? 'c' : '';
+      }
+      for (var i = 0; i < ts.length; i++) { var g = genre(ts[i].n); if (!g || vus[g] || (ts.length > 1 && g === 'c' && evaluer(ts[i].n, {}) === 0)) return false; vus[g] = true; }
+      return true;
+    },
     libre: function () { return true; }
   };
   /* Forme factorisée : '' si n convient, sinon la raison.
@@ -475,6 +500,8 @@
     radicaux: 'C’est égal, mais il faut l’écrire sous la forme a + b√c, avec la racine simplifiée (c le plus petit possible) et les calculs effectués.',
     scientifique: 'C’est égal, mais ce n’est pas une écriture scientifique a × 10ⁿ avec 1 ≤ a < 10.',
     pi: 'C’est égal, mais il faut effectuer le calcul : écris le résultat sous la forme k π (par exemple 12π).',
+    angle: 'C’est égal, mais la fraction devant π doit être irréductible (et le calcul effectué).',
+    trigo: 'C’est égal, mais on attend une écriture réduite, avec seulement cos x et sin x.',
     sansabs: 'C’est égal, mais écris le résultat sans barres de valeur absolue (et sans parenthèses).'
   };
 
@@ -761,12 +788,20 @@
     var att = q.valeurs.map(function (l) { return typeof l === 'number' ? l : valeurDe(l); });
     function pres(a, b) { return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)); }
     for (var i = 0; i < vals.length; i++) for (var j = i + 1; j < vals.length; j++) if (pres(vals[i], vals[j])) return { etat: 'faux', msg: 'Une même valeur est écrite deux fois.' };
+    if (q.dans) {                                  // équation trigonométrique : solution juste, mais hors de l'intervalle de l'énoncé (Première CH08)
+      var I = lireIntervalles(q.dans)[0], hors = vals.filter(function (v) { return (I.fa ? v < I.a - 1e-9 : v <= I.a + 1e-9) || (I.fb ? v > I.b + 1e-9 : v >= I.b - 1e-9); });
+      if (hors.length) return { etat: 'faux', msg: (hors.length > 1 ? 'Des valeurs ne sont pas' : 'Une valeur n’est pas') + ' dans l’intervalle de l’énoncé : on cherche les solutions de \\(' + q.dans + '\\) seulement.' };
+    }
     var dedans = vals.filter(function (v) { return att.some(function (a) { return pres(v, a); }); }).length;
     if (dedans === att.length && vals.length === att.length) {
       var forme = q.forme || 'reduit';
       for (var k = 0; k < formes.length; k++) if (!FORMES[forme](formes[k])) return { etat: 'faux', msg: q.indiceForme || 'Les solutions sont justes, mais une des valeurs peut encore être simplifiée.' };
       return { etat: 'juste' };
     }
+    var pgv = (q.piegesValeurs || []).filter(function (p) {        // erreur prévue : sin lu au lieu de cos, signe… (Première CH08)
+      var x = p.valeurs.map(valeurDe); return x.length === vals.length && x.every(function (a) { return vals.some(function (v) { return pres(v, a); }); });
+    })[0];
+    if (pgv) return { etat: 'faux', msg: pgv.msg };
     if (dedans === vals.length && vals.length < att.length) return { etat: 'faux', msg: 'Ce que tu as écrit est juste, mais il manque ' + (att.length - vals.length > 1 ? 'des solutions.' : 'une solution.') };
     if (dedans === att.length) return { etat: 'faux', msg: 'Il y a une valeur en trop.' };
     return { etat: 'faux', msg: q.indiceFaux || (dedans ? 'Une partie seulement est juste.' : '') };
@@ -823,6 +858,7 @@
       if (r.length < att.length) return { etat: 'faux', msg: att.length - r.length > 0 && r.every(function (x) { return att.some(function (y) { return pres(x.a, y.a) && pres(x.b, y.b); }); }) ? 'Il manque un intervalle (réunion « ∪ »).' : (q.indiceFaux || '') };
       return { etat: 'faux', msg: q.indiceFaux || 'Il y a trop d’intervalles.' };
     }
+    if (q.dans) { var Id = lireIntervalles(q.dans)[0]; if (r.some(function (x) { return x.a < Id.a - 1e-9 || x.b > Id.b + 1e-9; })) return { etat: 'faux', msg: 'Une borne sort de l’intervalle de l’énoncé : on cherche les solutions de \\(' + q.dans + '\\) seulement.' }; }
     for (var j = 0; j < att.length; j++) if (!pres(r[j].a, att[j].a) || !pres(r[j].b, att[j].b)) return { etat: 'faux', msg: q.indiceFaux || 'Les bornes ne sont pas les bonnes.' };
     for (var k = 0; k < att.length; k++) if (r[k].fa !== att[k].fa || r[k].fb !== att[k].fb) return { etat: 'faux', msg: 'Les bornes sont justes : vérifie les crochets (chaque borne est-elle comprise ou non ?).' };
     return { etat: 'juste' };
@@ -1141,6 +1177,7 @@
       case 'signes': case 'variations': return rep ? verifierTableau(q, rep) : { etat: 'lecture', msg: 'Construis le tableau.' };
       case 'repere': return verifierRepere(q, rep || []);
       case 'droite': return verifierDroite(q, rep);
+      case 'cercle': return verifierCercle(q, rep);
       case 'inegalite': return verifierInegalite(q, rep);
       case 'qcm': return verifierQcm(q, rep);
       case 'vf': return verifierVf(q, rep);
@@ -1166,6 +1203,7 @@
           : q.mode === 'graduee' ? [[q.point, 0]] : [q.point.slice()];
       case 'droite': return { morceaux: solDroite(q), indecis: false, texte: q.ecriture === 'ensemble' ? q.valeurs.map(num).join(';')
         : q.ecriture === 'libre' && q.valeurs ? '\\left\\{' + q.valeurs.map(num).join(';') + '\\right\\}' : (q.attendu || '') };
+      case 'cercle': return q.points.slice();
       case 'qcm': return q.bonnes ? q.bonnes.slice() : q.bonne;
       case 'vf': return !!q.attendu;
       case 'associer': return q.attendu.slice();
@@ -1370,7 +1408,7 @@
     var enonce = el('div', 'quiz-enonce', q.enonce);
     if (q.figure) {
       var fig = el('figure', 'quiz-figure' + (q.figureLarge ? ' large' : ''));
-      var img = el('img'); img.src = q.figure; img.alt = q.figureAlt || 'Figure de la question'; img.loading = 'lazy'; img.decoding = 'async';
+      var img = el('img'); img.src = srcFigure(q.figure); img.alt = q.figureAlt || 'Figure de la question'; img.loading = 'lazy'; img.decoding = 'async';
       fig.appendChild(img); enonce.appendChild(fig);
     }
     figuresLecture(q, enonce);                     // arbre / tableau en lecture seule (quiz de chapitre, 14 nov. 2026)
@@ -1390,6 +1428,7 @@
     else if (q.type === 'signes' || q.type === 'variations') lire = this.tableau(q, zone);
     else if (q.type === 'coords') lire = this.coords(q, zone, n);
     else if (q.type === 'repere') lire = this.repere(q, zone);
+    else if (q.type === 'cercle') lire = this.cercle(q, zone);                 // cercle trigonométrique à toucher (Première CH08)
     else if (q.type === 'droite') lire = this.droiteSol(q, zone, n, entree);   // droite graduée à colorier (2nde CH01)
     else if (q.type === 'cases') lire = this.cases(q, zone, n, entree);
     else if (q.type === 'comparer') {
@@ -1411,6 +1450,7 @@
       if (typeof q.aucun === 'string' && q.type !== 'ensemble' && q.type !== 'intervalles') ligne.appendChild(boutonAucun(q, mf));   // « Aucune » (TERM CH02)
       zone.appendChild(ligne);
       if (q.type === 'ensemble') { zone.appendChild(el('p', 'quiz-aide-tab', 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).')); }
+      if (q.type === 'ensemble' && q.dans) zone.appendChild(el('p', 'quiz-aide-tab', 'π et la fraction : onglet 123 du clavier (au clavier de l’ordinateur : « pi » donne π et « / » une fraction).'));
       if (q.type === 'intervalles') { var ai = el('p', 'quiz-aide-tab', 'Crochets [ ], infini ∞ et réunion ∪ : onglet ≤∈ℝ du clavier (au clavier de l’ordinateur : « oo » donne ∞).'); zone.appendChild(ai); }
       if (q.type === 'inegalite') zone.appendChild(el('p', 'quiz-aide-tab', 'Symboles < > ⩽ ⩾ : onglet ≤∈ℝ du clavier (⩽ ⩾ aussi dans 123 ; au clavier de l’ordinateur : « <= » donne ⩽ et « >= » donne ⩾).'));
       lire = q.type === 'ensemble' ? function () { return verifierEnsemble(q, mf.value); }
@@ -1421,7 +1461,7 @@
     }
     // exercice, arbre, tableau, énoncé avec une figure : pas de mise au point automatique, le clavier virtuel cacherait
     // le haut de la figure ; il s'ouvre quand l'élève touche une case (14 nov. 2026)
-    var aFigure = q.type === 'exercice' || q.type === 'arbre' || q.type === 'tableau' || q.type === 'droite' || !!(q.figure || q.arbre || q.tableau);
+    var aFigure = q.type === 'exercice' || q.type === 'arbre' || q.type === 'tableau' || q.type === 'droite' || q.type === 'cercle' || !!(q.figure || q.arbre || q.tableau);
     c._champ = aFigure ? null : zone.querySelector('math-field');
     c._lire = lire;
     var msg = el('p', 'quiz-message'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite'); c.appendChild(msg); c._msg = msg;
@@ -2040,6 +2080,241 @@
     return lireTout;
   };
 
+  /* ======================= 5 quater. Cercle trigonométrique (quiz de Première CH08, 23 déc. 2026) =======================
+     cercleSVG(o) dessine le cercle à partir d'une description ; tous les angles sont en unités de π (0.5 = π/2), toutes les
+     étiquettes sont des chaînes « 5π/6 », « -√3/2 », « M »… écrites en vraies fractions et en vrais radicaux :
+       crans : 'r' (les 16 points remarquables) ou liste d'angles   -> petits points sur le cercle
+       i     : [a, b, nomA, nomB, fermeA, fermeB]                    -> intervalle de l'énoncé (arc orange, bornes nommées)
+       dr    : [['x' | 'y', valeur, étiquette]]                      -> droite d'abscisse (vert) ou d'ordonnée (bleu) donnée
+       seg   : [['x' | 'y', v0, v1, plein0, plein1]]                 -> segment rose de l'axe
+       arcs  : [[a, b]]                                              -> arc rose des solutions
+       pts   : [[angle, nom, étiquette, 'p' | 'v', couleur]]         -> point plein (retenu) ou vide (exclu)
+       proj  : [[angle, étiquette abscisse, étiquette ordonnée]]     -> pointillés vers les axes
+       ray   : [[angle, couleur]]                                    -> rayons
+       ch    : [[angle, angle]]                                      -> corde en pointillés (symétrie)
+       dep   : [angle signé, étiquette]                              -> trajet depuis I, avec sa pointe
+       pas   : [angle d'un pas, nombre de pas signé]                 -> trajet découpé en petits arcs égaux
+       tour  : [a, b, [[a1, b1], …], durée]                          -> le point parcourt l'intervalle de a à b : tracé rouge, vert
+               dans l'arc des solutions ; chaque valeur remarquable s'écrit quand on la croise (M. Colin, 29-30 nov. 2026)
+     Une figure de question (q.figure, q.figureCorrection, un élément de q.figuresEtapes) peut être une telle description. */
+  var C_R = 150, C_COUL = { orange: '#e0701a', vert: '#1a8f47', bleu: '#1b66c9', violet: '#7030a0', rose: '#e6007e', rouge: '#d4322c', noir: '#1d1d1f', gris: '#7b8594' };
+  var CRANS_R = [0, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 5 / 6, 1, 7 / 6, 5 / 4, 4 / 3, 3 / 2, 5 / 3, 7 / 4, 11 / 6];
+  function cx(a, r) { return +((r == null ? C_R : r) * Math.cos(a * Math.PI)).toFixed(2); }
+  function cy(a, r) { return +(-(r == null ? C_R : r) * Math.sin(a * Math.PI)).toFixed(2); }
+  function cArc(a, b, r) {                       // chemin de l'arc de a à b (b > a : sens direct), découpé en morceaux d'un tiers de tour
+    var n = Math.max(1, Math.ceil(Math.abs(b - a) / 0.6)), d = 'M' + cx(a, r) + ' ' + cy(a, r);
+    for (var k = 1; k <= n; k++) { var t = a + (b - a) * k / n; d += 'A' + r + ' ' + r + ' 0 0 ' + (b > a ? 0 : 1) + ' ' + cx(t, r) + ' ' + cy(t, r); }
+    return d;
+  }
+  function cPointe(a, sens, r, c) {              // pointe de flèche posée sur le cercle de rayon r, à l'angle a
+    var x = cx(a, r), y = cy(a, r), t = a * Math.PI, ux = -Math.sin(t) * sens, uy = -Math.cos(t) * sens, nx = -uy, ny = ux;
+    return '<path d="M' + x + ' ' + y + 'L' + (x - 11 * ux + 5 * nx).toFixed(1) + ' ' + (y - 11 * uy + 5 * ny).toFixed(1) + 'L' + (x - 11 * ux - 5 * nx).toFixed(1) + ' ' + (y - 11 * uy - 5 * ny).toFixed(1) + 'z" fill="' + c + '"/>';
+  }
+  /* étiquette mathématique : taille, puis dessin centré */
+  function cLarg(t, s) { var w = 0; for (var k = 0; k < t.length; k++) w += t[k] === '√' ? 0.62 : /[−+]/.test(t[k]) ? 0.62 : /[ ;,.()[\]]/.test(t[k]) ? 0.36 : /[A-Zmw]/.test(t[k]) ? 0.72 : 0.56; return w * s; }
+  function cLire(t) {
+    t = String(t).replace(/-/g, '−'); var m = /^(.*?)(−?)([^−\/ ]+)\/(\d+)$/.exec(t);
+    return m ? { av: m[1], sg: m[2], n: m[3], d: m[4] } : { txt: t };   // « M 5π/6 » : av = « M »
+  }
+  function cTaille(t, s) {
+    var o = cLire(t); if (o.txt != null) return { w: cLarg(o.txt, s), h: s * 1.05 };
+    return { w: cLarg(o.av + o.sg, s) + Math.max(cLarg(o.n, s), cLarg(o.d, s)) + 4 + (o.av ? 3 : 0), h: s * 2.35 };
+  }
+  function cMot(t, x, y, s, c, it) {             // texte simple centré, ligne de base en y ; « √3 » : vrai radical
+    var H = ' paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round"';
+    var i = t.indexOf('√');
+    if (i < 0) return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" font-size="' + s + '" fill="' + c + '"' + H + (it ? ' font-style="italic"' : '') + '>' + t.replace(/(^|[^a-zA-Z])([a-zA-Z])(?![a-zA-Z])/g, '$1<tspan font-style="italic">$2</tspan>') + '</text>';
+    var w = cLarg(t, s), g = x - w / 2, a = cLarg(t.slice(0, i), s), r = t.slice(i + 1), wr = cLarg(r, s), q = g + a, o = '';
+    if (i) o += '<text x="' + g.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + s + '" fill="' + c + '"' + H + '>' + t.slice(0, i) + '</text>';
+    o += '<text x="' + (q + s * 0.64).toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + s + '" fill="' + c + '"' + H + '>' + r + '</text>';
+    return o + '<path d="M' + (q + s * 0.06).toFixed(1) + ' ' + (y - s * 0.3).toFixed(1) + 'l' + (s * 0.14).toFixed(1) + ' ' + (-s * 0.08).toFixed(1) + 'l' + (s * 0.17).toFixed(1) + ' ' + (s * 0.4).toFixed(1) + 'L' + (q + s * 0.6).toFixed(1) + ' ' + (y - s * 0.86).toFixed(1) + 'h' + (wr + s * 0.08).toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="' + (s * 0.085).toFixed(2) + '" stroke-linejoin="round"/>';
+  }
+  function cEtiq(t, x, y, s, c, op) {            // op : attributs du groupe
+    var o = cLire(t), z = '';
+    if (o.txt != null) z = cMot(o.txt, x, y + s * 0.35, s, c, /^[A-Z]$/.test(o.txt));
+    else {
+      var T = cTaille(t, s), g = x - T.w / 2, wn = Math.max(cLarg(o.n, s), cLarg(o.d, s)) + 4;
+      if (o.av) { var wa = cLarg(o.av, s); z += cMot(o.av.trim(), g + wa / 2, y + s * 0.35, s, c, true); g += wa + 3; }
+      var zs = ''; if (o.sg) { zs = cMot('−', g + cLarg('−', s) / 2, y + s * 0.35, s, c); g += cLarg('−', s); }
+      z += cMot(o.n, g + wn / 2, y - s * 0.24, s, c) + cMot(o.d, g + wn / 2, y + s * 0.98, s, c) + zs;
+      z += '<path d="M' + g.toFixed(1) + ' ' + y.toFixed(1) + 'h' + wn.toFixed(1) + '" stroke="' + c + '" stroke-width="' + (s * 0.085).toFixed(2) + '"/>';
+    }
+    return '<g' + (op || '') + '>' + z + '</g>';
+  }
+  function cercleSVG(o, dedans) {
+    var e = [], fin = [], pris = [], K = C_COUL;
+    function occupe(x, y, w, h) { pris.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]); }
+    function libre(x, y, w, h) {
+      var a = x - w / 2, b = y - h / 2, c = x + w / 2, d = y + h / 2, t = 0;
+      if (a < -228) t += 40 * (-228 - a); if (c > 228) t += 40 * (c - 228); if (b < -213) t += 40 * (-213 - b); if (d > 213) t += 40 * (d - 213);
+      pris.forEach(function (p) { var u = Math.min(c, p[2]) - Math.max(a, p[0]), v = Math.min(d, p[3]) - Math.max(b, p[1]); if (u > 0 && v > 0) t += u * v; });
+      return t;
+    }
+    function autour(t, a, s, c, r0, op) {        // étiquette posée à l'extérieur du cercle, près de l'angle a, à la première place libre
+      var T = cTaille(t, s), mieux = null;
+      [0, .035, -.035, .07, -.07, .1, -.1, .14, -.14].forEach(function (da) {
+        [0, 9, 20].forEach(function (dr) {
+          var an = a + da, C = Math.cos(an * Math.PI), S = -Math.sin(an * Math.PI), r = C_R + r0 + dr + Math.abs(C) * T.w / 2 + Math.abs(S) * T.h / 2, x = r * C, y = r * S;
+          var n = libre(x, y, T.w + 3, T.h + 2) + Math.abs(da) * 60 + dr * 0.4;
+          if (!mieux || n < mieux[0]) mieux = [n, x, y];
+        });
+      });
+      occupe(mieux[1], mieux[2], T.w + 3, T.h + 2); fin.push(cEtiq(t, mieux[1], mieux[2], s, c, op));
+    }
+    // axes, cercle, I, J, O, sens direct
+    e.push('<path d="M-196 0H200M0 186V-190" stroke="' + K.noir + '" stroke-width="1.5"/><path d="M206 0l-10 -4v8zM0 -196l-4 10h8z" fill="' + K.noir + '"/>');
+    pris.push([C_R, -4, 208, 4], [-200, -4, -C_R, 4], [-4, -198, 4, -C_R], [-4, C_R, 4, 188]);
+    e.push('<circle r="' + C_R + '" fill="none" stroke="' + K.noir + '" stroke-width="1.8"/>');
+    if (o.ray) o.ray.forEach(function (r) { e.push('<path d="M0 0L' + cx(r[0]) + ' ' + cy(r[0]) + '" stroke="' + (K[r[1]] || K.gris) + '" stroke-width="1.8"/>'); });
+    if (o.i) { e.push('<path d="' + cArc(o.i[0], o.i[1], C_R) + '" fill="none" stroke="' + K.orange + '" stroke-width="4.5"/>'); }
+    if (o.arcs) o.arcs.forEach(function (a) { e.push('<path d="' + cArc(a[0], a[1], C_R) + '" fill="none" stroke="' + K.rose + '" stroke-width="6.5"/>'); });
+    if (o.ch) o.ch.forEach(function (c) { e.push('<path d="M' + cx(c[0]) + ' ' + cy(c[0]) + 'L' + cx(c[1]) + ' ' + cy(c[1]) + '" stroke="' + K.gris + '" stroke-width="1.6" stroke-dasharray="6 5"/>'); });
+    if (o.seg) o.seg.forEach(function (g) {
+      var x = g[0] === 'x', A = g[1] * C_R, B = g[2] * C_R;
+      e.push(x ? '<path d="M' + A + ' 0H' + B + '" stroke="' + K.rose + '" stroke-width="6"/>' : '<path d="M0 ' + -A + 'V' + -B + '" stroke="' + K.rose + '" stroke-width="6"/>');
+      [[A, g[3]], [B, g[4]]].forEach(function (p) { fin.push('<circle cx="' + (x ? p[0] : 0) + '" cy="' + (x ? 0 : -p[0]) + '" r="5" fill="' + (p[1] ? K.rose : '#fff') + '" stroke="' + K.rose + '" stroke-width="2.2"/>'); });
+    });
+    if (o.dr) o.dr.forEach(function (d) {
+      var x = d[0] === 'x', v = d[1], h = Math.sqrt(Math.max(0, 1 - v * v)) * C_R, c = x ? K.vert : K.bleu, p = v * C_R, L = Math.max(h + 14, 40);
+      e.push('<path d="' + (x ? 'M' + p + ' ' + -L + 'V' + L : 'M' + -L + ' ' + -p + 'H' + L) + '" stroke="' + c + '" stroke-width="2.4" stroke-dasharray="8 5"/>');
+      if (d[2] != null) {
+        var T = cTaille(d[2], 19), X, Y;
+        // près de l'axe, du côté de O si possible ; sinon la première place libre (deux droites voisines)
+        var cote = Math.abs(v) < 0.01 ? -1 : v > 0 ? -1 : 1, places = x
+          ? [[cote, 1], [-cote, 1], [cote, -1], [-cote, -1]].map(function (z) { return [p + z[0] * (T.w / 2 + 6), z[1] * (T.h / 2 + 7)]; })
+          : [[-1, -cote], [1, -cote], [-1, cote], [1, cote]].map(function (z) { return [z[0] * (T.w / 2 + 8), -p + z[1] * (T.h / 2 + 4)]; });
+        var bonne = places.map(function (z, n) { var g = o.dr.some(function (e2) { return e2 !== d && e2[0] === d[0] && (x ? Math.abs(z[0] - e2[1] * C_R) < T.w / 2 : Math.abs(z[1] + e2[1] * C_R) < T.h / 2); }); return [libre(z[0], z[1], T.w, T.h) + n * 8 + (g ? 40 : 0), z]; }).sort(function (u, w) { return u[0] - w[0]; })[0][1];
+        X = bonne[0]; Y = bonne[1];
+        occupe(X, Y, T.w, T.h); fin.push(cEtiq(d[2], X, Y, 19, c));
+      }
+    });
+    if (o.proj) o.proj.forEach(function (p) {
+      var X = cx(p[0]), Y = cy(p[0]);
+      if (p[1] != null) { e.push('<path d="M' + X + ' ' + Y + 'V0" stroke="' + K.vert + '" stroke-width="2" stroke-dasharray="5 4"/>'); var T = cTaille(p[1], 19); fin.push('<circle cx="' + X + '" r="3.5" fill="' + K.vert + '"/>' + cEtiq(p[1], X, Y < 0 ? T.h / 2 + 7 : -T.h / 2 - 7, 19, K.vert)); }
+      if (p[2] != null) { e.push('<path d="M' + X + ' ' + Y + 'H0" stroke="' + K.bleu + '" stroke-width="2" stroke-dasharray="5 4"/>'); var U = cTaille(p[2], 19); fin.push('<circle cy="' + Y + '" r="3.5" fill="' + K.bleu + '"/>' + cEtiq(p[2], X > 0 ? -U.w / 2 - 8 : U.w / 2 + 8, Y, 19, K.bleu)); }
+    });
+    if (o.crans) (o.crans === 'r' ? CRANS_R : o.crans).forEach(function (a) { e.push('<circle cx="' + cx(a) + '" cy="' + cy(a) + '" r="4" fill="#fff" stroke="' + K.noir + '" stroke-width="1.6"/>'); });
+    if (o.pas) {
+      var np = Math.abs(o.pas[1]), sp = o.pas[1] < 0 ? -1 : 1;
+      for (var k = 0; k < np; k++) e.push('<path d="' + cArc(sp * o.pas[0] * k, sp * o.pas[0] * (k + 1), C_R - 15) + '" fill="none" stroke="' + (k % 2 ? '#f2a65e' : K.orange) + '" stroke-width="5"/>');
+      e.push(cPointe(sp * (o.pas[0] * np), sp, C_R - 15, K.orange));
+    }
+    if (o.dep) {
+      var A = o.dep[0], s1 = A < 0 ? -1 : 1, m = A / 2, r1 = C_R - 15;
+      if (Math.abs(A) > 0.01) {
+        if (!o.pas) e.push('<path d="' + cArc(0, A - s1 * 0.02, r1) + '" fill="none" stroke="' + K.orange + '" stroke-width="3.2"/>' + cPointe(A, s1, r1, K.orange));
+        if (o.dep[1] != null) { var Td = cTaille(o.dep[1], 20), rm = r1 - 12 - Math.abs(Math.cos(m * Math.PI)) * Td.w / 2 - Math.abs(Math.sin(m * Math.PI)) * Td.h / 2, mm = Math.abs(Math.sin(m * Math.PI * 2)) < 0.2 ? m + s1 * 0.07 : m; fin.push(cEtiq(o.dep[1], cx(mm, rm), cy(mm, rm), 20, K.orange)); }
+      }
+    }
+    if (o.tour) {                                // le point parcourt l'intervalle : tracé rouge hors des solutions, vert dedans
+      var a = o.tour[0], b = o.tour[1], D = o.tour[3] || Math.max(2, 2.8 * (b - a)), r2 = C_R + 11, bornes = [a, b], vals = [], temps = [];
+      function inst(x) { return D * (x - a) / (b - a); }
+      (o.tour[2] || []).forEach(function (z) { bornes.push(z[0], z[1]); });
+      bornes = bornes.filter(function (x, i) { return x >= a - 1e-9 && x <= b + 1e-9 && bornes.indexOf(x) === i; }).sort(function (x, y) { return x - y; });
+      for (var j = 0; j + 1 < bornes.length; j++) {
+        var u = bornes[j], v = bornes[j + 1], mil = (u + v) / 2, vert = (o.tour[2] || []).some(function (z) { return mil > z[0] && mil < z[1]; }), t0 = inst(u), dt = inst(v) - t0, c = vert ? K.vert : K.rouge;
+        e.push('<path d="' + cArc(u, v, r2) + '" pathLength="100" fill="none" stroke="' + c + '" stroke-width="' + (vert ? 5.5 : 3.5) + '" stroke-dasharray="100" stroke-dashoffset="0">' + (t0 > 0 ? '<set attributeName="stroke-dashoffset" to="100" begin="0s" dur="' + t0.toFixed(2) + 's"/>' : '') + '<animate attributeName="stroke-dashoffset" from="100" to="0" begin="' + t0.toFixed(2) + 's" dur="' + dt.toFixed(2) + 's" fill="freeze"/></path>');
+        vals.push(c); temps.push((t0 / D).toFixed(4));
+      }
+      for (var q = Math.ceil(a * 12 - 1e-6); q <= b * 12 + 1e-6; q++) {       // multiples de π/6 et de π/4 croisés
+        if ((q % 2 && q % 3) || q / 12 <= a + 1e-6 || q / 12 >= b - 1e-6) continue;
+        var f = q / 12, n = q, d = 12, g = pgcd(q, 12) || 12; n /= g; d /= g;
+        var lt = n === 0 ? '0' : (n === 1 ? 'π' : n === -1 ? '−π' : n + 'π') + (d > 1 ? '/' + d : ''), S = 13, Tq = cTaille(lt, S), axe = q % 6 === 0, rq = C_R - 9 - Math.abs(Math.cos(f * Math.PI)) * Tq.w / 2 - Math.abs(Math.sin(f * Math.PI)) * Tq.h / 2, fq = axe ? f + (q % 12 === 0 ? 0.05 : -0.045) : f;
+        for (var rec = 0; rec < 3 && (libre(cx(fq, rq), cy(fq, rq), Tq.w, Tq.h) > 0.5 || (o.dr || []).some(function (z) { var w = z[1] * C_R; return z[0] === 'x' ? Math.abs(cx(fq, rq) - w) < Tq.w / 2 + 3 : Math.abs(-cy(fq, rq) - w) < Tq.h / 2 + 3; })); rec++) rq -= 14;
+        if (rec === 3) continue;                    // toujours pas de place : la valeur n'est pas écrite (elle n'est qu'un repère)
+        occupe(cx(fq, rq), cy(fq, rq), Tq.w, Tq.h); fin.push(cEtiq(lt, cx(fq, rq), cy(fq, rq), S, K.gris, '><set attributeName="opacity" to="0" begin="0s" dur="' + inst(f).toFixed(2) + 's"/'));
+      }
+      fin.push('<g transform="rotate(' + (-180 * b) + ')"><circle cx="' + C_R + '" r="7.5" fill="' + vals[vals.length - 1] + '" stroke="#fff" stroke-width="2">' + (vals.length > 1 ? '<animate attributeName="fill" calcMode="discrete" values="' + vals.join(';') + '" keyTimes="' + temps.join(';') + '" dur="' + D.toFixed(2) + 's" fill="freeze"/>' : '')
+        + '</circle><animateTransform attributeName="transform" type="rotate" from="' + (-180 * a) + '" to="' + (-180 * b) + '" dur="' + D.toFixed(2) + 's" fill="freeze"/></g>');
+    }
+    (o.pts || []).forEach(function (p) {
+      var c = K[p[4]] || K.violet;
+      fin.push('<circle cx="' + cx(p[0]) + '" cy="' + cy(p[0]) + '" r="6.2" fill="' + (p[3] === 'v' ? '#fff' : c) + '" stroke="' + c + '" stroke-width="2.6"/>'); occupe(cx(p[0]), cy(p[0]), 14, 14);
+    });
+    (o.pts || []).forEach(function (p) { var t = (p[1] || '') + (p[1] && p[2] ? ' ' : '') + (p[2] || ''); if (t) autour(t, p[0], 21, K[p[4]] || K.violet, o.tour ? 19 : 12); });
+    if (o.i) {
+      var ia = o.i[0], ib = o.i[1];
+      if (Math.abs(Math.abs(ib - ia) - 2) < 1e-6 && !/\//.test(o.i[2] + o.i[3])) autour(o.i[2] + ' ; ' + o.i[3], ia, 19, K.orange, o.tour ? 19 : 12);
+      else { autour(o.i[2], ia, 19, K.orange, o.tour ? 19 : 12); autour(o.i[3], ib, 19, K.orange, o.tour ? 19 : 12); }
+    }
+    if (!o.i || ![o.i[0], o.i[1]].some(function (x) { return Math.abs(Math.round(x / 2) * 2 - x) < 1e-6; }) ) autour('I', -0.045, 18, K.noir, o.tour ? 17 : 5); else autour('I', -0.06, 18, K.noir, o.tour ? 17 : 5);
+    autour('J', 0.545, 18, K.noir, o.tour ? 17 : 5);
+    fin.push(cEtiq('O', -12, 14, 18, K.noir));
+    fin.push('<path d="M196 -168A205 205 0 0 0 160 -203" fill="none" stroke="' + K.noir + '" stroke-width="1.8"/><path d="M155 -207l12.5 2.5l-6 8.5z" fill="' + K.noir + '"/>' + cEtiq('+', 196, -196, 20, K.noir));
+    var corps = '<g font-family="Georgia, \'Times New Roman\', serif">' + e.join('') + fin.join('') + '</g>';
+    return dedans ? corps : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-230 -215 460 430" width="460" height="430"><rect x="-230" y="-215" width="460" height="430" fill="#fff"/>' + corps + '</svg>';
+  }
+  /* adresse d'une figure : une chaîne reste telle quelle ; une description de cercle devient une image (data URI). neuf : une
+     image animée repart du début chaque fois qu'on arrive à son étape (sinon le navigateur garde le même déroulé). */
+  var nFig = 0;
+  function srcFigure(f, neuf) {
+    if (!f || typeof f !== 'object') return f;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cercleSVG(f) + (f.tour && neuf ? '<!--' + (++nFig) + '-->' : ''));
+  }
+
+  /* ----- type 'cercle' : l'élève touche le cercle pour placer un ou plusieurs points-images -----
+     q.points (angles attendus, en unités de π), q.crans ('r' ou liste d'angles), q.base (description dessinée dessous : un
+     point M donné…), q.nom (nom écrit près du point), q.max (nombre de points qu'on peut placer : 1 pour un seul point),
+     q.piegesPoints : [{ points: […], msg }]. Réponse : la liste des angles placés. */
+  function memePoint(a, b) { var d = Math.abs(a - b) % 2; return Math.min(d, 2 - d) < 1e-4; }        // les banques donnent les angles à 5 décimales
+  function memesPoints(P, Q) { return P.length === Q.length && P.every(function (a) { return Q.some(function (b) { return memePoint(a, b); }); }); }
+  function verifierCercle(q, rep) {
+    rep = rep || [];
+    if (!rep.length) return { etat: 'lecture', msg: q.points.length > 1 || (q.max || 1) > 1 ? 'Touche le cercle pour placer les points.' : 'Touche le cercle pour placer le point.' };
+    if (memesPoints(rep, q.points)) return { etat: 'juste' };
+    var pg = (q.piegesPoints || []).filter(function (p) { return memesPoints(rep, p.points); })[0];
+    if (pg) return { etat: 'faux', msg: pg.msg };
+    var bons = rep.filter(function (a) { return q.points.some(function (b) { return memePoint(a, b); }); }).length;
+    if (bons === rep.length) return { etat: 'faux', msg: q.points.length - bons > 1 ? 'Ce que tu as placé est juste, mais il manque des points.' : 'Ce que tu as placé est juste, mais il manque un point.' };
+    if (bons === q.points.length) return { etat: 'faux', msg: rep.length - bons > 1 ? 'Il y a des points en trop.' : 'Il y a un point en trop.' };
+    return { etat: 'faux', msg: q.indiceFaux || '' };
+  }
+  Quiz.prototype.cercle = function (q, zone) {
+    var crans = q.crans && q.crans !== 'r' ? q.crans : CRANS_R, max = q.max || Math.max(1, q.points.length), mis = [], vise = -1;
+    var base = {}; for (var c in (q.base || {})) base[c] = q.base[c];
+    base.crans = crans;
+    var svg = svgEl('svg', { viewBox: '-230 -215 460 430', class: 'quiz-repere quiz-cercle', role: 'application', tabindex: '0', 'aria-label': 'Cercle trigonométrique : touche le cercle pour placer ' + (max > 1 ? 'les points' : 'le point') + '. Au clavier : flèches pour se déplacer, Entrée pour placer.' });
+    svg.appendChild(svgEl('rect', { x: -230, y: -215, width: 460, height: 430, fill: '#fff' }));
+    var fond = svgEl('g', {}); fond.innerHTML = cercleSVG(base, true); svg.appendChild(fond);
+    var calque = svgEl('g', {}); svg.appendChild(calque);
+    function gele() { return !!svg.closest('.quiz-carte.reussie'); }
+    function redessiner() {
+      calque.innerHTML = (vise >= 0 && !gele() ? '<circle cx="' + cx(crans[vise]) + '" cy="' + cy(crans[vise]) + '" r="11" class="qc-vise"/>' : '')
+        + mis.map(function (k) { return '<circle cx="' + cx(crans[k]) + '" cy="' + cy(crans[k]) + '" r="8.5" class="qc-mis"/>' + (q.nom && max === 1 ? '<g class="qc-nom">' + cEtiq(q.nom, cx(crans[k], C_R + 22), cy(crans[k], C_R + 22), 19, C_COUL.rouge) + '</g>' : ''); }).join('');
+      info.textContent = max > 1 ? (mis.length ? mis.length + (mis.length > 1 ? ' points placés' : ' point placé') : '') : '';
+      eff.disabled = !mis.length;
+    }
+    function proche(ev) {
+      var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      var l = pt.matrixTransform(svg.getScreenCTM().inverse()); if (Math.sqrt(l.x * l.x + l.y * l.y) < 45) return -1;     // au centre : rien
+      var a = Math.atan2(-l.y, l.x) / Math.PI, m = -1, d = 9;
+      crans.forEach(function (x, k) { var e = Math.abs(x - a) % 2; e = Math.min(e, 2 - e); if (e < d) { d = e; m = k; } });
+      return m;
+    }
+    function poser(k) {
+      if (k < 0 || gele()) return;
+      var j = mis.indexOf(k);
+      if (j >= 0) mis.splice(j, 1); else { if (mis.length >= max) mis.shift(); mis.push(k); }
+      redessiner();
+    }
+    svg.addEventListener('click', function (ev) { poser(proche(ev)); });
+    svg.addEventListener('pointermove', function (ev) { if (ev.pointerType !== 'mouse') return; var k = proche(ev); if (k !== vise) { vise = k; redessiner(); } });
+    svg.addEventListener('pointerleave', function () { if (vise >= 0) { vise = -1; redessiner(); } });
+    svg.addEventListener('keydown', function (ev) {
+      var n = crans.length;
+      if (/^Arrow(Left|Up)$/.test(ev.key)) { ev.preventDefault(); vise = (vise + 1) % n; redessiner(); }
+      else if (/^Arrow(Right|Down)$/.test(ev.key)) { ev.preventDefault(); vise = (Math.max(vise, 0) + n - 1) % n; redessiner(); }
+      else if ((ev.key === 'Enter' || ev.key === ' ') && vise >= 0) { ev.preventDefault(); poser(vise); }
+    });
+    var cadre = el('div', 'quiz-repere-cadre'); cadre.appendChild(svg); zone.appendChild(cadre);
+    var bas = el('div', 'quiz-repere-bas'), info = el('span', 'quiz-repere-info'), eff = el('button', 'bouton secondaire petit', 'Effacer'); eff.type = 'button';
+    eff.addEventListener('click', function () { mis = []; redessiner(); });
+    bas.appendChild(info); bas.appendChild(eff); zone.appendChild(bas);
+    zone.appendChild(el('p', 'quiz-aide-tab', max > 1 ? 'Touche les points du cercle pour les choisir (toucher à nouveau un point l’enlève).' : 'Touche un des points du cercle (toucher ailleurs déplace ta réponse).'));
+    redessiner();
+    return function () { return verifierCercle(q, mis.map(function (k) { return crans[k]; })); };
+  };
+
   /* ----- inégalité ou encadrement tapé : −2 ⩽ x < 6, x > −4 ----- */
   var RELATIONS = { '<': 1, '>': 1, '\\le': 1, '\\ge': 1 };
   function lireInegalite(latex, lettre) {
@@ -2445,7 +2720,7 @@
     q.parties.forEach(function (pa, i) {
       var li = el('li', 'qz-partie'), tete = el('div', 'qz-partie-tete'), en = el('div', 'qz-partie-enonce', pa.enonce);
       tete.appendChild(el('span', 'qz-partie-num', (i + 1) + '.'));
-      if (pa.figure) { var f = el('figure', 'quiz-figure'), im = el('img'); im.src = pa.figure; im.alt = pa.figureAlt || 'Figure de la question'; f.appendChild(im); en.appendChild(f); }
+      if (pa.figure) { var f = el('figure', 'quiz-figure'), im = el('img'); im.src = srcFigure(pa.figure); im.alt = pa.figureAlt || 'Figure de la question'; f.appendChild(im); en.appendChild(f); }
       figuresLecture(pa, en);
       var apresZ = pa.enonceApres && (pa.type === 'arbre' || pa.type === 'tableau');   // après la figure à compléter
       if (pa.enonceApres && !apresZ) en.appendChild(el('div', 'quiz-enonce-apres', pa.enonceApres));
@@ -2739,7 +3014,7 @@
   }
   function rappelQuestion(q, s) {                // dans l'ordre de la carte : énoncé, figure, arbre / tableau, suite de l'énoncé
     var z = el('div', 'qv-rappel-texte', q.enonce);
-    if (q.figure) { var fi = el('figure', 'quiz-figure'), im = el('img'); im.src = q.figure; im.alt = q.figureAlt || 'Figure de la question'; fi.appendChild(im); z.appendChild(fi); }
+    if (q.figure) { var fi = el('figure', 'quiz-figure'), im = el('img'); im.src = srcFigure(q.figure); im.alt = q.figureAlt || 'Figure de la question'; fi.appendChild(im); z.appendChild(fi); }
     figuresLecture(q, z, true);
     if (q.enonceApres) z.appendChild(el('div', 'quiz-enonce-apres', q.enonceApres));
     resumeChoix(q, s, z);
@@ -3448,7 +3723,7 @@
   }
   function etapesFigure(q, racine, ctx, titre) {       // la lecture se montre sur la figure (charte § 5)
     if (q.figuresEtapes && q.figuresEtapes.length) {   // figure qui se construit au fil de la correction (2nde CH01, 9 déc. 2026)
-      var fe = el('figure', 'qv-fig qz-fig-corr qz-fig-etapes qv-e'), ie = el('img'), liste = q.figuresEtapes, marques = [];
+      var fe = el('figure', 'qv-fig qz-fig-corr qz-fig-etapes qv-e'), ie = el('img'), sources = q.figuresEtapes, liste = sources.map(function (f) { return srcFigure(f); }), marques = [], vue = -1;
       if (titre) fe.appendChild(titre);              // « Question k » d'un exercice : dans le bloc collé (sinon la figure le cacherait)
       ie.src = liste[0]; ie.alt = 'Figure de la correction'; ie.decoding = 'async';
       liste.forEach(function (u) { var pre = new Image(); pre.src = u; });          // pas de clignotement au changement
@@ -3456,14 +3731,16 @@
       ctx.figEtapes = marques;
       ctx.majs.push(function (k) {
         var j = 0; marques.forEach(function (m) { if (m[0] <= k) j = m[1]; });
-        var u = liste[Math.min(j, liste.length - 1)];
+        j = Math.min(j, liste.length - 1); var u = liste[j];
+        if (sources[j] && sources[j].tour) { if (vue !== j && fe.classList.contains('vu')) { ie.setAttribute('src', srcFigure(sources[j], true)); vue = j; } collerFigure(fe); return; }   // parcours du cercle : il repart du début
+        vue = j;
         if (ie.getAttribute('src') !== u) ie.setAttribute('src', u);
         collerFigure(fe);
       });
       return;
     }
     if (!q.figureCorrection) return;
-    var f = el('figure', 'qv-fig qv-e'), im = el('img'); im.src = q.figureCorrection; im.alt = 'Figure de la correction'; im.decoding = 'async';
+    var f = el('figure', 'qv-fig qv-e'), im = el('img'); im.src = srcFigure(q.figureCorrection); im.alt = 'Figure de la correction'; im.decoding = 'async';
     f.appendChild(im); f.dataset.e = ctx.ajouter(); racine.appendChild(f);
   }
   function etapesQuestion(q, racine, ctx, titre) {
@@ -4503,6 +4780,7 @@
     analyser: analyser, evaluer: evaluer, verifierExpr: verifierExpr, verifierCases: verifierCases, verifierEnsemble: verifierEnsemble,
     verifierIntervalles: verifierIntervalles, verifierComparer: verifierComparer, verifierTableau: verifierTableau, verifierRepere: verifierRepere,
     lireIntervalles: lireIntervalles, FORMES: FORMES, verifierCoords: verifierCoords,
+    verifierCercle: verifierCercle, cercleSVG: cercleSVG,                                  // Première CH08 (23 déc. 2026)
     verifierDroite: verifierDroite, verifierInegalite: verifierInegalite, lireInegalite: lireInegalite,   // 2nde CH01 (9 déc. 2026)
     // TOUS les types (quiz de chapitre, 14 nov. 2026) : réponse au format de reponseAttendue(q), voir la section 2 bis
     verifierReponse: verifierReponse, reponseAttendue: reponseAttendue,

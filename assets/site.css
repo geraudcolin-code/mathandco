@@ -652,6 +652,11 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .quiz-repere .r-point { stroke: #0a5fd1; stroke-width: 2.6; stroke-linecap: round; }
 .quiz-repere .r-nom { font: italic 600 15px Georgia, serif; fill: #0a5fd1; }
 .quiz-repere .r-droite { stroke: #d4322c; stroke-width: 2.4; }
+/* cercle trigonométrique à toucher (Première CH08, 23 déc. 2026) */
+.quiz-cercle { cursor: pointer; border-radius: 10px; }
+.quiz-cercle:focus { outline: none; } .quiz-cercle:focus-visible { outline: 3px solid var(--quiz-afaire, #0a5fd1); outline-offset: 2px; }
+.quiz-cercle .qc-vise { fill: rgba(212, 50, 44, .16); stroke: #d4322c; stroke-width: 1.5; }
+.quiz-cercle .qc-mis { fill: #d4322c; stroke: #fff; stroke-width: 2; }
 .quiz-repere-bas { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 460px; margin: 8px auto 0; }
 .quiz-repere-info { font-family: var(--f-maths); font-size: 1.1rem; }
 /* droite graduée à colorier (quiz de Seconde CH01, 9 déc. 2026) : hachures et crochets orange comme dans le cours */

@@ -264,6 +264,7 @@
 .cabinet [data-ouvre="c-2nde-calcul"] { --objet: url(cabinet/billes.webp); }
 .cabinet [data-ouvre="c-2nde-litteral"] { --objet: url(cabinet/aires.webp); }
 .cabinet [data-ouvre="c-1ere-automatismes"] { --objet: url(cabinet/barres.webp); }
+.cabinet [data-ouvre="c-1ere-trigonometrie"] { --objet: url(cabinet/trigo.webp); }
 .cabinet [data-ouvre="c-1ere-annales"][data-annales-vue="date"] { --objet: url(cabinet/suite.webp); }
 .cabinet [data-ouvre="c-1ere-annales"][data-annales-vue="theme"] { --objet: url(cabinet/bol.webp); }
 .cabinet [data-ouvre="c-term-annales"] { --objet: url(cabinet/riem.webp); }

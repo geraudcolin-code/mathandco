@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-23T14:05:24.519Z",
+ "maj": "2026-12-23T14:11:02.682Z",
  "ouvertes": [
   "1ere-bac-blanc-2025-2026-automatismes",
   "1ere-bac-blanc-2025-2026-exercice-1",
@@ -357,6 +357,10 @@
   "2nde-ch04-exercice-7",
   "2nde-ch04-exercice-8",
   "2nde-ch04-exercice-9",
+  "term-bac-blanc-2026-2027-exercice-1",
+  "term-bac-blanc-2026-2027-exercice-2",
+  "term-bac-blanc-2026-2027-exercice-3",
+  "term-bac-blanc-2026-2027-exercice-4",
   "term-ch01-cartementale-recurrence",
   "term-ch01-ds1sujeta-exercice-1",
   "term-ch01-ds1sujeta-exercice-2",
@@ -529,13 +533,19 @@
   "term-ch07-exercice-4",
   "term-ch07-poly-a-trous",
   "term-ch08-poly-a-trous",
+  "term-ch09-histoire-representations-parametriques-equations-cartesiennes",
   "term-ch09-poly-a-trous",
+  "term-ch10-histoire-combinatoire-et-denombrement",
   "term-ch10-poly-a-trous",
   "term-ch11-poly-a-trous",
+  "term-ch12-histoire-epreuves-independantes-schema-de-bernoulli",
   "term-ch12-poly-a-trous",
   "term-ch13-poly-a-trous",
+  "term-ch14-histoire-sommes-de-variables-aleatoires",
   "term-ch14-poly-a-trous",
+  "term-ch15-histoire-concentration-loi-des-grands-nombres",
   "term-ch15-poly-a-trous",
+  "term-ch16-histoire-fonctions-trigonometriques",
   "term-ch16-poly-a-trous"
  ]
 }

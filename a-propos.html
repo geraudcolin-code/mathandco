@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>À propos de moi, Colinéaire</title>
+<meta name="description" content="Contacter l'auteur de Colinéaire, professeur de mathématiques en lycée.">
+<link rel="canonical" href="https://xn--colinaire-f4a.fr/a-propos.html">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=20261223a">
+<link rel="stylesheet" href="assets/theme-cyber.css?v=20261118t">
+<link rel="stylesheet" href="assets/theme-pample.css?v=20261114a">
+<link rel="stylesheet" href="assets/theme-braquage.css?v=20261118a">
+<link rel="stylesheet" href="assets/theme-noel.css?v=20261211a">
+<link rel="stylesheet" href="assets/theme-cabinet.css?v=20261223b">
+<script src="assets/theme.js?v=20261222a"></script>
+<style>
+.apropos { padding-block: clamp(36px, 6vw, 72px); }
+.apropos p { font-size: 1.3rem; line-height: 1.5; max-width: 36em; margin: 0 0 18px; }
+.apropos .mail { font-size: clamp(1.45rem, 5.6vw, 3rem); line-height: 1.2; margin-top: 34px; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .cabinet .biblio-tete h1 { max-width: calc(100vw - 180px); } }
+</style>
+</head>
+<body>
+<header class="nav gouttiere" id="nav">
+  <div class="colonne nav-int">
+    <a class="logo" href="./" aria-label="Colinéaire, accueil">Colin<span class="esperluette">éaire</span></a>
+    <nav class="nav-liens" aria-label="Navigation">
+      <a href="./">Accueil</a>
+    </nav>
+    <a class="bouton petit" href="eleves.html">Espace élèves</a>
+  </div>
+</header>
+
+<main>
+  <section class="gouttiere">
+    <div class="colonne biblio-tete">
+      <div><h1>À propos de moi</h1></div>
+    </div>
+  </section>
+  <section class="gouttiere">
+    <div class="colonne apropos">
+      <p>Je suis professeur de mathématiques en lycée. Sur Colinéaire, je mets en ligne des cours, des corrections animées et des quiz.</p>
+      <p>Une question, une remarque, une coquille repérée ? Écrivez-moi :</p>
+      <!-- adresse assemblée par le script, pour ne pas la livrer telle quelle aux robots à spam -->
+      <p class="mail" id="mail">gandco33 [arobase] gmail.com</p>
+    </div>
+  </section>
+</main>
+
+<footer class="pied gouttiere">
+  <div class="colonne">
+  </div>
+</footer>
+<script>
+(function () {
+  var a = document.createElement('a'), m = ['gandco33', 'gmail.com'].join('@'), p = document.getElementById('mail');
+  a.href = 'mailto:' + m; a.textContent = m; p.textContent = ''; p.appendChild(a);
+})();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -292,8 +292,8 @@
   .cabinet .outils { top: calc(56px + env(safe-area-inset-top, 0px)); }
   .cabinet .logo { font-size: 1.45rem; }
   .cabinet .nav-liens a, .cabinet .nav .bouton.petit, .cabinet .nav .deconnexion { font-size: 1.08rem; }
-  .cabinet .page-accueil .nav .logo { width: 0; overflow: hidden; }
-  .cabinet .page-accueil .nav.defile .logo { width: auto; }
+  .cabinet .page-accueil .nav .logo { display: none; }
+  .cabinet .page-accueil .nav-liens a.masque-tel { display: inline-flex; }     /* « À propos » : ici les boutons du titre sont cachés */
   .cabinet .biblio-tete { min-height: 150px; padding-block: 22px; }
   .cabinet .biblio-tete::after { width: 130px; }
   .cabinet .segments { gap: 20px; }

@@ -258,6 +258,7 @@
       var r = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && /^[a-zA-Z]+$/.test(k) && k !== 'constructor') r[k] = nettoyerQ(o[k], prof + 1);
       ['propositions', 'gauche', 'droite', 'parties', 'ordre', 'ordreD'].forEach(function (k) { if (r[k] != null && !Array.isArray(r[k]) && !(k === 'gauche' || k === 'droite') ) delete r[k]; });
       if (r.type === 'associer') { if (!Array.isArray(r.gauche)) r.gauche = []; if (!Array.isArray(r.droite)) r.droite = []; }
+      if (r.type === 'scratch') { r.pieces = (Array.isArray(r.pieces) ? r.pieces : []).filter(function (x) { return x && typeof x.id === 'string'; }); if (!Array.isArray(r.jetons)) r.jetons = []; }
       if (r.type === 'comparer') { if (typeof r.gauche !== 'string') r.gauche = ''; if (typeof r.droite !== 'string') r.droite = ''; }
       if (r.tableau != null && !(r.tableau && Array.isArray(r.tableau.lignes) && r.tableau.lignes.every(Array.isArray))) delete r.tableau;
       if (r.arbre != null && !(r.arbre && Array.isArray(r.arbre.branches))) delete r.arbre;
@@ -339,6 +340,7 @@
       case 'qcm': return (Array.isArray(r) ? r : [r]).map(function (i) { return choix(q, +i); }).join(' ; ');
       case 'vf': return r === true ? 'Vrai' : r === false ? 'Faux' : String(r);
       case 'associer': if (!Array.isArray(r)) return String(r); return (Array.isArray(q.gauche) ? q.gauche : r).map(function (g, i) { return (Array.isArray(q.gauche) ? texteBrut(g) : String(i + 1)) + ' → ' + (r[i] == null ? '?' : Array.isArray(q.droite) ? texteBrut(q.droite[r[i]]) : String(r[i])) + (c ? (c[i] ? ' ✓' : ' ✗') : ''); }).join(' | ');
+      case 'scratch': return (function plat(l) { return (Array.isArray(l) ? l : []).map(function (x) { var b = Array.isArray(x) ? blocRap(q, x) : null; return b ? texteBrut(b.t) + (b.dedans.length ? ' [ ' + plat(b.dedans) + ' ]' : '') : ''; }).filter(Boolean).join(' / '); })(r);
       case 'exercice': return (Array.isArray(r) ? r : []).map(function (x, i) { var pa = (q.parties || [])[i] || {}; return (i + 1) + '. ' + texteReponse(pa, x, c && c[i] && c[i].c); }).join(' || ');
       default: return typeof r === 'string' ? texLisible(r) : JSON.stringify(r);
     }
@@ -346,6 +348,27 @@
   // message du quiz qui NOMME une erreur (piège, forme, totaux…) ; les messages qui ne font que compter sont omis
   var GENERIQUE = /\(en rouge\)|^Ce n’est pas la bonne réponse|^La case|^L(?:a|es) questions? \d|cochées? (?:est|sont) fausses?|^Il manque au moins une bonne réponse/;
   function erreurUtile(m) { return m && !GENERIQUE.test(String(m)) ? m : ''; }
+  /* démonstration en blocs (type « scratch », 23 déc. 2026) : r = [[id, réglages, blocs contenus], …] ; les textes viennent de q (passés par sur()) */
+  function blocRap(q, x) {                        // le texte d'un bloc, ses trous remplis (HTML déjà filtré)
+    var p = (q.pieces || []).filter(function (y) { return y.id === x[0]; })[0]; if (!p) return null;
+    var v = Array.isArray(x[1]) ? x[1] : [];
+    var t = String(p.t || '').split(/(\\\([\s\S]*?\\\)|\{\d\})/).map(function (m) {
+      var k = /^\{(\d)\}$/.exec(m); if (!k) return m;
+      var tr = Array.isArray(p.trous) ? p.trous[+k[1]] : null, c = v[+k[1]];
+      if (c == null || !tr) return '<b>…</b>';
+      if (Array.isArray(tr.menu)) return '<b>' + (tr.menu[+c] || '…') + '</b>';
+      var j = (q.jetons || []).filter(function (y) { return y && y.id === c; })[0]; return '<b>' + (j ? j.t : '…') + '</b>';
+    }).join('');
+    return { t: t, bas: p.ferme || '', dedans: Array.isArray(x[2]) ? x[2] : [] };
+  }
+  function pileRap(q, l, prof) {
+    var ul = el('ul', 'nt-blocs');
+    if ((prof || 0) < 8) (Array.isArray(l) ? l : []).slice(0, 40).forEach(function (x) {
+      var b = Array.isArray(x) ? blocRap(q, x) : null; if (!b) return;
+      var li = el('li', '', b.t); if (b.dedans.length) li.appendChild(pileRap(q, b.dedans, (prof || 0) + 1)); if (b.bas) li.appendChild(el('div', 'nt-blocs-bas', b.bas)); ul.appendChild(li);
+    });
+    return ul;
+  }
   function detailAssocier(d) { var r = Array.isArray(d.r) ? d.r : []; return (Array.isArray(d.a) ? d.a : []).map(function (x, i) { return +r[i] === x ? 1 : 0; }); }
 
   /* ======================= Tableau des résultats ======================= */
@@ -501,6 +524,11 @@
         L = ligne('Réponse de l’élève'); L.appendChild(r == null ? tx('span', 'nt-rien', 'pas de réponse') : tx('span', 'nt-val ' + cls, r ? 'Vrai' : 'Faux')); b.appendChild(L);
         L = ligne('Bonne réponse'); L.appendChild(tx('span', 'nt-val nt-bon', a ? 'Vrai' : 'Faux')); b.appendChild(L);
         break;
+      case 'scratch':
+        L = ligne('Réponse de l’élève'); b.appendChild(L);
+        if (r == null) L.appendChild(tx('span', 'nt-rien', 'pas de réponse')); else b.appendChild(pileRap(q, r));
+        b.appendChild(ligne(juste ? 'Bonne réponse : la démonstration est juste.' : 'Bonne réponse (une démonstration juste)')); if (!juste) b.appendChild(pileRap(q, a));
+        break;
       case 'associer': {
         var det = r ? detailAssocier(d) : null, t = el('table', 'nt-assoc'), cad = el('div', 'nt-table-cadre nt-assoc-cadre');
         var th = el('tr'); ['', 'Réponse de l’élève', 'Bonne réponse'].forEach(function (x) { th.appendChild(tx('th', '', x)); }); t.appendChild(th);
@@ -576,6 +604,7 @@
         break;
       case 'qcm': { var l = (Array.isArray(r) ? r : [r]).map(Number).sort(); ajout('p' + l.join(','), l.join(','), false, quoi, l.map(function (i) { return (q.propositions || [])[i] || '?'; }).join(' ; ')); break; }
       case 'vf': ajout(String(r), r ? 'Vrai' : 'Faux', false, quoi); break;
+      case 'scratch': ajout('m' + (d.m || ''), d.m ? texteBrut(d.m) : 'démonstration inachevée', false, quoi); break;
       case 'associer': { if (!Array.isArray(r)) break; var det = detailAssocier(d); (Array.isArray(q.gauche) ? q.gauche : []).forEach(function (g, i) { if (det[i] || r[i] == null) return; ajout('d' + r[i], texteBrut((Array.isArray(q.droite) ? q.droite : [])[r[i]]), false, pre + texteBrut(g)); }); break; }
       case 'exercice': if (!Array.isArray(r)) break; (Array.isArray(q.parties) ? q.parties : []).forEach(function (pa, i) {
         var xi = (Array.isArray(c) ? c : [])[i] || {};

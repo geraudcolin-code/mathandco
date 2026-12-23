@@ -17,6 +17,7 @@
      - 'associer'    : une ligne par élément de gauche, les choix de droite en pastilles
      - 'tableau'     : tableau à double entrée à remplir (option « totaux »)
      - 'arbre'       : arbre pondéré à compléter, dessiné par le moteur
+     - 'scratch'     : démonstration à construire avec des blocs qu'on glisse et qui s'emboîtent (23 déc. 2026, section 2 ter)
      - 'exercice'    : plusieurs questions (« parties ») sur un même énoncé, un seul bouton Valider
    Toute question peut montrer un arbre ou un tableau en lecture seule (champs « arbre », « tableau ») ; dans une
    correction, <!--cours:clé--> montre une capture du cours (window.QUIZ_COURS) et <!--v:k--> écrit la valeur de la
@@ -1077,6 +1078,7 @@
     switch (q.type) {
       case 'cases': return pointsCases(q, rep || []);
       case 'tableau': case 'arbre': return pointsGrille(q, rep || []);
+      case 'scratch': return r && r.part ? r.part : 0;      // part juste avant la première erreur
       case 'exercice': {
         var n = q.parties.length, s = 0, rs = (r && r.parties) || [];
         q.parties.forEach(function (pa, i) { s += pointsReponse(pa, (rep || [])[i], rs[i]); });
@@ -1133,6 +1135,7 @@
       case 'vf': return rep !== true && rep !== false && sansReponse(rep);
       case 'cases': case 'tableau': case 'arbre': case 'associer': case 'coords': return !rep || !rep.length || rep.every(sansReponse);
       case 'signes': case 'variations': return !rep || !!rep.vide;
+      case 'scratch': return !rep || !rep.length;
       case 'droite': return !rep || (!(rep.morceaux || []).length && !rep.indecis);
       default: return sansReponse(rep);
     }
@@ -1184,6 +1187,7 @@
       case 'associer': return verifierAssocier(q, rep || []);
       case 'tableau': case 'arbre': return verifierGrille(q, rep || [], q.type);
       case 'exercice': return verifierExercice(q, rep || []);
+      case 'scratch': return verifierScratch(q, rep || []);
       default: return verifierExpr(q, rep);
     }
   }
@@ -1207,6 +1211,7 @@
       case 'qcm': return q.bonnes ? q.bonnes.slice() : q.bonne;
       case 'vf': return !!q.attendu;
       case 'associer': return q.attendu.slice();
+      case 'scratch': return JSON.parse(JSON.stringify(q.solution));
       case 'exercice': return q.parties.map(reponseAttendue);
       default: return (q.gaucheObligatoire ? q.gauche + '=' : '') + q.attendu;      // expr, intervalles, comparer
     }
@@ -1467,6 +1472,7 @@
       var s = saisiePour(q, { label: 'question ' + (n + 1), valider: function () { self.valider(n); },
         champ: function (classe, aria) { return nouveauChamp(classe, aria); } });
       zone.appendChild(s.el); c._saisie = s;
+      if (q.type === 'scratch') carteLarge(c, this.racine);
       if (apresFigure) { var ea = el('div', 'quiz-enonce-apres', q.enonceApres); zone.appendChild(ea); rendre(ea); ajusterFormules(ea); }
       lire = s.verifier || function () { var r = verifierReponse(q, s.lire()); s.marquer(r); return r; };
     }
@@ -1558,7 +1564,7 @@
   };
   Quiz.prototype.valider = function (n) {
     if (this.opts.note) return this.validerNote(n);
-    var c = this.cartes[n], e = this.etat[n];
+    var c = this.cartes[n], e = this.etat[n], q0 = c._q;
     if (e.juste || c._fini) return;
     var r = c._lire();
     c._msg.className = 'quiz-message';
@@ -1568,7 +1574,8 @@
       e.juste = true; e.premier = e.essais === 1 && !e.vue;
       c.classList.add('reussie'); c.classList.remove('ratee');
       c._msg.textContent = 'Bonne réponse !'; c._msg.classList.add('ok');
-      c._bv.hidden = true; c._bs.hidden = !e.vue; c._bn.hidden = false;
+      c._bv.hidden = true; c._bs.hidden = !e.vue && q0.type !== 'scratch'; c._bn.hidden = false;
+      if (q0.type === 'scratch' && !e.vue) { c._bs.innerHTML = 'Voir la rédaction <span aria-hidden="true">›</span>'; }   // la démonstration, comme sur une copie
       c._bn.className = 'bouton';
       c.querySelectorAll('.quiz-zone math-field').forEach(function (s) { s.readOnly = true; s.blur(); });
       c.querySelectorAll('.quiz-zone button').forEach(function (s) { s.disabled = true; });
@@ -1595,10 +1602,11 @@
   Quiz.prototype.correction = function (n) {
     if (this.opts.note && !this.noteFinie) return;             // quiz noté : les corrections viennent après la note
     var c = this.cartes[n];
-    this.etat[n].vue = true;
+    if (!(c._q.type === 'scratch' && this.etat[n].juste)) this.etat[n].vue = true;   // blocs : la rédaction se lit aussi APRÈS avoir réussi
     c._bn.hidden = false;
     this.majPoints();
     ouvrirVolet(this, n);
+    if (c._saisie && c._saisie.apresCorrection) c._saisie.apresCorrection();
   };
   Quiz.prototype.suivante = function (n) { if (n + 1 < this.cartes.length) this.aller(n + 1); else this.bilan(); };
   Quiz.prototype.bilan = function () {
@@ -2441,7 +2449,7 @@
   /* Chaque saisie rend { el, lire() → réponse (format de reponseAttendue), marquer(résultat), figer() } ; la vérification
      est celle de verifierReponse. Classes préfixées « qz- » (site.css, « Quiz de chapitre »). */
   var LETTRES = 'ABCDEFGH';
-  var NOUVEAUX = { qcm: 1, vf: 1, associer: 1, tableau: 1, arbre: 1, exercice: 1 };
+  var NOUVEAUX = { qcm: 1, vf: 1, associer: 1, tableau: 1, arbre: 1, exercice: 1, scratch: 1 };
   function texteJoli(t) {                        // texte brut d'un message : « P_A(B) », « P_C₁(S) » avec un vrai indice
     return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/_\{([^{}]+)\}|_([A-Za-zÀ-ÿ][\u0304\u0305]?[₀-₉0-9]*)/g, function (x, a, b) { return '<sub>' + (a || b) + '</sub>'; });
@@ -2675,6 +2683,515 @@
     };
   }
 
+  /* ======================= 2 ter. DÉMONSTRATIONS À CONSTRUIRE, FAÇON SCRATCH (M. Colin, 23 déc. 2026) =======================
+     « des questions avec des blocs à faire glisser pour créer des raisonnements mathématiques ». Rien à voir avec l'ancien
+     « associer » à blocs: true (canevas « On sait que / or / donc » à remplir, désactivé le 21 nov. 2026) : ici l'élève CONSTRUIT
+     la démonstration. Les blocs se glissent de la réserve à l'atelier, s'aimantent sous le chapeau, changent de place ; un bloc
+     « structure » en CONTIENT d'autres (« On suppose que … », « 1er cas », « Hérédité ») ; une pastille s'incruste dans le trou
+     d'un bloc ; un menu ▾ se règle dans le bloc. Au doigt : appui long (ou la poignée) pour glisser, ou toucher un bloc : il se
+     pose au repère. Au clavier : Entrée pose, flèches haut / bas déplacent, Suppr retire.
+       q = { type: 'scratch', enonce, titre (chapeau), hyp: [faits de l'énoncé], but: [faits à établir], pieces, jetons, solution, correction }
+       pièce = { id, t (HTML, {0} {1} : trous), g: 'struct' | 'def' | 'calcul' | 'fait' | 'fin', n (exemplaires, 1 par défaut),
+                 b: [faits dont elle a besoin] ou ou: [[…], […]] (l'un ou l'autre), d: [faits qu'elle établit],
+                 c: true (contient d'autres blocs), ferme (texte du bas), s: [faits supposés à l'intérieur], x: [faits à établir avant le bas],
+                 f: message (bloc faux : piège), m: message si un besoin manque (ou {fait: message}), xm: message si le bas n'est pas établi,
+                 trous: [{menu: [HTML…]} | {jeton: true}], v: { 'clé du trou 0,clé du trou 1': {b, d, f…} }, vf: message des autres réglages }
+       clé d'un menu = rang de l'option (0, 1…) ; clé d'une pastille = son id. Un FAIT est une étiquette (« n=2k »), jamais affichée.
+     VÉRIFICATION LOGIQUE, sans modèle à recopier : on lit de haut en bas, chaque bloc doit trouver AU-DESSUS (et dans sa portée :
+     ce qui est supposé dans un bloc n'est plus disponible dehors) tout ce dont il a besoin ; tout ordre juste est donc accepté. Le
+     premier bloc qui ne tient pas est montré en rouge. Une démonstration juste mais pas finie, ou avec un bloc inutile : message
+     gris (rien n'est compté faux). Réponse : [[id, [clés], [blocs contenus]], …]. ----- */
+  function scrPiece(q, id) { for (var i = 0; i < q.pieces.length; i++) if (q.pieces[i].id === id) return q.pieces[i]; return null; }
+  function scrSens(p, vals) {                    // ce que dit la pièce, une fois ses trous remplis
+    if (!p.trous) return p;
+    var r = (p.v || {})[(vals || []).join(',')];
+    if (!r) return { f: p.vf || 'Ce bloc est mal complété.' };
+    var o = {}; for (var c in p) o[c] = p[c]; for (c in r) o[c] = r[c];
+    return o;
+  }
+  function scrCompter(l) { return (l || []).reduce(function (s, x) { return s + 1 + scrCompter(x[2]); }, 0); }
+  function scrJuger(q, rep) {
+    var infos = [], partout = {}, but = q.but, erreur = null, trou = -1;
+    (function tour(l, parents) {
+      (l || []).forEach(function (x) {
+        var k = infos.length, p = scrPiece(q, x[0]), s = scrSens(p, x[1]), inf = { k: k, p: p, s: s, parents: parents, sert: [], enfants: x[2] };
+        infos.push(inf); x._k = k;
+        if (trou < 0 && p.trous && p.trous.some(function (_, i) { return x[1] == null || x[1][i] == null; })) trou = k;
+        (s.d || []).forEach(function (f) { (partout[f] = partout[f] || []).push({ k: k, parents: parents }); });
+        (s.s || []).forEach(function (f) { (partout[f] = partout[f] || []).push({ k: k, parents: parents.concat([k]), sup: true }); });
+        tour(x[2], parents.concat([k]));
+      });
+    })(rep, []);
+    if (!infos.length) return { vide: true };
+    if (trou >= 0) return { trou: trou };
+    function manque(inf, faits) {
+      // un résultat bien établi, mais dans un bloc déjà refermé : c'est une question de place (avant tout message prévu)
+      var ferme = faits.some(function (f) { var l = (partout[f] || []).filter(function (x) { return x.k !== inf.k && x.k < inf.k; }); return l.length && l.every(function (x) { return !x.sup && x.parents.some(function (p) { return inf.parents.indexOf(p) < 0; }); }); });
+      if (ferme) return 'Ce bloc utilise un résultat qui n’est écrit qu’à l’intérieur d’un autre bloc : en dehors, il n’est plus disponible.';
+      if (typeof inf.s.m === 'string') return inf.s.m;                     // message prévu : un seul, ou un par fait qui manque
+      for (var i = 0; inf.s.m && i < faits.length; i++) if (inf.s.m[faits[i]]) return inf.s.m[faits[i]];
+      var lieux = []; faits.forEach(function (f) { lieux = lieux.concat(partout[f] || []); });
+      lieux = lieux.filter(function (l) { return l.k !== inf.k; });
+      if (lieux.length && lieux.every(function (l) { return l.parents.some(function (p) { return inf.parents.indexOf(p) < 0; }); }))
+        return 'Ce bloc utilise un résultat qui n’est écrit qu’à l’intérieur d’un autre bloc : en dehors, il n’est plus disponible.';
+      if (lieux.some(function (l) { return l.k > inf.k; })) return 'Ce bloc arrive trop tôt : ce qu’il utilise n’est écrit que plus bas.';
+      return 'Ce bloc s’appuie sur quelque chose qui n’est pas encore écrit au-dessus de lui.';
+    }
+    var justes = 0;
+    function lire(l, portee) {
+      for (var i = 0; i < (l || []).length; i++) {
+        var inf = infos[l[i]._k], s = inf.s;
+        if (s.f) { erreur = { k: inf.k, msg: s.f }; return false; }
+        var choix = s.ou || [s.b || []], bon = null, pire = null;
+        choix.forEach(function (a) {
+          var m = a.filter(function (f) { return !(f in portee); });
+          if (!m.length) { if (!bon) bon = a; } else if (!pire || m.length < pire.length) pire = m;
+        });
+        if (!bon) { erreur = { k: inf.k, msg: manque(inf, pire) }; return false; }
+        inf.sert = bon.map(function (f) { return portee[f]; });
+        if (inf.p.c) {
+          var dedans = {}; for (var c in portee) dedans[c] = portee[c];
+          (s.s || []).forEach(function (f) { dedans[f] = inf.k; });
+          if (!lire(l[i][2], dedans)) return false;
+          if ((s.x || []).some(function (f) { return !(f in dedans); })) {
+            erreur = { k: inf.k, bas: true, msg: s.xm || (l[i][2].length ? 'Le bas de ce bloc annonce un résultat qui n’est pas encore établi à l’intérieur.' : 'Ce bloc est vide : il faut démontrer à l’intérieur ce qu’annonce son bas.') };
+            return false;
+          }
+          inf.sert = inf.sert.concat((s.x || []).map(function (f) { return dedans[f]; }));
+        }
+        justes++;
+        (s.d || []).forEach(function (f) { if (!(f in portee)) portee[f] = inf.k; });
+      }
+      return true;
+    }
+    var haut = {}; (q.hyp || []).forEach(function (f) { haut[f] = -1; });
+    if (!lire(rep, haut)) return { erreur: erreur, justes: justes, total: infos.length };
+    if (but.some(function (f) { return !(f in haut); })) return { incomplet: true, justes: justes, total: infos.length };
+    var utile = {}, file = but.map(function (f) { return haut[f]; });      // ce qui sert, en remontant depuis le but
+    while (file.length) { var k = file.pop(); if (k < 0 || utile[k]) continue; utile[k] = 1; file = file.concat(infos[k].sert); }
+    var trop = infos.filter(function (x) { return !utile[x.k]; }).map(function (x) { return x.k; });
+    return { ok: true, trop: trop, justes: justes, total: infos.length };
+  }
+  function verifierScratch(q, rep) {
+    var j = scrJuger(q, rep || []), n = scrCompter(q.solution);
+    if (j.vide) return { etat: 'lecture', msg: 'Fais glisser des blocs sous le chapeau « ' + texteSimple(q.titre || 'Démonstration') + ' » pour écrire la démonstration.' };
+    if (j.trou >= 0) return { etat: 'lecture', msg: 'Il reste une place vide dans un bloc.', bloc: j.trou, gris: true };
+    var part = Math.min(j.justes / n, 0.9);      // quiz noté : part de la démonstration juste avant la première erreur
+    if (j.erreur) return { etat: 'faux', msg: j.erreur.msg, bloc: j.erreur.k, bas: !!j.erreur.bas, part: part };
+    if (j.incomplet) return { etat: 'lecture', msg: 'Chaque bloc s’appuie bien sur ce qui précède, mais la démonstration n’est pas finie.', incomplet: true, part: part };
+    if (j.trop.length) return { etat: 'lecture', msg: j.trop.length > 1 ? 'La démonstration tient, mais ' + j.trop.length + ' blocs ne servent à rien : retire-les.' : 'La démonstration tient, mais un bloc ne sert à rien : retire-le.', trop: j.trop };
+    return { etat: 'juste' };
+  }
+
+  /* ----- l'atelier : réserve, pile, glisser-déposer ----- */
+  var SCR_FAMILLES = [['struct', 'Structure'], ['def', 'Définitions et théorèmes'], ['calcul', 'Calculs'], ['fait', 'Déductions'], ['fin', 'Conclusion']];
+  var SCR = { x: 16, l: 30, h: 7, r: 5, bras: 16 };       // encoche : abscisse, largeur, profondeur ; rayon des coins ; bras d'un bloc qui contient
+  function scrEncoche(sens) {                    // de gauche à droite (sens = 1) ou de droite à gauche (−1) ; toujours vers le bas
+    var p = 6, m = SCR.l - 2 * p, h = SCR.h;
+    return 'c' + sens * 2.5 + ' 0 ' + sens * 3 + ' 1 ' + sens * 4 + ' 2.5 l' + sens * 1.5 + ' ' + (h - 4.5) + ' c' + sens * 1 + ' 1.5 ' + sens * 1.6 + ' 2 ' + sens * 3.5 + ' 2 h' + sens * (m - 6)
+      + ' c' + sens * 1.9 + ' 0 ' + sens * 2.5 + ' -.5 ' + sens * 3.5 + ' -2 l' + sens * 1.5 + ' ' + (4.5 - h) + ' c' + sens * 1 + ' -1.5 ' + sens * 1.5 + ' -2.5 ' + sens * 4 + ' -2.5 ';
+  }
+  var SCR_LE = (function () { var p = 6; return 4 + 1.5 + 3.5 + (SCR.l - 2 * p - 6) + 3.5 + 1.5 + 4; })();   // largeur réelle du tracé ci-dessus
+  function scrChemin(w, hl, hc, hf, fin) {       // hl : ligne du haut ; hc : ce qui est contenu (−1 : bloc simple) ; hf : bas
+    var r = SCR.r, X = SCR.x, B = SCR.bras, h = hc < 0 ? hl : hl + hc + hf;
+    var bas = 'H' + (X + SCR_LE) + (fin ? '' : scrEncoche(-1)) + 'H' + r + 'Q0 ' + h + ' 0 ' + (h - r) + 'V' + r + 'Q0 0 ' + r + ' 0Z';
+    var d = 'M' + r + ' 0H' + X + scrEncoche(1) + 'H' + (w - r) + 'Q' + w + ' 0 ' + w + ' ' + r;
+    if (hc < 0) return d + 'V' + (h - r) + 'Q' + w + ' ' + h + ' ' + (w - r) + ' ' + h + bas;
+    return d + 'V' + (hl - r) + 'Q' + w + ' ' + hl + ' ' + (w - r) + ' ' + hl + 'H' + (B + X + SCR_LE) + scrEncoche(-1) + 'H' + (B + r) + 'Q' + B + ' ' + hl + ' ' + B + ' ' + (hl + r)
+      + 'V' + (hl + hc - r) + 'Q' + B + ' ' + (hl + hc) + ' ' + (B + r) + ' ' + (hl + hc) + 'H' + (w - r) + 'Q' + w + ' ' + (hl + hc) + ' ' + w + ' ' + (hl + hc + r)
+      + 'V' + (h - r) + 'Q' + w + ' ' + h + ' ' + (w - r) + ' ' + h + bas;
+  }
+  function carteLarge(c, racine) {               // l'atelier a besoin de place : la carte prend toute la colonne de la page
+    c.classList.add('qs-carte');
+    function faire() { var p = racine.parentElement; if (!p || !racine.clientWidth) return; var m = Math.max(0, (p.clientWidth - racine.clientWidth) / 2); c.style.marginInline = m ? -m + 'px' : ''; }
+    if (window.ResizeObserver && racine.parentElement) new ResizeObserver(faire).observe(racine.parentElement); else window.addEventListener('resize', faire);
+    faire();
+  }
+  function saisieScratch(q, ctx) {
+    var N = {}, ordreN = [], J = {}, pile = [], curseur = { dans: null, i: 0 }, fige = false, choisi = null, glisse = null, menuOuvert = null;
+    var box = el('div', 'qs'), atelier = el('div', 'qs-atelier'), reserve = el('div', 'qs-reserve');
+    var chapeau = el('div', 'qs-chapeau', '<svg class="qs-fond" aria-hidden="true"><path/></svg><span>' + (q.titre || 'Démonstration') + '</span>');
+    var pileEl = el('div', 'qs-pile'), vide = el('p', 'qs-vide', 'Fais glisser le premier bloc ici'), repere = el('div', 'qs-repere'), ombre = el('div', 'qs-ombre');
+    repere.setAttribute('aria-hidden', 'true');
+    var outils = el('div', 'qs-outils'), bVider = el('button', 'qs-lien', 'Tout retirer'); bVider.type = 'button'; bVider.hidden = true;
+    var dire = el('p', 'qs-dire'); dire.setAttribute('role', 'status'); dire.setAttribute('aria-live', 'polite');
+    atelier.setAttribute('role', 'group'); atelier.setAttribute('aria-label', 'Démonstration en construction');
+    reserve.setAttribute('role', 'group'); reserve.setAttribute('aria-label', 'Réserve de blocs');
+    outils.appendChild(bVider);
+    atelier.appendChild(chapeau); atelier.appendChild(pileEl); atelier.appendChild(outils); atelier.appendChild(dire);
+    box.appendChild(atelier); box.appendChild(reserve);
+    var suivi = window.ResizeObserver ? new ResizeObserver(function (l) { l.forEach(function (e) { var n = N[e.target.dataset.u]; if (n) tracer(n); else if (e.target === chapeau) tracerChapeau(); }); }) : null;
+
+    /* ---- fabrication ---- */
+    function noeud(p, k) {
+      var u = p.id + (k ? '~' + k : ''), n = { u: u, p: p, vals: (p.trous || []).map(function () { return null; }), enfants: [], sorti: false };
+      var e = el('div', 'qs-bloc qs-' + p.g + (p.c ? ' qs-contient' : '')); e.dataset.u = u; e.tabIndex = 0;
+      e.setAttribute('role', 'group'); e.setAttribute('aria-roledescription', 'bloc');
+      e.appendChild(el('span', 'qs-svg', '<svg class="qs-fond" aria-hidden="true"><path/></svg>'));
+      var l = el('div', 'qs-ligne'), t = el('div', 'qs-texte');
+      l.appendChild(el('span', 'qs-prise', '<svg viewBox="0 0 8 14" aria-hidden="true"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg>'));
+      morceauxModele(p.t).forEach(function (m, r) {        // texte, trou, texte, trou…
+        if (r % 2) m = +m.slice(1, -1);
+        else { var s = el('span', '', m); while (s.firstChild) t.appendChild(s.firstChild); return; }
+        t.appendChild(p.trous[m].menu ? menu(n, m) : trou(n, m));
+      });
+      l.appendChild(t);
+      var x = el('button', 'qs-oter', '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7"/></svg>'); x.type = 'button'; x.tabIndex = -1;
+      x.setAttribute('aria-label', 'Retirer ce bloc'); x.addEventListener('click', function (ev) { ev.stopPropagation(); if (!fige) { retirer(u); annoncer('Bloc retiré.'); } });
+      l.appendChild(x); e.appendChild(l);
+      if (p.c) {
+        n.corps = el('div', 'qs-corps'); n.bas = el('div', 'qs-ferme', p.ferme || '');
+        e.appendChild(n.corps); e.appendChild(n.bas);
+      }
+      n.el = e; n.ligne = l; N[u] = n; ordreN.push(u);
+      n.nom = texteSimple(p.t.replace(/\{\d\}/g, '…'));
+      e.setAttribute('aria-label', n.nom);
+      ecouter(e, function () { return { bloc: n }; });
+      e.addEventListener('keydown', function (ev) { if (ev.target === e) clavier(ev, n); });
+      return n;
+    }
+    function menu(n, k) {
+      var b = el('button', 'qs-menu', '<span class="qs-menu-v">choisir</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>'); b.type = 'button';
+      b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false'); b.dataset.k = k;
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); if (fige) return; if (menuOuvert && menuOuvert.b === b) fermerMenu(); else ouvrirMenu(n, k, b); });
+      n.menus = n.menus || {}; n.menus[k] = b;
+      return b;
+    }
+    function ouvrirMenu(n, k, b) {
+      fermerMenu();
+      var l = el('div', 'qs-options'); l.setAttribute('role', 'listbox');
+      n.p.trous[k].menu.forEach(function (t, i) {
+        var o = el('button', 'qs-option', t); o.type = 'button'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(n.vals[k]) === String(i) ? 'true' : 'false');
+        o.addEventListener('click', function () { regler(n, k, i); fermerMenu(); b.focus({ preventScroll: true }); });
+        l.appendChild(o);
+      });
+      l.addEventListener('keydown', function (ev) {
+        var os = Array.prototype.slice.call(l.children), i = os.indexOf(document.activeElement);
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); os[(i + (ev.key === 'ArrowDown' ? 1 : os.length - 1)) % os.length].focus(); }
+        else if (ev.key === 'Escape') { ev.stopPropagation(); fermerMenu(); b.focus(); }
+      });
+      document.body.appendChild(l); rendre(l);
+      var r = b.getBoundingClientRect(), h = l.offsetHeight, w = l.offsetWidth;
+      l.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - w - 8)) + 'px';
+      l.style.top = (r.bottom + h + 10 > innerHeight && r.top > h + 10 ? r.top - h - 5 : r.bottom + 5) + scrollY + 'px';
+      b.setAttribute('aria-expanded', 'true'); menuOuvert = { l: l, b: b };
+      (l.querySelector('[aria-selected="true"]') || l.firstChild).focus({ preventScroll: true });
+      setTimeout(function () { document.addEventListener('pointerdown', dehors, true); }, 0);
+    }
+    function dehors(ev) { if (menuOuvert && !menuOuvert.l.contains(ev.target) && !menuOuvert.b.contains(ev.target)) fermerMenu(); }
+    function fermerMenu() { if (!menuOuvert) return; menuOuvert.l.remove(); menuOuvert.b.setAttribute('aria-expanded', 'false'); menuOuvert = null; document.removeEventListener('pointerdown', dehors, true); }
+    function regler(n, k, i) {
+      n.vals[k] = i == null ? null : String(i);
+      var s = n.menus[k].querySelector('.qs-menu-v'); s.innerHTML = i == null ? 'choisir' : n.p.trous[k].menu[i]; n.menus[k].classList.toggle('regle', i != null);
+      if (i != null) rendre(s);
+      effacer(); tracer(n);
+    }
+    function trou(n, k) {
+      var s = el('span', 'qs-trou'); s.dataset.k = k; n.trous = n.trous || {}; n.trous[k] = s;
+      s.setAttribute('role', 'button'); s.tabIndex = 0; s.setAttribute('aria-label', 'Place vide pour une pastille');
+      s.addEventListener('click', function (ev) { if (fige || ev.target.closest('.qs-jeton')) return; ev.stopPropagation(); viser(n, k); });
+      s.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target === s) { ev.preventDefault(); ev.stopPropagation(); viser(n, k); } });
+      return s;
+    }
+    var vise = null;                                // trou touché : la prochaine pastille touchée y va
+    function viser(n, k) { vise = { n: n, k: k }; maj(); }
+    function jeton(d) {
+      var j = { u: d.id, t: d.t, lieu: null }, e = el('span', 'qs-jeton', '<span>' + d.t + '</span>'); e.dataset.j = d.id; e.tabIndex = 0;
+      e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Pastille : ' + texteSimple(d.t));
+      j.el = e; J[d.id] = j;
+      ecouter(e, function () { return { jeton: j }; });
+      e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); toucherJeton(j); } });
+      return j;
+    }
+    function trouLibre() {                          // premier trou vide de la pile, puis de la réserve
+      var out = null;
+      (function tour(l) { l.forEach(function (u) { var n = N[u]; if (out) return; for (var k in (n.trous || {})) if (n.vals[k] == null && !out) out = { n: n, k: +k }; tour(n.enfants); }); })(pile);
+      if (!out) ordreN.forEach(function (u) { var n = N[u]; for (var k in (n.trous || {})) if (!out && n.vals[k] == null) out = { n: n, k: +k }; });
+      return out;
+    }
+    function toucherJeton(j) {
+      if (fige) return;
+      if (j.lieu) { oterJeton(j); maj(); return; }
+      var v = vise || trouLibre(); if (!v) return;
+      poserJeton(j, v.n, v.k); maj();
+    }
+    function oterJeton(j) { if (j.lieu) { j.lieu.n.vals[j.lieu.k] = null; j.lieu = null; } }
+    function poserJeton(j, n, k) {
+      var avant = n.vals[k] != null ? J[n.vals[k]] : null, d = j.lieu;
+      if (avant && avant !== j) { oterJeton(avant); if (d) { avant.lieu = d; d.n.vals[d.k] = avant.u; } }   // échange de deux pastilles
+      if (d && !(avant && avant !== j)) d.n.vals[d.k] = null;
+      j.lieu = { n: n, k: k }; n.vals[k] = j.u; vise = null; effacer();
+    }
+
+    /* ---- modèle : où est chaque bloc ---- */
+    function listeDe(u) { return u == null ? pile : N[u].enfants; }
+    function parentDe(u) { var r; (function tour(l, p) { var i = l.indexOf(u); if (i >= 0) { r = { dans: p, i: i }; return; } l.forEach(function (v) { if (!r) tour(N[v].enfants, v); }); })(pile, null); return r; }
+    function contientBloc(a, b) { return a === b || N[a].enfants.some(function (v) { return contientBloc(v, b); }); }
+    function detacher(u) { var w = parentDe(u); if (w) { listeDe(w.dans).splice(w.i, 1); if (curseur.dans === w.dans && curseur.i > w.i) curseur.i--; } return w; }
+    function placer(u, ou, bouge) {
+      var w = bouge ? detacher(u) : null, i = ou.i;
+      if (w && w.dans === ou.dans && w.i < i) i--;
+      listeDe(ou.dans).splice(i, 0, u); N[u].sorti = true;
+      curseur = N[u].p.c && !N[u].enfants.length ? { dans: u, i: 0 } : { dans: ou.dans, i: i + 1 };
+      choisi = u; effacer();
+    }
+    function retirer(u) {
+      (function rendreTout(v) { N[v].enfants.slice().forEach(rendreTout); N[v].enfants = []; N[v].sorti = false; })(u);
+      detacher(u); if (choisi === u) choisi = null;
+      if (curseur.dans != null && !N[curseur.dans].sorti) curseur = { dans: null, i: pile.length };
+      effacer(); maj();
+    }
+
+    /* ---- affichage ---- */
+    function tracer(n) {
+      var w = n.el.offsetWidth, hl = n.ligne.offsetHeight; if (!w) return;
+      var svg = n.el.querySelector('.qs-fond'), hc = n.p.c ? n.corps.offsetHeight : -1, hf = n.p.c ? n.bas.offsetHeight : 0;
+      svg.firstChild.setAttribute('d', scrChemin(w, hl, hc, hf, n.p.g === 'fin'));
+      if (n.p.c) n.el.style.setProperty('--qs-bas', (hl + hc) + 'px');
+    }
+    function tracerChapeau() {
+      var w = chapeau.offsetWidth, h = chapeau.offsetHeight, X = SCR.x, r = SCR.r; if (!w) return;
+      chapeau.querySelector('path').setAttribute('d', 'M0 18C22 -4 74 -4 96 14H' + (w - r) + 'Q' + w + ' 14 ' + w + ' ' + (14 + r) + 'V' + (h - r) + 'Q' + w + ' ' + h + ' ' + (w - r) + ' ' + h + 'H' + (X + SCR_LE) + scrEncoche(-1) + 'H' + r + 'Q0 ' + h + ' 0 ' + (h - r) + 'Z');
+    }
+    function ranger(cont, els) {                     // met les éléments dans l'ordre voulu en bougeant le moins possible
+      els.forEach(function (e, i) { if (cont.children[i] !== e) cont.insertBefore(e, cont.children[i] || null); });
+      while (cont.children.length > els.length) cont.removeChild(cont.lastChild);
+    }
+    var cases = {}, casesJ = {};
+    function maj(sansAnim) {
+      var avant = {}, anime = !sansAnim && box.isConnected && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (anime) ordreN.forEach(function (u) { var r = N[u].el.getBoundingClientRect(); if (r.width) avant[u] = { x: r.left, y: r.top }; });
+      if (repere.parentNode) repere.remove();
+      (function tour(l, cont) {
+        ranger(cont, l.map(function (u) { return N[u].el; }));
+        l.forEach(function (u) { if (N[u].p.c) tour(N[u].enfants, N[u].corps); });
+      })(pile, pileEl);
+      ordreN.forEach(function (u) { var n = N[u]; if (!n.sorti) { if (n.el.parentNode !== cases[u]) cases[u].appendChild(n.el); if (n.p.c) ranger(n.corps, []); } cases[u].classList.toggle('qs-absente', n.sorti); });
+      for (var j in J) { var d = J[j], c = d.lieu ? d.lieu.n.trous[d.lieu.k] : casesJ[j]; if (d.el.parentNode !== c) c.appendChild(d.el); casesJ[j].classList.toggle('qs-absente', !!d.lieu); }
+      ordreN.forEach(function (u) { var n = N[u]; for (var k in (n.trous || {})) { n.trous[k].classList.toggle('rempli', n.vals[k] != null); n.trous[k].classList.toggle('vise', !!vise && vise.n === n && vise.k === +k); }
+        n.el.classList.toggle('choisi', !fige && choisi === u && n.sorti); if (n.corps) n.corps.classList.toggle('qs-creux', !n.enfants.length); });
+      Array.prototype.forEach.call(reserve.querySelectorAll('.qs-groupe'), function (g) { g.hidden = !g.querySelector('.qs-case:not(.qs-absente)'); });
+      reserve.classList.toggle('epuisee', !reserve.querySelector('.qs-case:not(.qs-absente)'));
+      vide.hidden = pile.length > 0; if (!pile.length) pileEl.appendChild(vide);
+      bVider.hidden = fige || !pile.length;
+      if (!fige && pile.length && !(curseur.dans == null && curseur.i > 0 && N[pile[Math.min(curseur.i, pile.length) - 1]].p.g === 'fin')) {   // le repère : où se posera un bloc touché
+        var cL = listeDe(curseur.dans), cE = curseur.dans == null ? pileEl : N[curseur.dans].corps;
+        curseur.i = Math.min(curseur.i, cL.length); cE.insertBefore(repere, cE.children[curseur.i] || null);
+      }
+      ordreN.forEach(function (u) { tracer(N[u]); });
+      if (!anime) return;
+      var dep = {};
+      ordreN.forEach(function (u) { if (!avant[u]) return; var r = N[u].el.getBoundingClientRect(); if (r.width) dep[u] = { x: avant[u].x - r.left, y: avant[u].y - r.top }; });
+      ordreN.forEach(function (u) {
+        if (!dep[u] || !N[u].el.animate) return;
+        var p = N[u].el.parentNode && N[u].el.parentNode.closest('.qs-bloc'), dp = p && dep[p.dataset.u] || { x: 0, y: 0 }, x = dep[u].x - dp.x, y = dep[u].y - dp.y;
+        if (Math.abs(x) + Math.abs(y) < 2 || glisse && glisse.fantome && glisse.n && glisse.n.u === u) return;
+        N[u].el.animate([{ transform: 'translate(' + x + 'px,' + y + 'px)' }, { transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      });
+    }
+    function annoncer(t) { dire.textContent = t; }
+    function effacer() {
+      Array.prototype.forEach.call(box.querySelectorAll('.qs-faux, .qs-bas-faux, .qs-trop, .qs-trou-vide'), function (e) { e.classList.remove('qs-faux', 'qs-bas-faux', 'qs-trop', 'qs-trou-vide'); });
+    }
+
+    /* ---- toucher, clavier ---- */
+    function toucher(n, ev) {
+      if (fige) return;
+      if (!n.sorti) { placer(n.u, { dans: curseur.dans, i: curseur.i }); maj(); annoncer('Bloc posé : ' + n.nom); montrerBloc(n); return; }
+      var bas = n.bas && ev && ev.target && n.bas.contains(ev.target), w = parentDe(n.u);
+      choisi = n.u; curseur = n.p.c && !bas ? { dans: n.u, i: 0 } : { dans: w.dans, i: w.i + 1 };
+      maj(true);
+    }
+    function montrerBloc(n) {                         // téléphone : le bloc posé reste visible au-dessus de la réserve
+      var r = n.el.getBoundingClientRect(), bas = empile() ? reserve.getBoundingClientRect().top : innerHeight;
+      if (r.bottom > bas - 16) window.scrollBy({ top: r.bottom - bas + 40, behavior: 'smooth' });
+    }
+    function clavier(ev, n) {
+      if (fige) return;
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toucher(n, null); n.el.focus({ preventScroll: true }); }
+      else if ((ev.key === 'Delete' || ev.key === 'Backspace') && n.sorti) { ev.preventDefault(); retirer(n.u); annoncer('Bloc retiré.'); n.el.focus({ preventScroll: true }); }
+      else if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && n.sorti) {
+        ev.preventDefault();
+        var l = []; (function tour(liste, dans) { for (var i = 0; i <= liste.length; i++) { l.push({ dans: dans, i: i }); if (i < liste.length && liste[i] !== n.u) { if (N[liste[i]].p.c) tour(N[liste[i]].enfants, liste[i]); } } })(pile, null);
+        var w = parentDe(n.u), k = -1; l.forEach(function (o, i) { if (o.dans === w.dans && o.i === w.i) k = i; });
+        k += ev.key === 'ArrowDown' ? 2 : -1;         // la place juste après le bloc est la sienne
+        if (l[k]) { placer(n.u, l[k], true); maj(); n.el.focus({ preventScroll: true }); annoncer('Bloc déplacé.'); }
+      }
+    }
+
+    /* ---- glisser ---- */
+    function empile() { return getComputedStyle(box).getPropertyValue('--qs-empile').trim() === '1'; }
+    function ecouter(e, quoi) {
+      e.addEventListener('pointerdown', function (ev) {
+        if (fige || glisse || (ev.button != null && ev.button > 0) || ev.target.closest('.qs-menu, .qs-oter')) return;
+        var o = quoi(); if (o.bloc && (ev.target.closest('.qs-bloc') !== e || ev.target.closest('.qs-jeton'))) return;   // le plus intérieur
+        if (o.bloc && ev.target.closest('.qs-trou')) return;
+        glisse = { e: e, n: o.bloc, j: o.jeton, id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, doigt: ev.pointerType === 'touch', cible: ev.target };
+        try { e.setPointerCapture(ev.pointerId); } catch (x) {}
+        if (glisse.doigt && !ev.target.closest('.qs-prise') && !o.jeton) glisse.attente = setTimeout(function () { if (glisse && !glisse.fantome) { if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {} partir(); } }, 210);
+      });
+      e.addEventListener('pointermove', function (ev) {
+        var g = glisse; if (!g || g.e !== e || ev.pointerId !== g.id) return;
+        g.x = ev.clientX; g.y = ev.clientY;
+        if (!g.fantome) {
+          var d = Math.hypot(g.x - g.x0, g.y - g.y0);
+          if (g.attente != null) { if (d > 9) finir(false); return; }      // le doigt fait défiler la page
+          if (d < 5) return;
+          partir();
+        }
+        ev.preventDefault(); suivre();
+      });
+      e.addEventListener('pointerup', function (ev) {
+        var g = glisse; if (!g || g.e !== e || ev.pointerId !== g.id) return;
+        if (g.fantome) { finir(true); return; }
+        clearTimeout(g.attente); glisse = null;
+        if (g.j) toucherJeton(g.j); else toucher(g.n, { target: g.cible });
+      });
+      e.addEventListener('pointercancel', function () { if (glisse && glisse.e === e) finir(false); });
+      e.addEventListener('touchmove', function (ev) { if (glisse && glisse.fantome && ev.cancelable) ev.preventDefault(); }, { passive: false });
+      e.addEventListener('contextmenu', function (ev) { if (glisse) ev.preventDefault(); });
+    }
+    function partir() {
+      var g = glisse, r = g.e.getBoundingClientRect(); clearTimeout(g.attente); g.attente = null;
+      fermerMenu(); effacer(); vise = null;
+      g.dx = g.x0 - r.left; g.dy = g.y0 - r.top; g.w = r.width; g.h = r.height; g.reserve = g.n ? !g.n.sorti : !g.j.lieu;
+      g.fantome = el('div', 'qs-fantome'); var c = g.e.cloneNode(true); c.classList.remove('choisi'); c.removeAttribute('tabindex');
+      Array.prototype.forEach.call(c.querySelectorAll('.qs-repere'), function (x) { x.remove(); });
+      g.fantome.appendChild(c); g.fantome.style.width = r.width + 'px'; g.fantome.style.fontSize = getComputedStyle(g.e).fontSize;
+      box.classList.add('qs-glisse', g.n ? 'qs-glisse-bloc' : 'qs-glisse-jeton'); if (repere.parentNode) repere.remove();
+      box.style.minHeight = box.offsetHeight + 'px';      // la page garde sa hauteur pendant le geste
+      g.e.classList.add(g.n && g.n.sorti ? 'qs-parti' : 'qs-pris');
+      document.body.appendChild(g.fantome); document.body.classList.add('qs-en-cours');
+      if (g.n) { if (g.n.sorti && pile.length === 1 && pile[0] === g.n.u) { pileEl.appendChild(vide); vide.hidden = false; } mesurerPlaces(); ombre.style.setProperty('--qs-large', Math.max(90, Math.min(r.width, 420)) + 'px'); }
+      suivre();
+    }
+    function mesurerPlaces() {
+      var g = glisse; g.places = [];
+      (function tour(l, cont, dans) {
+        var vus = l.filter(function (u) { return u !== g.n.u; }), rc = cont.getBoundingClientRect(), y = rc.top + 2;
+        vus.forEach(function (u, i) {
+          var r = N[u].el.getBoundingClientRect(); g.places.push({ dans: dans, i: l.indexOf(u), x: rc.left + scrollX, y: r.top + scrollY, avant: N[u].el, cont: cont });
+          y = r.bottom; if (N[u].p.c) tour(N[u].enfants, N[u].corps, u);
+        });
+        g.places.push({ dans: dans, i: l.length, x: rc.left + scrollX, y: y + scrollY, avant: null, cont: cont });
+      })(pile, pileEl, null);
+    }
+    function suivre() {
+      var g = glisse; if (!g || !g.fantome) return;
+      g.fantome.style.transform = 'translate(' + (g.x - g.dx) + 'px,' + (g.y - g.dy) + 'px) rotate(' + (g.n ? 1.2 : 0) + 'deg)';
+      if (g.j) {
+        var mieux = null, md = 46;
+        Array.prototype.forEach.call(box.querySelectorAll('.qs-trou'), function (t) {
+          var r = t.getBoundingClientRect(); if (!r.width) return;
+          var ex = Math.max(r.left - g.x, 0, g.x - r.right), ey = Math.max(r.top - g.y, 0, g.y - r.bottom), d = Math.hypot(ex, ey);
+          if (d < md) { md = d; mieux = t; }
+          t.classList.remove('vise');
+        });
+        g.trou = mieux; if (mieux) mieux.classList.add('vise');
+      } else {
+        var a = atelier.getBoundingClientRect(), rr = reserve.getBoundingClientRect(), gx = g.x - g.dx, gy = g.y - g.dy, best = null, bd = Infinity;
+        var surReserve = g.x > rr.left && g.x < rr.right && g.y > rr.top && g.y < rr.bottom;
+        var dans = !surReserve && gx + Math.min(g.w, 120) > a.left - 10 && Math.min(gx, g.x) < a.right && g.y > a.top - 50 && g.y < a.bottom + 90;
+        if (dans) g.places.forEach(function (p) {
+          var d = Math.abs(gy - (p.y - scrollY)) + 0.45 * Math.abs(gx - (p.x - scrollX));
+          if (d < bd) { bd = d; best = p; }
+        });
+        if (best !== g.place) { g.place = best; if (best) best.cont.insertBefore(ombre, best.avant); else ombre.remove(); }
+        reserve.classList.toggle('qs-accueille', !best && !g.reserve);
+      }
+      // près d'un bord, la page défile, seulement si la pile continue de ce côté
+      var at = atelier.getBoundingClientRect(), bas = empile() ? Math.min(innerHeight, reserve.getBoundingClientRect().top) : innerHeight, v = 0;
+      if (g.x > at.left && g.x < at.right) { if (g.y < 96 && at.top < 60) v = -9; else if (g.y > bas - 46 && g.y < bas + (empile() ? 0 : 60) && at.bottom > bas + 6) v = 9; }
+      if (v && !g.defile) g.defile = setInterval(function () { if (!glisse || !glisse.v) return; window.scrollBy({ top: glisse.v, behavior: 'instant' }); suivre(); }, 16);
+      g.v = v; if (!v && g.defile) { clearInterval(g.defile); g.defile = null; }
+    }
+    function finir(poser) {
+      var g = glisse; if (!g) return; clearTimeout(g.attente); clearInterval(g.defile);
+      if (g.fantome) {
+        var f = g.fantome.getBoundingClientRect(), u = g.n && g.n.u;
+        ombre.remove(); box.style.minHeight = ''; g.e.classList.remove('qs-parti', 'qs-pris'); reserve.classList.remove('qs-accueille');
+        document.body.classList.remove('qs-en-cours'); box.classList.remove('qs-glisse', 'qs-glisse-bloc', 'qs-glisse-jeton');
+        if (poser && g.n) { if (g.place) { placer(u, { dans: g.place.dans, i: g.place.i }, g.n.sorti); annoncer('Bloc posé.'); } else if (g.n.sorti) retirer(u); }
+        if (poser && g.j) { if (g.trou) { var h = g.trou.closest('.qs-bloc'); poserJeton(g.j, N[h.dataset.u], +g.trou.dataset.k); } else { oterJeton(g.j); effacer(); } }
+        maj();
+        g.fantome.remove();
+        var r = g.e.getBoundingClientRect();         // le bloc lâché rejoint sa place depuis le doigt
+        if (g.e.animate && r.width && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) g.e.animate([{ transform: 'translate(' + (f.left - r.left) + 'px,' + (f.top - r.top) + 'px)' }, { transform: 'none' }], { duration: 150, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
+      }
+      glisse = null;
+    }
+
+    /* ---- montage ---- */
+    var parFam = {};
+    q.pieces.forEach(function (p) { for (var k = 0; k < (p.n || 1); k++) (parFam[p.g] = parFam[p.g] || []).push(noeud(p, k)); });
+    SCR_FAMILLES.forEach(function (f) {
+      if (!parFam[f[0]]) return;
+      var g = el('div', 'qs-groupe'); g.appendChild(el('p', 'qs-famille qs-' + f[0], f[1]));
+      melanger(parFam[f[0]]).forEach(function (n) { var c = el('div', 'qs-case'); cases[n.u] = c; c.appendChild(n.el); g.appendChild(c); });
+      reserve.appendChild(g);
+    });
+    if (q.jetons && q.jetons.length) {
+      var gj = el('div', 'qs-groupe qs-groupe-jetons'); gj.appendChild(el('p', 'qs-famille qs-pastilles', 'Pastilles à glisser dans un trou'));
+      var lj = el('div', 'qs-jetons'); melanger(q.jetons).forEach(function (d) { var j = jeton(d), c = el('span', 'qs-case'); casesJ[d.id] = c; c.appendChild(j.el); lj.appendChild(c); });
+      gj.appendChild(lj);
+      var g1 = Array.prototype.filter.call(reserve.children, function (g) { return g.querySelector('.qs-trou'); })[0];      // juste au-dessus des blocs à trous
+      reserve.insertBefore(gj, g1 || reserve.firstChild);
+    }
+    reserve.appendChild(el('p', 'qs-epuisee', 'Tous les blocs sont posés.'));
+    rendre(box); ajusterFormules(reserve);
+    function assembler(sol) {                          // la réponse au format [[id, clés, contenus], …] → la pile
+      var pris = {};
+      return (sol || []).map(function mettre(x) {
+        var k = 0; while (pris[x[0] + (k ? '~' + k : '')]) k++;
+        var n = N[x[0] + (k ? '~' + k : '')]; pris[n.u] = 1; n.sorti = true;
+        (x[1] || []).forEach(function (v, i) { if (v == null) return; if (n.menus && n.menus[i]) regler(n, i, v); else if (J[v]) { oterJeton(J[v]); J[v].lieu = { n: n, k: i }; n.vals[i] = v; } });
+        n.enfants = (x[2] || []).map(mettre);
+        return n.u;
+      });
+    }
+    function toutRetirer() { pile.slice().forEach(function (u) { retirer(u); }); for (var j in J) oterJeton(J[j]); ordreN.forEach(function (u) { var n = N[u]; for (var k in (n.menus || {})) regler(n, k, null); }); curseur = { dans: null, i: 0 }; choisi = null; vise = null; }
+    if (q.depart) { pile = assembler(q.depart); curseur = { dans: null, i: pile.length }; }
+    bVider.addEventListener('click', function () { if (fige) return; toutRetirer(); maj(); annoncer('Tous les blocs sont retirés.'); });
+    if (suivi) { suivi.observe(chapeau); ordreN.forEach(function (u) { suivi.observe(N[u].el); }); }
+    maj(true);
+    function lireListe(l) { return l.map(function (u) { var n = N[u]; return [n.p.id, n.vals.slice(), lireListe(n.enfants)]; }); }
+    function parRang() { var out = []; (function tour(l) { l.forEach(function (u) { out.push(N[u]); tour(N[u].enfants); }); })(pile); return out; }
+    var bSol = null;
+    return {
+      el: box,
+      lire: function () { fermerMenu(); return lireListe(pile); },
+      poser: function (sol) { pile = assembler(sol); curseur = { dans: null, i: pile.length }; maj(true); },      // pour les tests
+      marquer: function (r) {
+        effacer(); var l = parRang();
+        if (r.bloc != null && l[r.bloc]) {
+          var n = l[r.bloc]; n.el.classList.add(r.gris ? 'qs-trou-vide' : r.bas ? 'qs-bas-faux' : 'qs-faux');
+          var b = n.el.getBoundingClientRect(); if (b.top < 80 || b.top > innerHeight - 120) n.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+        (r.trop || []).forEach(function (k) { if (l[k]) l[k].el.classList.add('qs-trop'); });
+        if (r.etat === 'juste') { box.classList.add('qs-reussi'); l.forEach(function (n, i) { n.el.style.setProperty('--qs-i', i); }); }
+      },
+      figer: function () { fige = true; choisi = null; fermerMenu(); box.classList.add('qs-fige'); maj(true); },
+      apresCorrection: function () {                  // correction ouverte : l'assemblage peut se monter tout seul, bloc par bloc
+        if (bSol || box.classList.contains('qs-reussi')) return;
+        bSol = el('button', 'qs-lien qs-solution', 'Voir les blocs s’assembler'); bSol.type = 'button'; outils.appendChild(bSol);
+        bSol.addEventListener('click', function () {
+          if (box._film) return; effacer(); box.classList.add('qs-film');
+          var gel = fige; fige = true; toutRetirer(); maj();
+          var pas = []; (function plat(l, chemin) { (l || []).forEach(function (x) { pas.push({ x: x, chemin: chemin }); plat(x[2], chemin.concat([x])); }); })(q.solution, []);
+          var faits = [], i = 0;
+          (function tour() {
+            if (i >= pas.length) { box._film = null; box.classList.remove('qs-film'); fige = gel; maj(true); return; }
+            faits.push(pas[i++].x);
+            var garder = function (l) { return (l || []).filter(function (x) { return faits.indexOf(x) >= 0; }).map(function (x) { return [x[0], x[1], garder(x[2])]; }); };
+            ordreN.forEach(function (u) { N[u].enfants = []; N[u].sorti = false; }); for (var j in J) oterJeton(J[j]);
+            pile = assembler(garder(q.solution)); maj();
+            box._film = setTimeout(tour, 650);
+          })();
+        });
+      }
+    };
+  }
+
   /* ----- associer : une ligne par élément de gauche, les choix de droite en pastilles ----- */
   function saisieAssocier(q) {
     if (q.blocs) return saisieBlocs(q);
@@ -2840,6 +3357,7 @@
       case 'tableau': case 'arbre': return saisieGrille(q, ctx);
       case 'cases': return saisieCases(q, ctx);
       case 'exercice': return saisieExercice(q, ctx);
+      case 'scratch': return saisieScratch(q, ctx);
       case 'signes': case 'variations': return saisieSV(q, ctx);
       default: return saisieExpr(q, ctx);
     }
@@ -4278,6 +4796,10 @@
     var o = {};
     CHAMPS_RAPPORT.forEach(function (k) { if (q[k] != null && q[k] !== '') o[k] = sansImage(q[k]); });
     if (q.ligne || q.ligneSigne) o.ligneLabel = sansImage((q.ligne || q.ligneSigne).label || '');   // libellé de la ligne des signes
+    if (q.type === 'scratch') {                              // blocs : ce qui s'affiche, jamais la logique (besoins, faits)
+      o.pieces = q.pieces.map(function (p) { var x = { id: p.id, t: p.t, g: p.g }; if (p.ferme) x.ferme = p.ferme; if (p.trous) x.trous = p.trous; return x; });
+      if (q.jetons) o.jetons = q.jetons;
+    }
     if (q.figure) o.figure = /^data:image\//.test(String(q.figure)) ? empreinteFig(q.figure) : true;
     if (s && s.ordre) o.ordre = s.ordre.slice();            // QCM : ordre des propositions vu par l'élève (lettres A, B…)
     if (s && s.ordreD) o.ordreD = s.ordreD.slice();         // associer : ordre des pastilles
@@ -4573,6 +5095,8 @@
         + aCompleter.map(function (i) { return ' Question ' + (i + 1) + ' : ' + r.parties[i].msg; }).join(''));
       c._msg.classList.add('info'); return;
     }
+    if (q.type === 'scratch' && r.incomplet) r = { etat: 'faux', msg: r.msg, part: r.part };      // noté : une démonstration inachevée compte pour sa part
+    if (q.type === 'scratch' && r.trop) r = { etat: 'juste' };                                    // un bloc inutile n'enlève rien
     if (r.etat === 'lecture') { ecrireMsg(c._msg, r.msg); c._msg.classList.add('info'); return; }
     e.repondue = true; e.res = r; e.rep = rep;
     e.brute = c._saisie ? rep : (c._lire && c._lire.valeurs ? c._lire.valeurs() : null);   // rapport détaillé (17 nov. 2026)
@@ -4845,7 +5369,7 @@
     verifierCercle: verifierCercle, cercleSVG: cercleSVG,                                  // Première CH08 (23 déc. 2026)
     verifierDroite: verifierDroite, verifierInegalite: verifierInegalite, lireInegalite: lireInegalite,   // 2nde CH01 (9 déc. 2026)
     // TOUS les types (quiz de chapitre, 14 nov. 2026) : réponse au format de reponseAttendue(q), voir la section 2 bis
-    verifierReponse: verifierReponse, reponseAttendue: reponseAttendue,
+    verifierReponse: verifierReponse, reponseAttendue: reponseAttendue, verifierScratch: verifierScratch, scrJuger: scrJuger,
     // pour les tests : monter un quiz sans tuile, découper une correction en étapes
     monter: function (r, def, opts) { return (r._quiz = new Quiz(r, def, opts)); }, etapes: construireEtapes, tirageEquilibre: tirageEquilibre, pointsCases: pointsCases, pointQuestion: pointQuestion,
     pointsGrille: pointsGrille, detailGrille: detailGrille, pointsReponse: pointsReponse, attenduRapport: attenduRapport,

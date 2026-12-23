@@ -21,6 +21,11 @@
               { id: '2nde-ch03-devfact', titre: 'Seconde · Chapitre 3 · Développer et factoriser' },
               { id: 'term-ch02-quiz', titre: 'Terminale spécialité · Chapitre 2 · Suites : rappels, récurrence et limites' },
               { id: 'term-ch05-quiz', titre: 'Terminale spécialité · Chapitre 5 · Compléments sur la dérivation' }];
+  // CHOIX PAR CLASSE (M. Colin, 23 déc. 2026 : « il y a trop de quiz » dans la liste) : un bouton par classe (début de
+  // l'intitulé, avant le premier « · ») ; la liste déroulante ne garde que les quiz de cette classe, rangés par chapitre,
+  // les quiz notés d'abord, puis ceux en entraînement (d'après « notes » de notes-modes.json).
+  // TRI (même demande) : un clic sur un en-tête du tableau trie par cette colonne, un second clic inverse l'ordre.
+  var CLASSES = ['Seconde', 'Première spécialité', 'Première spécifique', 'Terminale spécialité'];
   var S = crypto.subtle, cle = null, donnees = [], onglet = 'resultats', ouvert = null, FIGS = {};
   var $ = function (id) { return document.getElementById(id); };
   function octets(b) { var t = atob(b), u = new Uint8Array(t.length); for (var k = 0; k < t.length; k++) u[k] = t.charCodeAt(k); return u; }
@@ -149,7 +154,7 @@
   function couleur(x, repondue) { return repondue === false ? 'nt-sans' : x === 1 ? 'nt-juste' : x > 0 ? 'nt-partiel' : 'nt-faux'; }
   function dateFr(iso) { var d = new Date(iso); return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   function duree(s) { var m = Math.floor(s / 60); return m + ' min ' + String(s % 60).padStart(2, '0') + ' s'; }
-  function justes(r) { return (r.questions || []).filter(function (q) { return q.points === 1; }).length + ' / ' + r.total; }
+  function justes(r) { return nbJustes(r) + ' / ' + r.total; }
   function cleP(r) { return r.pseudo.toLowerCase(); }
   function selection() {
     var f = $('cherche').value.trim().toLowerCase(), v = $('vue').value;
@@ -163,6 +168,35 @@
       l = Object.keys(m).map(function (k) { return m[k]; });
     }
     return l.sort(function (a, b) { return cleP(a) < cleP(b) ? -1 : cleP(a) > cleP(b) ? 1 : (a.fin < b.fin ? -1 : 1); });
+  }
+
+  /* ======================= Tri du tableau (M. Colin, 23 déc. 2026) ======================= */
+  // sens : ordre du premier clic (1 croissant, -1 décroissant) : meilleures notes, plus de questions justes et tentatives
+  // les plus récentes d'abord ; à égalité, par pseudo puis par date. Les deux CSV suivent l'ordre affiché.
+  function instant(r) { var t = Date.parse(r.fin); return isFinite(t) ? t : 0; }
+  function nbJustes(r) { return (r.questions || []).filter(function (q) { return q.points === 1; }).length; }
+  function parPseudo(a, b) { return natur(cleP(a), cleP(b)); }
+  var COLONNES = {
+    pseudo: { sens: 1, cmp: parPseudo },
+    note: { sens: -1, cmp: function (a, b) { return a.note - b.note; } },
+    justes: { sens: -1, cmp: function (a, b) { return nbJustes(a) - nbJustes(b); } },
+    etat: { sens: 1, cmp: function (a, b) { return (a.statut === 'quitté') - (b.statut === 'quitté') || (a.statut === 'quitté' ? b.repondues - a.repondues : 0); } },
+    date: { sens: -1, cmp: function (a, b) { return instant(a) - instant(b); } },
+    duree: { sens: 1, cmp: function (a, b) { return a.duree - b.duree; } }
+  };
+  var triCol = 'pseudo', triSens = 1;
+  function selectionTriee() {
+    return selection().sort(function (a, b) { return triSens * COLONNES[triCol].cmp(a, b) || parPseudo(a, b) || instant(a) - instant(b); });
+  }
+  function entetes() {
+    Array.prototype.forEach.call(document.querySelectorAll('.nt-table th[data-tri]'), function (th) {
+      var actif = th.dataset.tri === triCol;
+      if (actif) th.setAttribute('aria-sort', triSens > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+    });
+  }
+  function trier(col) {
+    if (col === triCol) triSens = -triSens; else { triCol = col; triSens = COLONNES[col].sens; }
+    afficher();
   }
 
   /* ======================= HTML sûr ======================= */
@@ -373,7 +407,8 @@
 
   /* ======================= Tableau des résultats ======================= */
   function afficher() {
-    var l = selection(), tb = $('lignes');
+    var l = selectionTriee(), tb = $('lignes');
+    entetes();
     var pseudos = Object.create(null); donnees.forEach(function (r) { pseudos[cleP(r)] = 1; });
     $('resume').textContent = donnees.length + ' tentative' + (donnees.length > 1 ? 's' : '') + ' · ' + Object.keys(pseudos).length + ' pseudo' + (Object.keys(pseudos).length > 1 ? 's' : '')
       + (ignores ? ' · ' + ignores + ' paquet' + (ignores > 1 ? 's' : '') + ' illisible' + (ignores > 1 ? 's' : '') + ' ou démesuré' + (ignores > 1 ? 's' : '') + ' ignoré' + (ignores > 1 ? 's' : '') : '');
@@ -716,7 +751,7 @@
   // CSV des résultats : colonnes d'avant inchangées (pseudo … q1 … qn « repère : points »), puis la réponse de l'élève à
   // chaque question (r1 … rn, ajoutées le 17 nov. 2026)
   function csv() {
-    var l = selection(), n = Math.max.apply(null, [0].concat(l.map(function (r) { return (r.questions || []).length; })));
+    var l = selectionTriee(), n = Math.max.apply(null, [0].concat(l.map(function (r) { return (r.questions || []).length; })));
     var tete = ['pseudo', 'note_sur_20', 'questions_justes', 'etat', 'debut', 'fin', 'duree_s'], k;
     for (k = 1; k <= n; k++) tete.push('q' + k);
     for (k = 1; k <= n; k++) tete.push('r' + k);
@@ -738,7 +773,7 @@
     // numéro « Q5.2 » et points « 2/3 pt » : du texte, jamais une date pour Excel ; points_decimaux : le nombre (0,6667)
     var tete = ['pseudo', 'fin', 'etat', 'numero', 'repere', 'theme', 'type', 'enonce', 'reponse_eleve', 'bonne_reponse', 'points', 'erreur_reperee', 'points_decimaux'];
     var lignes = [tete.join(';')];
-    selection().forEach(function (r) {
+    selectionTriee().forEach(function (r) {
       (r.questions || []).forEach(function (d, i) {
         if (!d) return;
         var base = [r.pseudo, dateFr(r.fin), etat(r)], ptsT = function (x) { return pts(x) + ' pt'; };
@@ -771,19 +806,61 @@
     }, function () { m.textContent = auto ? '' : 'Mot de passe incorrect.'; });
   }
   var ID_QUIZ = /^[a-z0-9-]{3,60}$/;                 // même filtre que le Worker
+  var liste = [], notes = null, classe = '', vu = Object.create(null);   // vu : dernier quiz consulté de chaque classe
   function ajouterQuiz(q) {
-    if (!q || typeof q.id !== 'string' || !ID_QUIZ.test(q.id)) return;
-    if (Array.prototype.some.call($('quiz').options, function (o) { return o.value === q.id; })) return;
-    var o = document.createElement('option'); o.value = q.id; o.textContent = String(q.titre || q.id).slice(0, 200); $('quiz').appendChild(o);
+    if (!q || typeof q.id !== 'string' || !ID_QUIZ.test(q.id) || liste.some(function (x) { return x.id === q.id; })) return;
+    var t = String(q.titre || q.id).slice(0, 200), k = t.indexOf(' · ');
+    liste.push({ id: q.id, classe: k > 0 ? t.slice(0, k) : 'Autres quiz', nom: k > 0 ? t.slice(k + 3) : t });
+  }
+  function peindreChoix(id) {                      // les boutons de classe et la liste, le quiz « id » choisi (sans rien charger)
+    var q = liste.filter(function (x) { return x.id === id; })[0] || liste[0], rang = function (c) { var r = CLASSES.indexOf(c); return r < 0 ? CLASSES.length : r; };
+    classe = q.classe; vu[classe] = q.id;
+    var cs = []; liste.forEach(function (x) { if (cs.indexOf(x.classe) < 0) cs.push(x.classe); });
+    cs.sort(function (a, b) { return rang(a) - rang(b) || natur(a, b); });
+    var z = $('classes'), s = $('quiz'); s.textContent = '';
+    if (z.children.length !== cs.length) {         // boutons redessinés seulement si une classe s'ajoute (défilement et focus gardés)
+      z.textContent = '';
+      cs.forEach(function (c) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = c;
+        b.addEventListener('click', function () { choisirClasse(c); }); z.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(z.children, function (b) { b.setAttribute('aria-pressed', b.textContent === classe ? 'true' : 'false'); });
+    var groupes = notes ? [['Quiz notés', true], ['En entraînement', false]] : [['', null]];
+    var l = rangee(classe);
+    groupes.forEach(function (g) {
+      var m = l.filter(function (x) { return g[1] === null || !!notes[x.id] === g[1]; }), o = s; if (!m.length) return;
+      if (g[0]) { o = document.createElement('optgroup'); o.label = g[0]; s.appendChild(o); }
+      m.forEach(function (x) { var p = document.createElement('option'); p.value = x.id; p.textContent = x.nom; o.appendChild(p); });
+    });
+    s.value = q.id;
+  }
+  function rangee(c) {                             // les quiz d'une classe : notés d'abord, puis par numéro de chapitre
+    return liste.filter(function (x) { return x.classe === c; })
+      .sort(function (a, b) { return notes ? !!notes[b.id] - !!notes[a.id] || natur(a.nom, b.nom) : natur(a.nom, b.nom); });
+  }
+  function choisirClasse(c) {
+    if (c === classe) return;
+    peindreChoix(vu[c] || rangee(c)[0].id);
+    charger();
   }
   QUIZ.forEach(ajouterQuiz);
+  peindreChoix(QUIZ[0].id);
   fetch('notes-modes.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     var m = j && j.quiz; if (!m || typeof m !== 'object') return;
     Object.keys(m).sort().forEach(function (page) { ajouterQuiz(m[page]); });
+    if (Array.isArray(j.notes)) {                  // un quiz noté y est désigné par sa page, ou par son identifiant
+      notes = Object.create(null);
+      j.notes.forEach(function (p) { notes[p] = true; if (m[p] && typeof m[p].id === 'string') notes[m[p].id] = true; });
+    }
+    peindreChoix($('quiz').value);
   }).catch(function () {});
   $('formulaire').addEventListener('submit', function (e) { e.preventDefault(); entrer($('mdp').value); });
-  $('quiz').addEventListener('change', charger); $('actualiser').addEventListener('click', charger);
+  $('quiz').addEventListener('change', function () { vu[classe] = $('quiz').value; charger(); }); $('actualiser').addEventListener('click', charger);
   $('vue').addEventListener('change', afficher); $('cherche').addEventListener('input', afficher);
+  Array.prototype.forEach.call(document.querySelectorAll('.nt-table th[data-tri]'), function (th) {
+    th.addEventListener('click', function () { trier(th.dataset.tri); });   // le bouton de l'en-tête sert au clavier
+  });
   $('csv').addEventListener('click', csv); $('csv-detail').addEventListener('click', csvDetail);
   $('onglet-resultats').addEventListener('click', function () { choisirOnglet('resultats'); });
   $('onglet-stats').addEventListener('click', function () { choisirOnglet('stats'); });

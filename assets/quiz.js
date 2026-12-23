@@ -267,7 +267,8 @@
     function rac(m) { m = sansParentheses(m); return m.t === 'fn' && m.nom === 'sqrt' && estEntier(m.a) && evaluer(m.a, {}) > 1 && sansCarre(evaluer(m.a, {})); }
     if (rac(n)) return true;
     if (n.t === '*' && estEntier(n.a) && rac(n.b)) return true;
-    if (n.t === '/' && (rac(n.a) || (n.a.t === '*' && estEntier(n.a.a) && rac(n.a.b))) && estEntier(n.b)) return true;
+    var h = n.t === '/' ? sansSigne(n.a) : null;     // « (−√2)/2 » : le signe au numérateur est permis (23 déc. 2026)
+    if (h && (rac(h) || (h.t === '*' && estEntier(h.a) && rac(h.b))) && estEntier(n.b)) return true;
     return false;
   }
   function coefRadical(n) {                    // q√k : coefficient décimal ou fraction irréductible (0,4√6, 2/5 √6, 2 × (√6 / 5)), √k simplifié
@@ -1331,6 +1332,51 @@
       w.appendChild(document.createTextNode((m[1] ? '\u00a0' : '') + m[2])); t.nodeValue = t.nodeValue.slice(m[0].length);
     });
   }
+  /* Une formule d'un énoncé plus large que l'écran (téléphone) faisait défiler l'énoncé sans que rien ne le montre : elle était lue
+     coupée. Elle baisse jusqu'à tenir sur la ligne (23 déc. 2026) ; sous 0,6 em, le défilement reste. Un tableau trop large de même. */
+  function suivreLargeur(z, mesurer) {             // à l'affichage, à chaque nouvelle largeur, et quand une formule change de taille (les
+    var vue = 0, ro = null, demande = 0;           // polices des formules arrivent après l'affichage : la première mesure était trop courte)
+    function faire() { demande = 0; if (z.isConnected && z.clientWidth) mesurer(); }
+    function voir() { if (!demande) demande = requestAnimationFrame(faire); }
+    if (window.ResizeObserver) {
+      ro = new ResizeObserver(function (l) {
+        var W = z.clientWidth, autre = l.some(function (e) { return e.target !== z; });
+        if (W && (autre || W !== vue)) { vue = W; voir(); }
+      });
+      ro.observe(z);
+      Array.prototype.forEach.call(z.querySelectorAll('.ML__latex'), function (m) { if (!m.parentElement.closest('.ML__latex')) ro.observe(m.parentElement); });
+    } else window.addEventListener('resize', voir);
+    faire();
+  }
+  function ajusterFormules(z) {
+    function dedans(b) { var s = getComputedStyle(b); return b.clientWidth - (parseFloat(s.paddingLeft) || 0) - (parseFloat(s.paddingRight) || 0); }
+    suivreLargeur(z, function () {
+      var fs = [];
+      Array.prototype.forEach.call(z.querySelectorAll('.ML__latex'), function (m) {
+        if (m.parentElement.closest('.ML__latex') || m.closest('svg, table, .qz-arbre, .qz-tab-cadre')) return;
+        var w = m.parentElement; if (w.querySelectorAll('.ML__latex').length !== 1) return;
+        var u = w.closest('.qv-insec') || w, b = u.parentElement;
+        while (b && b !== z && getComputedStyle(b).display.indexOf('inline') === 0) b = b.parentElement;
+        w.style.fontSize = ''; fs.push({ w: w, u: u, b: b || z, f: 1 });
+      });
+      for (var n = 0; n < 4; n++) {
+        var ms = fs.map(function (x) { return dedans(x.b) / Math.max(1, x.u.getBoundingClientRect().width); }), encore = false;
+        fs.forEach(function (x, i) {
+          if (ms[i] >= 1 || x.f <= 0.601) return;
+          x.f = Math.max(0.6, x.f * ms[i] * 0.985); x.w.style.fontSize = x.f.toFixed(3) + 'em'; encore = true;
+        });
+        if (!encore) break;
+      }
+      Array.prototype.forEach.call(z.querySelectorAll('.qz-code'), function (c) {          // un programme de même (jusqu'à 0,78)
+        c.style.fontSize = ''; var base = parseFloat(getComputedStyle(c).fontSize), f = 1;
+        for (var k = 0; k < 4 && c.scrollWidth > c.clientWidth + 1 && f > 0.781; k++) { f = Math.max(0.78, f * c.clientWidth / c.scrollWidth * 0.985); c.style.fontSize = (base * f).toFixed(2) + 'px'; }
+      });
+      Array.prototype.forEach.call(z.querySelectorAll('.quiz-table'), function (tb) {
+        tb.style.fontSize = ''; var l = tb.parentElement.clientWidth, f = 1, base = parseFloat(getComputedStyle(tb).fontSize);
+        for (var k = 0; k < 4 && tb.offsetWidth > l + 1 && f > 0.701; k++) { f = Math.max(0.7, f * l / tb.offsetWidth * 0.985); tb.style.fontSize = (base * f).toFixed(2) + 'px'; }
+      });
+    });
+  }
   function melanger(t) { t = t.slice(); for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = t[i]; t[i] = t[j]; t[j] = x; } return t; }
 
   /* Tirage ÉQUILIBRÉ (option equilibre d'un quiz à réglages, 15 nov. 2026) : chaque sous-banque (même banque, même
@@ -1413,7 +1459,7 @@
     figuresLecture(q, enonce);                     // arbre / tableau en lecture seule (quiz de chapitre, 14 nov. 2026)
     var apresFigure = q.enonceApres && (q.type === 'arbre' || q.type === 'tableau');   // la suite de l'énoncé vient après la figure à compléter
     if (q.enonceApres && !apresFigure) enonce.appendChild(el('div', 'quiz-enonce-apres', q.enonceApres));
-    c.appendChild(enonce); rendre(enonce);
+    c.appendChild(enonce); rendre(enonce); ajusterFormules(enonce);
     var zone = el('div', 'quiz-zone'); c.appendChild(zone);
     function entree(mf) { mf.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); self.valider(n); } }); return mf; }
     var lire;
@@ -1421,7 +1467,7 @@
       var s = saisiePour(q, { label: 'question ' + (n + 1), valider: function () { self.valider(n); },
         champ: function (classe, aria) { return nouveauChamp(classe, aria); } });
       zone.appendChild(s.el); c._saisie = s;
-      if (apresFigure) { var ea = el('div', 'quiz-enonce-apres', q.enonceApres); zone.appendChild(ea); rendre(ea); }
+      if (apresFigure) { var ea = el('div', 'quiz-enonce-apres', q.enonceApres); zone.appendChild(ea); rendre(ea); ajusterFormules(ea); }
       lire = s.verifier || function () { var r = verifierReponse(q, s.lire()); s.marquer(r); return r; };
     }
     else if (q.type === 'signes' || q.type === 'variations') lire = this.tableau(q, zone);
@@ -2465,6 +2511,20 @@
   }
   function figerChamps(mfs) { mfs.forEach(function (mf) { if (mf) { mf.readOnly = true; mf.classList.remove('vide'); } }); }
 
+  /* Une proposition trop large pour sa carte (téléphone) défilait sans que rien ne le montre : l'élève lisait une formule coupée.
+     Toutes les propositions de la question baissent ensemble jusqu'à tenir (23 déc. 2026) ; sous 0,66 em, le défilement reste. */
+  function ajusterPropositions(grille) {
+    suivreLargeur(grille, function () {
+      var ts = Array.prototype.slice.call(grille.querySelectorAll('.qz-prop-txt')), f = 1;
+      ts.forEach(function (e) { e.style.fontSize = ''; });
+      for (var n = 0; n < 4 && f > 0.661; n++) {
+        var r = Math.min.apply(null, ts.map(function (e) { return e.scrollWidth > e.clientWidth + 1 ? e.clientWidth / e.scrollWidth : 1; }));
+        if (r === 1) break;
+        f = Math.max(0.66, f * r * 0.985);
+        ts.forEach(function (e) { e.style.fontSize = f.toFixed(3) + 'em'; });
+      }
+    });
+  }
   /* ----- QCM : cartes à toucher (lettres A, B, C… après mélange) ----- */
   function saisieQcm(q) {
     var multi = !!q.bonnes, ordre = q.propositions.map(function (_, i) { return i; });
@@ -2485,7 +2545,7 @@
       });
       grille.appendChild(b);
     });
-    box.appendChild(grille); rendre(box);
+    box.appendChild(grille); rendre(box); ajusterPropositions(grille);
     function maj() {
       ordre.forEach(function (i) { var on = multi ? choix.indexOf(i) >= 0 : choix === i; cartes[i].classList.toggle('choisie', on); cartes[i].setAttribute('aria-pressed', on ? 'true' : 'false'); });
     }
@@ -2725,12 +2785,12 @@
       if (pa.enonceApres && !apresZ) en.appendChild(el('div', 'quiz-enonce-apres', pa.enonceApres));
       tete.appendChild(en);
       var coche = el('span', 'qz-partie-coche', '<svg viewBox="0 0 24 24" focusable="false"><path d="M6 12.5l4 4 8-9"/></svg>'); coche.setAttribute('aria-hidden', 'true');
-      tete.appendChild(coche); li.appendChild(tete); rendre(tete);
+      tete.appendChild(coche); li.appendChild(tete); rendre(tete); ajusterFormules(en);
       var s = saisiePour(pa, { label: ctx.label + ', partie ' + (i + 1), valider: ctx.valider, champ: ctx.champ });
       var z = el('div', 'qz-partie-zone'), msg = el('p', 'qz-partie-msg');
       msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
       z.appendChild(s.el); li.appendChild(z); li.appendChild(msg); box.appendChild(li);
-      if (apresZ) { var ea = el('div', 'quiz-enonce-apres', pa.enonceApres); z.appendChild(ea); rendre(ea); }
+      if (apresZ) { var ea = el('div', 'quiz-enonce-apres', pa.enonceApres); z.appendChild(ea); rendre(ea); ajusterFormules(ea); }
       parties.push({ q: pa, li: li, s: s, msg: msg, etat: '' });
     });
     function verifier() {
@@ -3294,6 +3354,9 @@
      texte ») : la taille du bloc baisse jusqu'à ce qu'il tienne ; quand la marge de droite ne laisse pas assez de place aux
      justifications (« ×3 », « on échange les membres »), elles passent SOUS la ligne qu'elles précèdent (14 nov. 2026).
      Une formule d'une phrase plus large que le volet est réduite de même. */
+  /* « Réduire les animations » (réglage du téléphone) : site.css donne alors à TOUT une transition de 0,01 ms ; la taille mesurée juste
+     après un changement était l'ancienne, et un calcul un peu trop large tombait à la moitié de sa taille (23 déc. 2026). */
+  (function () { var s = document.createElement('style'); s.textContent = '@media (prefers-reduced-motion: reduce) { .quiz-volet .qv-corps, .quiz-volet .qv-corps *, .qz-prop-txt, .qz-prop-txt *, .quiz-enonce *, .quiz-enonce-apres *, .qz-partie-enonce *, .qv-rappel-texte * { transition: none !important; } }'; document.head.appendChild(s); })();
   function ajusterLargeurs(racine, force) {
     Array.prototype.forEach.call(racine.querySelectorAll('.qv-al, .qv-disp'), function (g) {
       var W = g.clientWidth; if (!W || (g._ajuste === W && !force)) return;
@@ -4135,7 +4198,7 @@
     if (!c._etapes) c._etapes = construireEtapes(q);
     if (!c._rappel) {                             // rappel de la question (affiché sur téléphone, où le volet la recouvre)
       var d = el('details', 'qv-rappel'), s = el('summary', '', 'Rappel de la question'), z = rappelQuestion(q, c._saisie);
-      d.appendChild(s); d.appendChild(z); rendre(z); c._rappel = d;
+      d.appendChild(s); d.appendChild(z); rendre(z); ajusterFormules(z); c._rappel = d;
       d.addEventListener('toggle', function () { if (d.open) espacerFractions(z); });
     }
     v.quiz = quiz; v.n = n; v.e = c._etapes;

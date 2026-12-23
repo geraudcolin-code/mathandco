@@ -11,12 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=20261222a">
+<link rel="stylesheet" href="assets/site.css?v=20261223a">
 <link rel="stylesheet" href="assets/theme-cyber.css?v=20261118t">
 <link rel="stylesheet" href="assets/theme-pample.css?v=20261114a">
 <link rel="stylesheet" href="assets/theme-braquage.css?v=20261118a">
 <link rel="stylesheet" href="assets/theme-noel.css?v=20261211a">
-<link rel="stylesheet" href="assets/theme-cabinet.css?v=20261222a">
+<link rel="stylesheet" href="assets/theme-cabinet.css?v=20261223a">
 <link rel="stylesheet" href="assets/annales/annales.css?v=20261222c">
 <script src="assets/theme.js?v=20261222a"></script>
 </head>
@@ -117,6 +117,11 @@
             <span class="ch-tuile-titre">Automatismes</span>
             <span class="ch-tuile-pied"><span class="ch-tuile-compte">Questions au hasard</span><span class="ch-tuile-fleche">›</span></span>
           </button>
+          <button type="button" class="ch-tuile" data-ouvre="c-1ere-derivation">
+            <span class="ch-tuile-n">Quiz · spécialité</span>
+            <span class="ch-tuile-titre">Dérivation</span>
+            <span class="ch-tuile-pied"><span class="ch-tuile-compte">Questions au hasard</span><span class="ch-tuile-fleche">›</span></span>
+          </button>
           <button type="button" class="ch-tuile" data-ouvre="c-1ere-annales" data-annales-vue="date">
             <span class="ch-tuile-n">Épreuve anticipée · spécialité</span>
             <span class="ch-tuile-titre">Par date</span>
@@ -131,6 +136,10 @@
         <div class="libre-contenu" id="c-1ere-automatismes" hidden>
           <button type="button" class="ch-retour" data-retour><span>‹</span> Première</button>
           <div class="quiz" data-quiz-config="automatismes"></div>
+        </div>
+        <div class="libre-contenu" id="c-1ere-derivation" hidden>
+          <button type="button" class="ch-retour" data-retour><span>‹</span> Première</button>
+          <div class="quiz" data-quiz-config="1ere-derivation"></div>
         </div>
         <div class="libre-contenu" id="c-1ere-annales" hidden>
           <button type="button" class="ch-retour" data-retour><span>‹</span> Première</button>
@@ -176,10 +185,11 @@
 <script src="assets/annales/annales.js?v=20261222c"></script>
 <script src="assets/quiz-automatismes.js?v=20261121b"></script>
 <script src="assets/quiz-automatismes-gen.js?v=20261121b"></script>
+<script src="assets/quiz-1ere-derivation.js?v=20261223a"></script>
 <script src="assets/quiz-2nde-ch01.js?v=20261209b"></script>
 <script src="assets/quiz-2nde-calcul.js?v=20261222c"></script>
 <script src="assets/quiz-2nde-geometrie.js?v=20261222c"></script>
-<script src="assets/quiz.js?v=20261222a"></script>
+<script src="assets/quiz.js?v=20261223a"></script>
 <script defer src="assets/mathlive/mathlive.min.js"></script>
 </body>
 </html>

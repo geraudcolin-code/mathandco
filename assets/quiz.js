@@ -251,7 +251,8 @@
       return -1;
     }
     var k = pur(n); if (k > 0) return k;
-    if (n.t === '*' && (estNombre(n.a) || (n.a.t === '/' && estNombre(n.a.a) && estNombre(n.a.b)))) return pur(n.b);
+    var cf = n.t === '*' ? (n.a.t === 'neg' ? n.a.a : n.a) : null;           // « −8/3 x³ » en tête : le signe est sur la fraction (23 déc. 2026)
+    if (cf && (estNombre(n.a) || (cf.t === '/' && estNombre(cf.a) && estNombre(cf.b)))) return pur(n.b);
     if (n.t === '/' && estNombre(n.b)) { var k2 = pur(n.a); if (k2 > 0) return k2; if (n.a.t === '*' && estNombre(n.a.a)) return pur(n.a.b); }
     return -1;
   }
@@ -3344,7 +3345,7 @@
   function lettreX(q) { var v = q && q.labelX; return typeof v === 'string' && /^[a-zA-Z](?:_\{?[a-zA-Z0-9]{1,3}\}?)?$/.test(v) ? v : 'x'; }
   function tableauCorrection(q, ajouter) {
     var vari = q.type === 'variations', ls = vari ? q.ligneSigne : q.ligne, b = q.bornes || [-Infinity, Infinity], xs = [b[0]].concat(q.valeurs, [b[1]]), n = q.valeurs.length;
-    var cadre = el('div', 'quiz-tab-cadre qv-tab-cadre'), t = el('div', 'quiz-tab qv-tab' + (vari ? ' quiz-var' : '') + (vari && ls ? ' quiz-var-signe' : '') + (q.convexite ? ' qv-avec-cvx' : ''));
+    var cadre = el('div', 'quiz-tab-cadre qv-tab-cadre'), t = el('div', 'quiz-tab qv-tab' + (vari ? ' quiz-var' : '') + (vari && ls ? ' quiz-var-signe' : '') + (q.convexite ? ' qv-avec-cvx' : '') + (n >= 3 ? ' qv-tab-long' : ''));
     // une valeur de x en fraction (3π/2) : la ligne des x prend de la marge en haut et en bas (elle touchait le bord de la case)
     if (xs.some(function (x) { return /\\d?frac/.test(texTableau(x)); })) t.classList.add('qv-tab-xfrac');
     var cols = ['max-content'];

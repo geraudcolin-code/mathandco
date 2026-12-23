@@ -809,6 +809,7 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .qv-rappel-texte { padding: 0 14px 12px; }
 .qv-rappel-texte p { margin: 0 0 6px; }
 .qv-rappel-texte .quiz-figure img { max-height: 220px; }
+.qv-rappel-texte img { max-width: 100%; height: auto; }
 /* l'onglet sur le bord droit : rouvre la correction */
 .quiz-languette { position: fixed; z-index: 55; right: 0; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; padding: 16px 9px; border: 0;
   border-radius: 12px 0 0 12px; background: var(--bleu); color: #fff; font: 600 .85rem var(--f-texte); letter-spacing: .04em; cursor: pointer;
@@ -984,6 +985,7 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 @media (max-width: 520px) { .qv-dev-x .qv-dlx { white-space: normal; max-width: 5.4em; font-size: .84em; } }
 .qv-dl.avec-fl-bas2 { padding-bottom: 2.4em; }
 .qv-dfl.fois { color: #D62828; }
+.qv-dev-g > .qv-dl:has(.ML__mfrac):not(.avec-fl):not(.avec-fl2):not(.qv-dl0) { padding-top: .55em; }   /* fraction sous une fraction : un numérateur barré ne touche pas le dénominateur du dessus (1ère Dérivation, 23 déc. 2026) */
 .qv-dl.qv-dl-cadre { margin-top: 7px; margin-bottom: 6px; }   /* ligne encadrée : le cadre ne touche pas la fraction du dessus */
 .qz-case-paire { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-width: 0; }   /* étiquette + case, jamais séparées */
 .qz-case-paire > .quiz-prefixe { flex: 0 1 auto; min-width: 0; }
@@ -1371,3 +1373,5 @@ math-field.quiz-champ.qz-juste { border-color: var(--vert); border-style: solid;
 .qv-tab .tcell.tlab.tnote { flex-direction: column; align-items: flex-start; justify-content: center; max-width: 9.5em; padding-top: 4px; padding-bottom: 4px; }
 .qv-tab .tcell.tlab.tx { max-width: none; }   /* l'étiquette « x » occupe toute la colonne, même élargie par une justification */
 @media (max-width: 600px) { .qv-tab .tcell.tlab.tnote { max-width: 6.2em; } .qv-tab .qv-tnote { font-size: .7em; } }
+/* trois valeurs de x ou plus, sur téléphone : étiquettes et marges resserrées, le tableau tient dans le volet (1ère Dérivation, 23 déc. 2026) */
+@media (max-width: 520px) { .qv-tab-long .tcell.tlab, .qv-tab-long .tcell.tlab.tnote { max-width: 4.9em; font-size: .84em; padding-left: 5px; padding-right: 4px; } .qv-tab-long .tcell.tval { padding: 0 1px; } .qv-tab-long .trait-choix { width: 20px; } }

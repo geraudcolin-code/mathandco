@@ -267,7 +267,8 @@
     function rac(m) { m = sansParentheses(m); return m.t === 'fn' && m.nom === 'sqrt' && estEntier(m.a) && evaluer(m.a, {}) > 1 && sansCarre(evaluer(m.a, {})); }
     if (rac(n)) return true;
     if (n.t === '*' && estEntier(n.a) && rac(n.b)) return true;
-    if (n.t === '/' && (rac(n.a) || (n.a.t === '*' && estEntier(n.a.a) && rac(n.a.b))) && estEntier(n.b)) return true;
+    var h = n.t === '/' ? sansSigne(n.a) : null;     // « (−√2)/2 » : le signe au numérateur est permis (23 déc. 2026)
+    if (h && (rac(h) || (h.t === '*' && estEntier(h.a) && rac(h.b))) && estEntier(n.b)) return true;
     return false;
   }
   function coefRadical(n) {                    // q√k : coefficient décimal ou fraction irréductible (0,4√6, 2/5 √6, 2 × (√6 / 5)), √k simplifié
@@ -3294,6 +3295,9 @@
      texte ») : la taille du bloc baisse jusqu'à ce qu'il tienne ; quand la marge de droite ne laisse pas assez de place aux
      justifications (« ×3 », « on échange les membres »), elles passent SOUS la ligne qu'elles précèdent (14 nov. 2026).
      Une formule d'une phrase plus large que le volet est réduite de même. */
+  /* « Réduire les animations » (réglage du téléphone) : site.css donne alors à TOUT une transition de 0,01 ms ; la taille mesurée juste
+     après un changement était l'ancienne, et un calcul un peu trop large tombait à la moitié de sa taille (23 déc. 2026). */
+  (function () { var s = document.createElement('style'); s.textContent = '@media (prefers-reduced-motion: reduce) { .quiz-volet .qv-corps, .quiz-volet .qv-corps * { transition: none !important; } }'; document.head.appendChild(s); })();
   function ajusterLargeurs(racine, force) {
     Array.prototype.forEach.call(racine.querySelectorAll('.qv-al, .qv-disp'), function (g) {
       var W = g.clientWidth; if (!W || (g._ajuste === W && !force)) return;

@@ -3568,12 +3568,14 @@
   }
   function ateSuite(c) { return c && ATE.atomes[c] ? '\\((' + ATE.atomes[c] + ')\\)' : 'la suite étudiée'; }
   function ateManque(T, l, S, f) {               // hypothèses écrites nulle part : on dit leur nature, pas leur valeur
-    if (T === 'tcm' && l.every(function (x) { return x.f[0] === 'le'; }) && S.some(function (s) { return s.f[0] === 'le' && (s.f[1] === f[1] && ateVal(s.f[2]) != null || s.f[2] === f[1] && ateVal(s.f[1]) != null); }))
-      return 'Cette borne ne convient pas avec ce sens de variation : relis les hypothèses du théorème.';
+    var borne = T === 'tcm' && S.some(function (s) { return s.f[0] === 'le' && (s.f[1] === f[1] && ateVal(s.f[2]) != null || s.f[2] === f[1] && ateVal(s.f[1]) != null); });
+    if (borne && l.every(function (x) { return x.f[0] === 'le'; })) return 'Cette borne ne convient pas avec ce sens de variation : relis les hypothèses du théorème.';
+    if (T === 'ops' && /^[uvw]$/.test(f[1]) && l.some(function (x) { return x.f[0] === 'eg'; }) && S.some(function (s) { return s.f[0] === 'eg' && s.f[1] !== f[1] && s.f[2].split(/[^a-z]+/).indexOf(f[1]) >= 0; }))
+      return 'Écris d’abord cette suite en fonction des autres : \\(' + f[1] + '_n=\\ldots\\).';
     if (T === 'qn' && l.every(function (x) { return x.f[0] === 'rg'; }) && S.some(function (s) { return s.f[0] === 'rg'; })) return 'Compare à \\(-1\\) et à \\(1\\) le nombre \\(q\\) qui est dans l’expression de la suite.';
     var o = {}; l.forEach(function (x) { o[x.f[0]] = (o[x.f[0]] || 0) + 1; });
     var t = [];
-    if (o.le) t.push(T === 'tcm' ? 'un majorant ou un minorant de la suite' : o.le > 1 ? 'les inégalités' : 'une inégalité');
+    if (o.le && !borne) t.push(T === 'tcm' ? 'un majorant ou un minorant de la suite' : o.le > 1 ? 'les inégalités' : 'une inégalité');
     if (o.mono) t.push('le sens de variation de la suite'); if (o.nonb) t.push('le fait que la suite n’est pas majorée ou pas minorée');
     if (o.lim) t.push(o.lim > 1 ? 'des limites' : 'une limite'); if (o.eg) t.push('l’expression de la suite'); if (o.rg) t.push('la comparaison de \\(q\\) avec \\(-1\\) et \\(1\\)');
     return ATE_TH[T][0] + (T === 'ops' ? ' demandent' : ' demande') + ' plus d’hypothèses. Il manque ' + t.join(' et ') + '.';

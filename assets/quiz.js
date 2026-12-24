@@ -3416,6 +3416,7 @@
     if (ateEstNb(x)) { var v = ateNombre(x.slice(2)); return v == null ? null : '#' + (Math.round(v * 1e9) / 1e9); }
     if (typeof x === 'string') return x;
     var a = x[1].map(ateCle); if (a.some(function (y) { return y == null; })) return null;
+    if (x[0] === 'fois') { a = a.filter(function (y) { return y !== '#1'; }); if (a.length < 2) return a[0] || '#1'; }      // 1 × 0,8ⁿ
     if (x[0] === 'plus' || x[0] === 'fois') a.sort();
     return x[0] + '(' + a.join(';') + ')';
   }
@@ -3562,6 +3563,8 @@
     if ((T === 'qn' || T === 'ops') && f[0] === 'lim') formes().forEach(function (x) { if (!x.s.length) return; var r = ateTrouver(['lim', x.c, V], S, false, true); if (r && r.length) propose(x.s.concat(r)); });
     if (T === 'qn' && f[0] === 'lim') formes().forEach(function (x) { var t = ateArbre(x.c); if (!t || t.op !== 'pow') return; var r = V === '#0' ? un(['rg', t.a[0], 'in']) : V === '+inf' ? un(['rg', t.a[0], 'sup']) : null; if (r) propose(x.s.concat(r)); });
     if (T === 'ops' && f[0] === 'lim') formes().forEach(function (x) { var r = ateLimite(x.c, S, true); if (r.v === V && (ateArbre(x.c) || x.s.length)) propose(x.s.concat(r.sert)); });
+    if (T === 'ops' && f[0] === 'lim') S.forEach(function (s) { var t = s.f[0] === 'lim' && ateArbre(s.f[1]), l;      // lim (uₙ − 1) = 0, donc lim uₙ = 1
+      if (t && t.op === 'moins' && t.a[0] === E && ateVal(t.a[1]) != null && (l = ateOperer('plus', s.f[2], t.a[1])) && l.v === V) propose([s]); });
     if (T === 'pal' && f[0] === 'lev') { var L = []; S.forEach(function (s) { if (s.f[0] === 'le' && L.indexOf(s.f[1]) < 0) L.push(s.f[1]); if (s.f[0] === 'le' && L.indexOf(s.f[2]) < 0) L.push(s.f[2]); });
       L.forEach(function (x) { L.forEach(function (y) { if (x !== y && !(ateVal(x) != null && ateVal(y) != null)) propose(tous([['le', x, y], ['lim', x, E], ['lim', y, V]])); }); }); }
     return mieux;
@@ -3570,7 +3573,7 @@
   function ateManque(T, l, S, f) {               // hypothèses écrites nulle part : on dit leur nature, pas leur valeur
     var borne = T === 'tcm' && S.some(function (s) { return s.f[0] === 'le' && (s.f[1] === f[1] && ateVal(s.f[2]) != null || s.f[2] === f[1] && ateVal(s.f[1]) != null); });
     if (borne && l.every(function (x) { return x.f[0] === 'le'; })) return 'Cette borne ne convient pas avec ce sens de variation : relis les hypothèses du théorème.';
-    if (T === 'ops' && /^[uvw]$/.test(f[1]) && l.some(function (x) { return x.f[0] === 'eg'; }) && S.some(function (s) { return s.f[0] === 'eg' && s.f[1] !== f[1] && s.f[2].split(/[^a-z]+/).indexOf(f[1]) >= 0; }))
+    if (T === 'ops' && /^[uvw]$/.test(f[1]) && l.some(function (x) { return x.f[0] === 'eg'; }) && S.some(function (s) { return s.f[0] === 'eg' && s.f[1] !== f[1] && (s.f[1] + ' ' + s.f[2]).split(/[^a-z]+/).indexOf(f[1]) >= 0; }))
       return 'Écris d’abord cette suite en fonction des autres : \\(' + f[1] + '_n=\\ldots\\).';
     if (T === 'qn' && l.every(function (x) { return x.f[0] === 'rg'; }) && S.some(function (s) { return s.f[0] === 'rg'; })) return 'Compare à \\(-1\\) et à \\(1\\) le nombre \\(q\\) qui est dans l’expression de la suite.';
     var o = {}; l.forEach(function (x) { o[x.f[0]] = (o[x.f[0]] || 0) + 1; });
@@ -3628,6 +3631,7 @@
       for (var T in ATE_TH) if (ateConclut(T, f, K.concat(rgVrais()))) return 'L’énoncé ne le dit pas : c’est une conclusion, à démontrer dans un bloc « Donc ».';
       if (f[0] === 'rg') return 'Compare encore ce nombre à \\(-1\\) et à \\(1\\).';
       if (f[0] === 'le' && ateTrouver(['le', f[2], f[1]], K, true)) return q.suite ? relis : 'Relis l’énoncé : l’inégalité est dans l’autre sens.';
+      if (f[0] === 'mono' && K.some(function (x) { return x.f[0] === 'mono' && x.f[1] === f[1]; })) return 'Compare \\(' + f[1] + '_{n+1}\\) et \\(' + f[1] + '_n\\) : que peut-on en déduire sur le sens de variation ?';
       if (K.some(function (x) { return x.f[0] === f[0] && x.f[1] === f[1] && f[0] !== 'le'; })) return q.suite ? relis : 'Relis l’énoncé : ce n’est pas ce qu’il dit de ' + ateSuite(f[1]) + '.';
       return q.suite ? relis : 'L’énoncé ne donne pas cette information.';
     }
@@ -3638,6 +3642,7 @@
         var m = r.filter(function (x) { return !ateTrouver(x.f, S); }), apres = [];
         blocs.slice(i + 1).forEach(function (b) { if (b.b[0] === 'sait') b.e.forEach(function (e) { e.f.forEach(function (g) { apres.push({ f: g }); }); }); });
         if (m.length && m.every(function (x) { return ateTrouver(x.f, apres); })) return 'Les hypothèses doivent être écrites AVANT la conclusion.';
+        if (T === 'qn' && !m.length) return 'Écris d’abord la suite sous la forme \\(q^n\\).';
         return ateManque(T, m.length ? m : r, S, f);
       }
       if (T === 'tcm' && f[0] === 'lim' && f[2] !== 'l' && ateConclut('tcm', ['lim', f[1], 'l'], S)) return 'Ce théorème dit que la suite converge, mais il ne donne pas la valeur de sa limite : écris « convergente », ou note \\(\\ell\\) la limite.';

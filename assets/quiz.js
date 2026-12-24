@@ -327,11 +327,12 @@
       }
       return nx <= 1 && nc <= 1;
     },
-    puissance: function (n, x) {              // une seule puissance : x, x^k, ou un nombre entier puissance k
+    puissance: function (n, x, q) {           // une seule puissance : x, x^k, ou un nombre entier puissance k (option base : ce nombre-là, 24 déc. 2026)
       n = sansParentheses(n);
       if (n.t === 'var' && n.n === x) return true;
       if (n.t !== '^') return false;
       var b = sansParentheses(n.a);
+      if (q && q.base != null && !(b.t === 'num' && b.v === q.base)) return false;
       return ((b.t === 'var' && b.n === x) || (b.t === 'num' && Number.isInteger(b.v))) && estEntier(n.b);
     },
     produit: function (n) {                   // forme factorisée : un produit (ou une puissance d'une parenthèse)
@@ -342,6 +343,26 @@
     },
     factorise: function (n, x, q) { return raisonFacto(n, x, true, q && q.facteursReduits) === ''; },    // factorisé AU MAXIMUM
     factorisee: function (n, x, q) { return raisonFacto(n, x, false, q && q.facteursReduits) === ''; },  // factorisé ; un entier commun peut rester dans un facteur
+    quotient: function (n) {                  // UN SEUL quotient (24 déc. 2026) : pas de fraction ni d'exposant négatif dedans, numérateur réduit
+      n = sansSigne(n);
+      if (n.t !== '/') return false;
+      function plat(m) { return !m || typeof m !== 'object' || (m.t !== '/' && !(m.t === '^' && evaluer(m.b, {}) < 0) && plat(m.a) && plat(m.b)); }
+      function degres(m, d) {                 // monôme (produit de nombres et de puissances de lettres) : ses degrés, sinon false
+        m = sansSigne(m);
+        if (estConstante(m)) return true;
+        if (m.t === 'var') { d[m.n] = (d[m.n] || 0) + 1; return true; }
+        if (m.t === '^') { var b = sansParentheses(m.a), k = estEntier(m.b) ? evaluer(m.b, {}) : -1; if (b.t !== 'var' || k < 0) return false; d[b.n] = (d[b.n] || 0) + k; return true; }
+        return m.t === '*' && degres(m.a, d) && degres(m.b, d);
+      }
+      if (!plat(n.a) || !plat(n.b)) return false;
+      var ts = termes(sansParentheses(n.a), 1), vus = {};
+      return ts.length === 1 || ts.every(function (t) {      // numérateur : une somme de monômes tous différents (ou un produit)
+        var d = {}; if (!degres(t.n, d)) return false;
+        var cle = Object.keys(d).filter(function (v) { return d[v]; }).sort().map(function (v) { return v + d[v]; }).join(' ');
+        if (vus['|' + cle]) return false;
+        return (vus['|' + cle] = true);
+      });
+    },
     decimal: function (n) { return estDecimal(n); },                          // un nombre, calcul effectué
     fraction: function (n) { return estEntier(n) || estFractionIrred(n); },   // entier ou fraction irréductible
     nombre: function (n) { return estDecimal(n) || estFractionIrred(n); },    // décimal ou fraction irréductible
@@ -495,6 +516,7 @@
     regrouper: 'C’est égal, mais regroupe le coefficient et les puissances de x en un seul facteur (3x² et non 3x × x).',
     un: 'C’est égal, mais un facteur 1 (ou −1) ne factorise rien : il faut un vrai produit de facteurs.',
     pasfacto: 'C’est égal, mais ce n’est pas encore factorisé : un des facteurs se factorise encore.',
+    quotient: 'C’est égal, mais on attend un seul quotient, avec un numérateur réduit.',
     decimal: 'C’est égal, mais il faut effectuer le calcul et donner un nombre.',
     fraction: 'C’est égal, mais il faut l’écrire sous forme d’une fraction irréductible (ou d’un entier).',
     nombre: 'C’est égal, mais il faut effectuer le calcul : un nombre décimal ou une fraction irréductible.',
@@ -1495,11 +1517,11 @@
       var ligne = el('div', 'quiz-ligne');
       var mf = entree(nouveauChamp('quiz-champ', 'Ta réponse à la question ' + (n + 1)));
       var pre = q.prefixe, suf = q.suffixe;
-      if (q.type === 'ensemble') { pre = (q.prefixe || '\\(S=\\)') + '<span class="quiz-accolade">\\(\\{\\)</span>'; suf = '<span class="quiz-accolade">\\(\\}\\)</span>'; }
+      if (q.type === 'ensemble') { pre = q.prefixe || '\\(S=\\)'; suf = '<span class="quiz-accolade">\\(\\}\\)</span>'; }
       if (q.type === 'intervalles' && !pre) pre = '\\(S=\\)';
       if (pre) { var pf = el('span', 'quiz-prefixe', pre); ligne.appendChild(pf); rendre(pf); }
       ligne.appendChild(mf);
-      if (suf) rendre(avecSuffixe(mf, suf));
+      if (suf) rendre(avecSuffixe(mf, suf, q.type === 'ensemble' ? '<span class="quiz-accolade">\\(\\{\\)</span>' : ''));
       if (typeof q.aucun === 'string' && q.type !== 'ensemble' && q.type !== 'intervalles') ligne.appendChild(boutonAucun(q, mf));   // « Aucune » (TERM CH02)
       zone.appendChild(ligne);
       if (q.type === 'ensemble') { zone.appendChild(el('p', 'quiz-aide-tab', 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).')); }
@@ -2118,10 +2140,10 @@
     var mf = null;
     if (q.ecriture) {
       var lg = el('div', 'quiz-ligne quiz-droite-s');
-      var pre = q.ecriture === 'ensemble' ? (q.prefixe || '\\(S=\\)') + '<span class="quiz-accolade">\\(\\{\\)</span>' : (q.prefixe || '\\(S=\\)');
+      var pre = q.prefixe || '\\(S=\\)';
       var pf = el('span', 'quiz-prefixe', pre); lg.appendChild(pf);
       mf = entree(nouveauChamp('quiz-champ', 'Ensemble des solutions (question ' + (n + 1) + ')')); lg.appendChild(mf);
-      if (q.ecriture === 'ensemble') avecSuffixe(mf, '<span class="quiz-accolade">\\(\\}\\)</span>');
+      if (q.ecriture === 'ensemble') avecSuffixe(mf, '<span class="quiz-accolade">\\(\\}\\)</span>', '<span class="quiz-accolade">\\(\\{\\)</span>');
       zone.appendChild(el('p', 'quiz-droite-puis', q.ecriture === 'intervalles' ? 'Puis écris l’ensemble des solutions sous forme d’intervalle(s) :' : 'Puis écris l’ensemble des solutions :'));
       zone.appendChild(lg); rendre(lg);
       zone.appendChild(el('p', 'quiz-aide-tab', q.ecriture === 'ensemble' ? 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).'
@@ -2512,10 +2534,11 @@
     if (dernier) coller(texte, !!fin && !fin[2].trim()); else ligne.appendChild(texte);
   }
   /* Cadre + ce qui le suit (unité, « % », accolade fermante) : un seul bloc insécable, l'unité ne passe jamais seule à la ligne */
-  function avecSuffixe(mf, suf) {
+  function avecSuffixe(mf, suf, av) {            // av : ce qui précède le cadre et lui reste collé (accolade ouvrante d'un ensemble)
     var g = el('span', 'quiz-champ-unite'), sf = el('span', 'quiz-prefixe quiz-suffixe', suf);
     mf.parentNode.replaceChild(g, mf); g.appendChild(mf); g.appendChild(sf);
-    return sf;
+    if (av) g.insertBefore(el('span', 'quiz-prefixe quiz-avant', av), mf);
+    return g;
   }
   function morceauxModele(s) {                  // « texte {0} texte {1} » ; un {k} DANS une formule \( … \) n'est pas une case
     var out = [], re = /\\\([\s\S]*?\\\)|\{(\d+)\}/g, m, d = 0;

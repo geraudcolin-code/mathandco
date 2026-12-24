@@ -637,6 +637,7 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 /* cadre + unité : jamais l'un sans l'autre au retour à la ligne (24 déc. 2026) */
 .quiz-champ-unite { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: min(100%, 15rem); }
 .quiz-champ-unite > math-field.quiz-champ { min-width: 3em; }
+.quiz-avant { margin-right: -4px; }   /* accolade ouvrante : collée au cadre */
 .quiz-var .tcell.timg, .quiz-var .tcell.tint:not(.tx) { min-height: 112px; }
 .quiz-var .tcell.timg { flex-direction: column; padding: 4px; }
 .quiz-var .tcell.timg math-field { flex: none; }

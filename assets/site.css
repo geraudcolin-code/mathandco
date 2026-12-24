@@ -1502,7 +1502,7 @@ body.qs-en-cours, body.qs-en-cours * { cursor: grabbing !important; }
 .qa-chapeau .qs-fond path { fill: #ffbf00; stroke: #c28f00; stroke-width: 1; } .qa-chapeau > span { position: relative; display: flex; align-items: center; gap: 8px; }
 .qa-fanion { width: 19px; height: 19px; fill: none; stroke: #2f8f3a; stroke-width: 1.8; stroke-linecap: round; } .qa-fanion path + path { fill: #4cbf56; stroke-linejoin: round; }
 .qa-pile { position: relative; min-height: 70px; padding-bottom: 12px; }
-.qa-vide { width: min(100%, 300px); margin: 0; padding: 18px 14px 13px 16px; border: 2px dashed var(--quiz-afaire, var(--bleu)); border-top-color: transparent; border-radius: 0 0 8px 8px; color: var(--gris); font-size: .98rem; }
+.qa-vide { position: absolute; left: 0; top: 0; width: min(100%, 200px); height: 54px; }      /* invisible (M. Colin, 25 déc. 2026) : un bloc lâché juste sous « Début » s'y accroche */
 .qa-ile { position: absolute; z-index: 2; width: max-content; max-width: calc(100% - 14px); }      /* blocs posés à part, comme dans Scratch : pas encore reliés à « Début » */
 .qa-ile > .qa-rond, .qa-ile > .qa-atome { margin: 0; }
 .qa-outils .qa-jette { border-color: var(--rouge); box-shadow: 0 0 0 3px var(--rouge); opacity: 1; }

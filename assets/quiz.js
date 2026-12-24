@@ -3771,7 +3771,7 @@
     var uid = 0, pile = [], iles = [], apres = null, fige = false, choisi = null, dans = null, glisse = null, ouvert = null, vise = null, N = {};
     var box = el('div', 'qa'), cats = el('div', 'qa-cats'), palette = el('div', 'qa-palette'), zone = el('div', 'qa-zone'), pileEl = el('div', 'qa-pile');
     var chapeau = el('div', 'qa-chapeau', '<svg class="qs-fond" aria-hidden="true"><path/></svg><span><svg class="qa-fanion" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3"/><path d="M4 3.5c3-2 6 2 12 0v8c-6 2-9-2-12 0z"/></svg>Début</span>');
-    var outils = el('div', 'qa-outils'), aideEl = el('p', 'qa-aide'), vide = el('p', 'qa-vide', 'Assemble tes blocs ici'), ombre = el('div', 'qs-ombre');
+    var outils = el('div', 'qa-outils'), aideEl = el('p', 'qa-aide'), vide = el('div', 'qa-vide'), ombre = el('div', 'qs-ombre');
     var bGo = el('button', 'qa-go', '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3"/><path d="M4 3.5c3-2 6 2 12 0v8c-6 2-9-2-12 0z"/></svg>'), bVider = el('button', 'qa-vider', '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5V3.2h4V5M5.2 5.5l.9 11.3h7.8l.9-11.3M8.4 8.5v5.4m3.2-5.4v5.4"/></svg>');
     bGo.type = bVider.type = 'button'; bGo.title = 'Vérifier la démonstration'; bGo.setAttribute('aria-label', bGo.title); bVider.title = 'Tout retirer'; bVider.setAttribute('aria-label', bVider.title);
     aideEl.setAttribute('role', 'status'); aideEl.setAttribute('aria-live', 'polite');
@@ -4049,7 +4049,7 @@
       g.dx = g.x0 - r.left; g.dy = g.y0 - r.top; g.neuf = !!(o.t || o.a && !o.de);
       var D = o.t ? ATE.blocs[o.t] : o.n ? o.n.D : null; g.rond = !D || D.rond; g.C = D && (D.c || D.h); g.lot = o.n ? suite(o.n) : [];
       var els = g.lot.length ? g.lot.map(function (n) { return n.el; }) : [g.e], fin = els[els.length - 1].getBoundingClientRect(); g.els = els; g.w = r.width; g.h = fin.bottom - r.top;
-      g.fantome = el('div', 'qs-fantome qa-fantome'); g.fantome.style.width = Math.max.apply(null, els.map(function (e) { return e.offsetWidth; })) + 'px'; g.fantome.style.fontSize = getComputedStyle(g.e).fontSize;
+      g.fantome = el('div', 'qs-fantome qa-fantome'); g.fantome.style.width = (Math.ceil(Math.max.apply(null, els.map(function (e) { return e.getBoundingClientRect().width; }))) + 1) + 'px'; g.fantome.style.fontSize = getComputedStyle(g.e).fontSize;
       els.forEach(function (e) { var c = e.cloneNode(true); c.classList.remove('choisi'); c.removeAttribute('tabindex'); g.fantome.appendChild(c); });
       box.classList.add('qa-glisse'); box.style.minHeight = box.offsetHeight + 'px'; if (!g.neuf) els.forEach(function (e) { e.classList.add(g.rond ? 'qs-pris' : 'qs-parti'); });
       document.body.appendChild(g.fantome); document.body.classList.add('qs-en-cours');

@@ -3352,6 +3352,7 @@
       msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
       z.appendChild(s.el); li.appendChild(z); li.appendChild(msg); box.appendChild(li);
       if (apresZ) { var ea = el('div', 'quiz-enonce-apres', pa.enonceApres); z.appendChild(ea); rendre(ea); ajusterFormules(ea); }
+      z.addEventListener('input', function () { if (msg.classList.contains('ko') || msg.classList.contains('info')) { msg.className = 'qz-partie-msg'; ecrireMsg(msg, ''); } });      // il jugeait la réponse d'avant
       parties.push({ q: pa, li: li, s: s, msg: msg, etat: '' });
     });
     function verifier() {
@@ -3406,23 +3407,25 @@
      Lecture de haut en bas : « Je sais que » ne contient que ce que dit l'énoncé (ou ce qui est démontré plus haut) ; « Donc, d'après T »
      doit découler, par le théorème T, de ce qui est ÉCRIT au-dessus. Tout ordre, tout chemin juste est accepté. ----- */
   var ATE = {
-    cats: [['rais', 'Raisonnement', ['sait', 'donc']], ['lim', 'Limites', ['lim', 'conv']], ['ineg', 'Inégalités', ['le', 'enc', 'lev']], ['var', 'Variations', ['mono', 'borne', 'nonb']],
+    cats: [['rais', 'Raisonnement', ['pose', 'sait', 'donc']], ['lim', 'Limites', ['lim', 'conv']], ['ineg', 'Inégalités', ['le', 'enc', 'lev']], ['var', 'Variations', ['mono', 'borne', 'nonb']],
       ['ope', 'Expressions', ['eg', 'rg', 'plus', 'moins', 'fois', 'sur', 'pow']], ['val', 'Suites et valeurs', ['u', 'v', 'w', '+inf', '-inf', 'l']]],
     menus: {
       th: [['gend', 'le théorème des gendarmes'], ['comp', 'le théorème de comparaison'], ['tcm', 'le théorème de convergence monotone'], ['mnb', 'la propriété des suites monotones non bornées'],
         ['mcv', 'la propriété des suites monotones convergentes'], ['qn', 'la limite de \\(q^n\\)'], ['ops', 'les opérations sur les limites'], ['pal', 'le passage à la limite dans une inégalité']],
       conv: [['o', 'convergente'], ['n', 'divergente']], mono: [['c', 'croissante'], ['d', 'décroissante']], borne: [['M', 'majorée'], ['m', 'minorée']],
+      sens: [['le', '\\(\\leqslant\\)'], ['ge', '\\(\\geqslant\\)']],      // un clic sur le signe retourne l'inégalité (M. Colin, 24 déc. 2026, 23 h 23) ; absent = ⩽
       rg: [['in', '\\(-1\\lt q\\lt1\\)'], ['sup', '\\(q>1\\)'], ['inf', '\\(q\\leqslant-1\\)']]
     },
-    /* places : s (suite ou expression), o (suite, expression ou nombre), l (valeur d'une limite), r (nombre ou ℓ), n (nombre), {m: menu} */
-    blocs: {
+    /* places : x (nom d'une suite nouvelle), s (suite ou expression), o (suite, expression ou nombre), l (valeur d'une limite), r (nombre ou ℓ), n (nombre), {m: menu} */
+    blocs: {                                     // c : contient des blocs ; h : au même niveau que « Je sais que », sans contenu
+      pose: { h: 1, cat: 'rais', t: 'On pose, pour tout \\(n\\), {0} \\(=\\) {1}', p: ['x', 'o'] },
       sait: { c: 1, cat: 'rais', t: 'Je sais que', p: [] },
       donc: { c: 1, cat: 'rais', t: 'Donc, d’après {0}', p: [{ m: 'th' }] },
       lim: { cat: 'lim', t: '\\(\\lim\\limits_{n\\to+\\infty}\\) {0} \\(=\\) {1}', p: ['s', 'l'] },
       conv: { cat: 'lim', t: 'la suite ( {0} ) est {1}', p: ['s', { m: 'conv' }] },
-      le: { cat: 'ineg', t: 'pour tout \\(n\\), {0} \\(\\leqslant\\) {1}', p: ['o', 'o'] },
-      enc: { cat: 'ineg', t: 'pour tout \\(n\\), {0} \\(\\leqslant\\) {1} \\(\\leqslant\\) {2}', p: ['o', 'o', 'o'] },
-      lev: { cat: 'ineg', t: '{0} \\(\\leqslant\\) {1}', p: ['r', 'r'] },
+      le: { cat: 'ineg', t: 'pour tout \\(n\\), {0} {2} {1}', p: ['o', 'o', { m: 'sens' }] },
+      enc: { cat: 'ineg', t: 'pour tout \\(n\\), {0} {3} {1} {3} {2}', p: ['o', 'o', 'o', { m: 'sens' }] },
+      lev: { cat: 'ineg', t: '{0} {2} {1}', p: ['r', 'r', { m: 'sens' }] },
       mono: { cat: 'var', t: 'la suite ( {0} ) est {1}', p: ['s', { m: 'mono' }] },
       borne: { cat: 'var', t: 'la suite ( {0} ) est {1} par {2}', p: ['s', { m: 'borne' }, 'r'] },
       nonb: { cat: 'var', t: 'la suite ( {0} ) n’est pas {1}', p: ['s', { m: 'borne' }] },
@@ -3480,14 +3483,17 @@
   }
   function atePropre(b) {                        // réponse reçue d'ailleurs (rapport d'un quiz noté) : ne garde que ce que la palette sait écrire
     if (!Array.isArray(b) || typeof b[0] !== 'string' || !Object.prototype.hasOwnProperty.call(ATE.blocs, b[0])) return null; var P = ATE.blocs[b[0]].p, v = Array.isArray(b[1]) ? b[1] : [];
-    return [b[0], P.map(function (p, k) { var x = v[k]; if (p.m) return ATE.menus[p.m].some(function (o) { return o[0] === x; }) ? x : null; if (Array.isArray(x)) return atePropre(x);
+    return [b[0], P.map(function (p, k) { var x = v[k]; if (p.m) return ATE.menus[p.m].some(function (o) { return o[0] === x; }) ? x : null; if (p === 'x') return /^[uvw]$/.test(x) ? x : null; if (Array.isArray(x)) return atePropre(x);
       return typeof x === 'string' && (Object.prototype.hasOwnProperty.call(ATE.atomes, x) || ateEstNb(x) && ateNombre(x.slice(2)) != null) ? x : null; }), (Array.isArray(b[2]) ? b[2] : []).slice(0, 40).map(atePropre).filter(Boolean)];
   }
   function ateMot(menu, k) { var r = '…'; ATE.menus[menu].forEach(function (o) { if (o[0] === k) r = o[1]; }); return r; }
   function atePhrase(b, cadre, ens) {            // un bloc écrit comme sur une copie (HTML) ; ens : « n ⩾ 1 » si la suite commence à 1
     var v = b[1] || [], fixe = function (x) { return x === 'l' || ateEstNb(x); }, retourne = (b[0] === 'le' || b[0] === 'lev') && ateEstNb(v[0]) && !ateEstNb(v[1]), T = function (k) { return ateTex(v[k]); }, m = function (t) { return cadre ? '\\(\\boxed{' + t + '}\\)' : '\\(' + t + '\\)'; }, pt = 'pour tout \\(' + (ens || 'n\\in\\mathbb{N}') + '\\), ';
+    if (b[0] === 'le' && v[2] === 'ge' || b[0] === 'lev' && v[2] === 'ge') return (b[0] === 'lev' || fixe(v[0]) && fixe(v[1]) ? '' : pt) + m(T(0) + '\\geqslant ' + T(1));      // écrite dans le sens choisi par l'élève
+    if (b[0] === 'enc' && v[3] === 'ge') return pt + m(T(0) + '\\geqslant ' + T(1) + '\\geqslant ' + T(2));
     switch (b[0]) {
       case 'sait': return 'Je sais que';
+      case 'pose': return 'On pose, ' + pt + m(T(0) + '=' + T(1));
       case 'donc': return 'Donc, d’après ' + ateMot('th', v[0]);
       case 'lim': return m('\\lim\\limits_{n\\to+\\infty}' + (Array.isArray(v[0]) && (v[0][0] === 'plus' || v[0][0] === 'moins') ? '(' + T(0) + ')' : T(0)) + '=' + T(1));
       case 'conv': return cadre ? m('(' + T(0) + ')\\text{ est ' + ateMot('conv', v[1]) + '}') : 'la suite ' + m('(' + T(0) + ')') + ' est ' + ateMot('conv', v[1]);
@@ -3513,9 +3519,9 @@
     switch (b[0]) {
       case 'lim': return [['lim', c[0], c[1]]];
       case 'conv': return [[v[1] === 'o' ? 'conv' : 'div', c[0]]];
-      case 'le': return [ateIneg(c[0], c[1])];
-      case 'enc': return [ateIneg(c[0], c[1]), ateIneg(c[1], c[2])];
-      case 'lev': return [['lev', c[0], c[1]]];
+      case 'le': return [v[2] === 'ge' ? ateIneg(c[1], c[0]) : ateIneg(c[0], c[1])];
+      case 'enc': return v[3] === 'ge' ? [ateIneg(c[2], c[1]), ateIneg(c[1], c[0])] : [ateIneg(c[0], c[1]), ateIneg(c[1], c[2])];
+      case 'lev': return [v[2] === 'ge' ? ['lev', c[1], c[0]] : ['lev', c[0], c[1]]];
       case 'mono': return [['mono', c[0], v[1]]];
       case 'borne': return [v[1] === 'M' ? ateIneg(c[0], c[2]) : ateIneg(c[2], c[0])];
       case 'nonb': return [['nonb', c[0], v[1]]];
@@ -3543,7 +3549,9 @@
     if (f[0] === 'conv' || f[0] === 'div') { for (i = B.length - 1; i >= 0; i--) if (B[i].f[0] === 'lim' && B[i].f[1] === a && ateFini(B[i].f[2]) === (f[0] === 'conv')) return [B[i]]; return null; }
     if (f[0] === 'rg' && calcul) { var q = ateVal(a); return q != null && (b === 'in' ? q > -1 && q < 1 : b === 'sup' ? q > 1 : b === 'inf' ? q <= -1 : false) ? [] : null; }
     if (f[0] === 'lev') { var x = ateVal(a), y = ateVal(b); return a === b || x != null && y != null && x <= y ? [] : null; }
-    if (f[0] === 'eg') return a === b ? [] : null;
+    if (f[0] === 'eg') { if (ateEquiv(a, b)) return []; var val = {}; for (i = 0; i < B.length; i++) if (B[i].f[0] === 'eg' && /^[uvw]$/.test(B[i].f[1]) && !/[uvw]/.test(B[i].f[2].replace(/plus|moins|fois|sur|pow/g, ''))) val[B[i].f[1]] = B[i];
+      var L = Object.keys(val).filter(function (y) { return new RegExp('(^|[(;])' + y + '($|[);])').test(a + ';' + b); }); if (!L.length) return null;
+      return [2, 3, 5].every(function (m) { var x = { u: 1.37 + m, v: -2.41 * m, w: 3.19 / m, n: m }; L.forEach(function (y) { x[y] = ateEval(val[y].f[2], x); }); var p = ateEval(a, x), q = ateEval(b, x); return isFinite(p) && Math.abs(p - q) <= 1e-8 * (1 + Math.abs(p)); }) ? L.map(function (y) { return val[y]; }) : null; }
     if (f[0] !== 'le') return null;
     var vus = {}, file = [[a, []]];                                                            // chaîne d'inégalités
     while (file.length) {
@@ -3582,7 +3590,7 @@
   function ateConclut(T, f, S) {
     var E = f[1], V = f[2], mieux = null;
     function propose(l) { if (l && (!mieux || l.length < mieux.length)) mieux = l; }
-    function un(g) { return ateTrouver(g, S); }
+    function un(g) { return ateTrouver(g[0] === 'le' ? ateIneg(g[1], g[2]) : g, S); }
     function tous(l) { var out = []; for (var i = 0; i < l.length; i++) { var r = un(l[i]); if (!r) return null; r.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); }); } return out; }
     if (f[0] === 'conv' || f[0] === 'div') {     // « converge » se déduit d'une limite finie donnée par T
       var vals = {}; S.forEach(function (s) { s.f.forEach(function (c, i) { if (i && (ateVal(c) != null || c === 'l')) vals[c] = 1; }); }); vals.l = vals['#0'] = 1;
@@ -3591,7 +3599,7 @@
       else for (var k in vals) propose(ateConclut(T, ['lim', E, k], S));
       return mieux;
     }
-    function noms() { var o = {}; S.forEach(function (s) { if (s.f[0] === 'le') { o[s.f[1]] = 1; o[s.f[2]] = 1; } }); return Object.keys(o); }
+    function noms() { var o = { '#0': 1 }; S.forEach(function (s) { if (s.f[0] === 'le') { o[s.f[1]] = 1; o[s.f[2]] = 1; } }); return Object.keys(o); }
     function formes() { var o = [{ c: E, s: [] }]; S.forEach(function (s) { if (s.f[0] === 'eg') { if (s.f[1] === E) o.push({ c: s.f[2], s: [s] }); else if (s.f[2] === E) o.push({ c: s.f[1], s: [s] }); } }); return o; }
     if (T === 'gend' && f[0] === 'lim' && ateFini(V)) {
       var bas = noms().filter(function (x) { return x !== E && un(['le', x, E]) && un(['lim', x, V]); }), hauts = noms().filter(function (x) { return x !== E && un(['le', E, x]) && un(['lim', x, V]); });
@@ -3629,9 +3637,26 @@
     (q.donnees || []).forEach(function (b) { ateFaits(b).forEach(function (f) { K.push({ f: f, k: -1 }); if (f[0] === 'lim' && f[2] === 'l') lie.l = f[1]; }); });
     (q.but || []).forEach(function (b) { but = but.concat(ateFaits(b)); });
     if (!rep || !rep.length) return { vide: true };
-    function plein(b) { return ATE.blocs[b[0]].p.every(function (_, i) { var x = (b[1] || [])[i]; return x != null && (Array.isArray(x) ? plein(x) : !ateEstNb(x) || ateNombre(x.slice(2)) != null); }); }
+    function plein(b) { return ATE.blocs[b[0]].p.every(function (p, i) { var x = (b[1] || [])[i]; return p.m === 'sens' || x != null && (Array.isArray(x) ? plein(x) : !ateEstNb(x) || ateNombre(x.slice(2)) != null); }); }
+    /* « On pose vₙ = 2ⁿ » (M. Colin, 24 déc. 2026 : « il faut commencer par définir la suite vₙ = 2ⁿ ») : nom nouveau, expression connue ;
+       ensuite vₙ vaut 2ⁿ partout, dans les blocs qui SUIVENT */
+    var noms = {}, quand = {}, alias = {}, connus = JSON.stringify([q.donnees, q.but]) + (q.enonce || '').replace(/([uvw])_(?=n|\{)/g, '"$1"');
+    ['u', 'v', 'w'].forEach(function (a) { if (connus.indexOf('"' + a + '"') >= 0) noms[a] = 1; });
+    function lettres(x, o) { if (/^[uvw]$/.test(x)) o[x] = 1; else if (Array.isArray(x)) (x[1] || []).concat(x[2] || []).forEach(function (y) { lettres(y, o); }); return o; }
+    function mis(x) { return typeof x === 'string' ? (Object.prototype.hasOwnProperty.call(alias, x) ? alias[x] : x) : Array.isArray(x) ? [x[0], (x[1] || []).map(mis)].concat(x.length > 2 ? [(x[2] || []).map(mis)] : []) : x; }
+    var brut = rep;
+    rep = rep.map(function (b, i) {
+      if (b[0] !== 'pose' || !plein(b)) return mis(b);
+      var a = b[1][0], x = b[1][1], n = '\\(' + ATE.atomes[a] + '\\)', l = lettres(x, {}), P = ['pose', b[1], []];
+      P.sert = rep.slice(i + 1).some(function (c) { return lettres(c, {})[a]; });
+      if (noms[a]) P.non = n + ' désigne déjà une suite' + (noms.u && noms.v && noms.w ? '.' : ' : choisis une autre lettre.');
+      else if (l[a]) P.non = n + ' ne peut pas être définie avec elle-même.';
+      else for (var y in l) if (!noms[y]) P.non = 'La suite \\((' + ATE.atomes[y] + ')\\) ' + (rep.slice(i + 1).some(function (c) { return c[0] === 'pose' && c[1][0] === y; }) ? 'est utilisée avant d’être définie.' : 'n’est définie nulle part.');
+      if (!P.non) { alias[a] = mis(x); noms[a] = 1; quand[a] = i; }
+      return P;
+    });
     rep.forEach(function (b) {
-      var B = { k: ++rang, b: b, e: [] }; blocs.push(B); if (trou < 0 && !plein(b)) trou = B.k; if (creux < 0 && !(b[2] || []).length) creux = B.k;
+      var B = { k: ++rang, b: b, e: [] }; blocs.push(B); if (trou < 0 && !plein(b)) trou = B.k; if (creux < 0 && b[0] !== 'pose' && !(b[2] || []).length) creux = B.k;
       (b[2] || []).forEach(function (x) { var e = { k: ++rang, b: x, f: ateFaits(x) }; B.e.push(e); if (trou < 0 && !plein(x)) trou = e.k; });
     });
     var total = rang + 1;
@@ -3639,10 +3664,11 @@
     function faux(k, msg) { erreur = { k: k, msg: msg }; }
     for (var i = 0; i < blocs.length && !erreur; i++) {
       var B = blocs[i];
-      if (B.b[0] === 'sait') {
+      if (B.b[0] === 'pose') { if (B.b.non) faux(B.k, B.b.non); else justes++; }
+      else if (B.b[0] === 'sait') {
         for (var j = 0; j < B.e.length && !erreur; j++) {
           var e = B.e[j], src = []; e.sert = [];
-          e.f.forEach(function (f) { var r = ateTrouver(f, K, true);
+          e.f.forEach(function (f) { var r = sansNom(f) ? null : ateTrouver(f, K, true); if (f[0] === 'eg' && ateEquiv(f[1], f[2]) && Object.keys(lettres(brut[i][2][j], {})).some(function (y) { return quand[y] < i; })) e.rappel = true;      // « vₙ = 2ⁿ » redit après « On pose »
             if (!r && f[0] === 'lim' && f[2] === 'l' && (!lie.l || lie.l === f[1])) { r = K.filter(function (x) { return x.f[0] === 'conv' && x.f[1] === f[1]; }); if (r.length) { lie.l = f[1]; K.push({ f: f, k: e.k, src: r }); } else r = null; }
             if (!r) { if (!erreur) faux(e.k, inconnu(f)); } else r.forEach(function (x) { src.push(x); }); });
           if (erreur) break;
@@ -3657,7 +3683,7 @@
             if (erreur) return;
             if (f[0] === 'lim' && f[2] === 'l' && lie.l && lie.l !== f[1]) { faux(e.k, '\\(\\ell\\) désigne déjà la limite d’une autre suite.'); return; }
             var r = ateConclut(T, f, S);
-            if (!r) { faux(e.k, refus(T, f, i)); return; }
+            if (!r) { faux(e.k, sansNom(f) || refus(T, f, i)); return; }
             if (f[0] === 'lim' && f[2] === 'l') lie.l = f[1];
             r.forEach(function (x) { src.push(x); }); neufs.push({ f: f, k: e.k, src: src });
           });
@@ -3668,6 +3694,7 @@
     }
     function inconnu(f) {
       var relis = 'Cette information n’est pas la bonne : relis l’énoncé et tes réponses aux questions précédentes.';   // q.suite : question d'un problème
+      if (sansNom(f)) return sansNom(f);
       if (but.some(function (g) { return ateMeme(f, g); })) return 'C’est ce que l’on cherche à démontrer : on ne le sait pas encore.';
       for (var T in ATE_TH) if (ateConclut(T, f, K.concat(rgVrais()))) return 'L’énoncé ne le dit pas : c’est une conclusion, à démontrer dans un bloc « Donc ».';
       if (f[0] === 'rg') return 'Compare encore ce nombre à \\(-1\\) et à \\(1\\).';
@@ -3676,6 +3703,7 @@
       if (K.some(function (x) { return x.f[0] === f[0] && x.f[1] === f[1] && f[0] !== 'le'; })) return q.suite ? relis : 'Relis l’énoncé : ce n’est pas ce qu’il dit de ' + ateSuite(f[1]) + '.';
       return q.suite ? relis : 'L’énoncé ne donne pas cette information.';
     }
+    function sansNom(f) { var a = f.slice(1).join(' ').split(/[^a-z]+/).filter(function (x) { return /^[uvw]$/.test(x) && (!noms[x] || quand[x] > i); })[0]; return a ? 'La suite \\((' + ATE.atomes[a] + ')\\) ' + (noms[a] ? 'est utilisée avant d’être définie.' : 'n’est définie nulle part.') : ''; }
     function rgVrais() { var o = []; K.forEach(function (x) { x.f.forEach(function (c) { var m = /pow\((#[^)]*)\)/.exec(c || ''); if (m) ['in', 'sup', 'inf'].forEach(function (r) { var f = ['rg', m[1], r]; if (ateTrouver(f, [], true)) o.push({ f: f, k: -1 }); }); }); }); return o; }
     function refus(T, f, i) {
       var tout = K.concat(rgVrais()), r = ateConclut(T, f, tout), t, nom = ATE_TH[T];
@@ -3687,6 +3715,7 @@
         return ateManque(T, m.length ? m : r, S, f);
       }
       if (T === 'tcm' && f[0] === 'lim' && f[2] !== 'l' && ateConclut('tcm', ['lim', f[1], 'l'], S)) return 'Ce théorème dit que la suite converge, mais il ne donne pas la valeur de sa limite : écris « convergente », ou note \\(\\ell\\) la limite.';
+      if ((f[0] === 'le' || f[0] === 'lev') && ateConclut(T, [f[0], f[2], f[1]], S)) return 'Les hypothèses conviennent, mais l’inégalité est dans l’autre sens.';
       for (t in ATE_TH) if (t !== T && ateConclut(t, f, S)) return 'La conclusion est juste, mais elle ne vient pas ' + nom[1] + '.';
       if (T === 'ops' && f[0] === 'lim') {
         var x = ateLimite(f[1], S, true); S.forEach(function (s) { if (x.v == null && !x.fi && s.f[0] === 'eg' && s.f[1] === f[1]) x = ateLimite(s.f[2], S, true); });
@@ -3703,14 +3732,18 @@
     var utile = {}, file = []; fins.forEach(function (l) { file = file.concat(l); });
     while (file.length) { var x = file.pop(); if (x.k < 0 || utile[x.k]) continue; utile[x.k] = 1; file = file.concat(x.src || []); S.forEach(function (s) { if (s.k === x.k && s !== x) file = file.concat(s.src || []); }); }
     var trop = [];
-    blocs.forEach(function (B) { var l = B.e.filter(function (e) { return !utile[e.k]; });
+    blocs.forEach(function (B) { if (B.b[0] === 'pose') { if (!B.b.sert) trop.push(B.k); return; } var l = B.e.filter(function (e) { return !utile[e.k] && !e.rappel; });
       if (l.length < B.e.length && B.b[0] === 'donc') l = l.filter(function (e) { return e.f[0][0] !== 'conv' && e.f[0][0] !== 'div' && !(e.f[0][0] === 'lim' && e.f[0][2] === 'l'); }); if (l.length === B.e.length) trop.push(B.k); else l.forEach(function (e) { trop.push(e.k); }); });
     return { ok: true, trop: trop, justes: justes, total: total };
   }
   function ateCompter(l) { return (l || []).reduce(function (s, b) { return s + 1 + (b[2] || []).length; }, 0); }
-  function verifierAtelier(q, rep) {
+  function verifierAtelier(q, rep) {               // rep.libres : nombre de groupes laissés à part dans l'atelier ; comme dans Scratch, ils ne comptent pas
+    var r = jugerAtelier(q, rep); if (rep && rep.length && rep.libres && r.etat !== 'juste' && !r.trop && r.bloc == null) r.msg += ' Les blocs qui ne sont pas reliés à « Début » ne comptent pas.';
+    return r;
+  }
+  function jugerAtelier(q, rep) {
     var j = ateJuger(q, rep || []), n = ateCompter(q.solution);
-    if (j.vide) return { etat: 'lecture', msg: 'Commence par un bloc « Je sais que », et mets dedans les hypothèses utiles.' };
+    if (j.vide) return { etat: 'lecture', msg: (rep || []).libres ? 'Tes blocs ne sont pas encore reliés à « Début » : accroche-les dessous.' : 'Assemble ta démonstration sous « Début ».' };
     if (j.trou >= 0) return { etat: 'lecture', msg: 'Il reste une place vide dans un bloc.', bloc: j.trou, gris: true };
     if (j.creux >= 0) return { etat: 'lecture', msg: rep[0] && j.creux === 0 && rep[0][0] === 'sait' ? 'Ce bloc est vide : mets dedans les hypothèses utiles.' : 'Ce bloc est vide.', bloc: j.creux, gris: true };
     var part = Math.min(j.justes / n, 0.9);
@@ -3723,6 +3756,7 @@
     var out = q.avant || '', but = []; (q.but || []).forEach(function (b) { but = but.concat(ateFaits(b)); });
     q.solution.forEach(function (b) {
       if (b[0] === 'sait') { out += '<p>Je sais que :</p>'; b[2].forEach(function (x, i) { out += '<p>• ' + atePhrase(x, false, q.ens) + (i === b[2].length - 1 ? '.' : ' ;') + '</p>'; }); return; }
+      if (b[0] === 'pose') { out += '<p>' + atePhrase(b, false, q.ens) + '.</p>'; return; }
       out += ((cours || {})[b[1][0]] || '') + '<p>Donc, d’après ' + ateMot('th', b[1][0]) + ', ' + b[2].map(function (x) {
         var fin = ateFaits(x).some(function (f) { return but.some(function (g) { return ateMeme(f, g); }); }), t = atePhrase(x, fin, q.ens);
         return b[1][0] === 'tcm' && x[0] === 'lim' ? 'la suite \\((' + ateTex(x[1][0]) + ')\\) converge vers un réel \\(\\ell\\), c-à-d ' + t : t;
@@ -3734,10 +3768,10 @@
 
   /* ----- l'écran : catégories, palette (toujours la même), atelier ; glisser-déposer à la souris, au doigt, au clavier ----- */
   function saisieAtelier(q, ctx) {
-    var uid = 0, pile = [], fige = false, choisi = null, dans = null, glisse = null, ouvert = null, vise = null, N = {};
+    var uid = 0, pile = [], iles = [], apres = null, fige = false, choisi = null, dans = null, glisse = null, ouvert = null, vise = null, N = {};
     var box = el('div', 'qa'), cats = el('div', 'qa-cats'), palette = el('div', 'qa-palette'), zone = el('div', 'qa-zone'), pileEl = el('div', 'qa-pile');
-    var chapeau = el('div', 'qa-chapeau', '<svg class="qs-fond" aria-hidden="true"><path/></svg><span><svg class="qa-fanion" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3"/><path d="M4 3.5c3-2 6 2 12 0v8c-6 2-9-2-12 0z"/></svg>Démonstration</span>');
-    var outils = el('div', 'qa-outils'), aideEl = el('p', 'qa-aide'), vide = el('p', 'qa-vide', 'Fais glisser « Je sais que » ici'), ombre = el('div', 'qs-ombre');
+    var chapeau = el('div', 'qa-chapeau', '<svg class="qs-fond" aria-hidden="true"><path/></svg><span><svg class="qa-fanion" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3"/><path d="M4 3.5c3-2 6 2 12 0v8c-6 2-9-2-12 0z"/></svg>Début</span>');
+    var outils = el('div', 'qa-outils'), aideEl = el('p', 'qa-aide'), vide = el('p', 'qa-vide', 'Assemble tes blocs ici'), ombre = el('div', 'qs-ombre');
     var bGo = el('button', 'qa-go', '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 18V3"/><path d="M4 3.5c3-2 6 2 12 0v8c-6 2-9-2-12 0z"/></svg>'), bVider = el('button', 'qa-vider', '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5V3.2h4V5M5.2 5.5l.9 11.3h7.8l.9-11.3M8.4 8.5v5.4m3.2-5.4v5.4"/></svg>');
     bGo.type = bVider.type = 'button'; bGo.title = 'Vérifier la démonstration'; bGo.setAttribute('aria-label', bGo.title); bVider.title = 'Tout retirer'; bVider.setAttribute('aria-label', bVider.title);
     aideEl.setAttribute('role', 'status'); aideEl.setAttribute('aria-live', 'polite');
@@ -3758,12 +3792,15 @@
       l.appendChild(texte); e.appendChild(l);
       if (D.c) { var c = el('div', 'qa-corps'); e.appendChild(c); e.appendChild(el('div', 'qa-bas')); if (n) n.corps = c; }
       e.tabIndex = 0; e.setAttribute('role', 'group'); e.setAttribute('aria-roledescription', 'bloc');
-      if (n) { n.el = e; n.nom = texteSimple(D.t.replace(/\{\d\}/g, '…')); e.setAttribute('aria-label', n.nom); }
+      if (n) { n.el = e; n.nom = titre(D); e.setAttribute('aria-label', n.nom); }
       return e;
     }
     function place(p, k, n) {
       var s;
-      if (p.m) {
+      if (p.m === 'sens') {                          // le signe d'une inégalité : un clic la retourne
+        s = el(n ? 'button' : 'span', 'qa-menu qa-sens', '<span class="qa-sens-v">\\(\\leqslant\\)</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4h8.5M7.6 1.6L10 4 7.6 6.4M10.5 8.6H2M4.4 6.2L2 8.6 4.4 11"/></svg>');
+        if (n) { s.type = 'button'; s.title = 'Retourner l’inégalité'; s.addEventListener('click', function (ev) { ev.stopPropagation(); if (fige) return; fermer(); n.v[k] = n.v[k] === 'ge' ? 'le' : 'ge'; choisi = racine(n).u; peindre(n, k); effacer(); maj(); }); }
+      } else if (p.m) {
         s = el(n ? 'button' : 'span', 'qa-menu', '<span class="qa-menu-v"></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>');
         if (n) { s.type = 'button'; s.setAttribute('aria-haspopup', 'listbox'); s.addEventListener('click', function (ev) { ev.stopPropagation(); if (!fige) ouvrirMenu(n, k, p.m); }); }
       } else {
@@ -3774,11 +3811,12 @@
           s.addEventListener('keydown', function (ev) { if (ev.target === s && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); ouvrirPlace(n, k); } else if (ev.target === s && (ev.key === 'Delete' || ev.key === 'Backspace')) { ev.preventDefault(); ev.stopPropagation(); mettre(n, k, null); maj(); } });
         }
       }
-      s.dataset.k = k; if (n) n.places[k] = s;
+      s.dataset.k = k; if (n) { if (p.m === 'sens' && n.places[k]) { n.places[k].jumeau = s; s.tabIndex = -1; } else n.places[k] = s; }      // encadrement : deux signes, un seul sens
       return s;
     }
+    function titre(D) { return texteSimple(D.t.replace(/\{(\d)\}/g, function (_, k) { return D.p[k].m === 'sens' ? '\\(\\leqslant\\)' : '…'; })); }
     function creer(t) {
-      var n = { u: 'b' + (++uid), t: t, D: ATE.blocs[t], v: ATE.blocs[t].p.map(function () { return null; }), e: [], places: {}, pere: null };
+      var n = { u: 'b' + (++uid), t: t, D: ATE.blocs[t], v: ATE.blocs[t].p.map(function (p) { return p.m === 'sens' ? 'le' : null; }), e: [], places: {}, pere: null };
       N[n.u] = n; forme(t, n); n.el.dataset.u = n.u; rendre(n.el);
       n.D.p.forEach(function (_, k) { peindre(n, k); });
       ecouter(n.el, function () { return { n: n }; });
@@ -3791,6 +3829,7 @@
     }
     function peindre(n, k) {
       var s = n.places[k], x = n.v[k], p = n.D.p[k];
+      if (p.m === 'sens') { [s, s.jumeau].forEach(function (y) { if (!y) return; y.firstChild.innerHTML = ateMot('sens', x || 'le'); y.setAttribute('aria-label', (x === 'ge' ? 'supérieur' : 'inférieur') + ' ou égal ; retourner l’inégalité'); rendre(y.firstChild); }); return; }
       if (p.m) { s.classList.toggle('regle', x != null); s.firstChild.innerHTML = x == null ? 'choisir' : ateMot(p.m, x); rendre(s.firstChild); return; }
       while (s.firstChild) s.removeChild(s.firstChild); s.classList.toggle('rempli', x != null);
       if (x == null) return;
@@ -3802,20 +3841,22 @@
     function va(kind, x) {                            // une place accepte-t-elle cette pastille ?
       if (typeof kind !== 'string') return false;
       if (typeof x === 'object') return kind === 's' || kind === 'o';
+      if (kind === 'x') return /^[uvw]$/.test(x);
       if (/^[uvw]$/.test(x)) return kind === 's' || kind === 'o';
       if (x === 'l') return kind !== 's' && kind !== 'n';
       return kind === 'l';
     }
 
     /* ---- palette ---- */
-    var secs = {}, actif = null;
-    ATE.cats.forEach(function (c) {
+    var secs = {}, actif = null, modele = !!(ctx && ctx.modele);
+    if (modele) { box.classList.add('qa-modele'); box.removeChild(cats); box.removeChild(palette); zone.removeChild(outils); zone.removeAttribute('role'); zone.setAttribute('aria-label', 'Blocs attendus'); }
+    else ATE.cats.forEach(function (c) {
       var b = el('button', 'qa-cat qa-' + c[0], '<i></i><span>' + c[1] + '</span>'); b.type = 'button'; b.addEventListener('click', function () { activer(c[0], true); }); cats.appendChild(b);
       var s = el('section', 'qa-sec'); s.dataset.c = c[0]; s.appendChild(el('h4', '', c[1])); secs[c[0]] = { b: b, s: s };
       var rang = el('div', 'qa-rang');
       c[2].forEach(function (t) {
         var e;
-        if (ATE.blocs[t]) { e = forme(t, null); e.setAttribute('aria-label', 'Ajouter le bloc : ' + texteSimple(ATE.blocs[t].t.replace(/\{\d\}/g, '…'))); Array.prototype.forEach.call(e.querySelectorAll('.qa-menu-v'), function (v) { v.textContent = ' '; }); }
+        if (ATE.blocs[t]) { e = forme(t, null); e.setAttribute('aria-label', 'Ajouter le bloc : ' + titre(ATE.blocs[t])); Array.prototype.forEach.call(e.querySelectorAll('.qa-menu-v'), function (v) { v.textContent = ' '; }); }
         else { e = atome(t); e.tabIndex = 0; e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Pastille ' + texteSimple('\\(' + ATE.atomes[t] + '\\)')); }
         ecouter(e, function () { return ATE.blocs[t] ? { t: t } : { a: t }; });
         e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toucherPalette(t); } });
@@ -3857,7 +3898,7 @@
       var l = el('div', 'qa-saisie'), choix = ['u', 'v', 'w', '+inf', '-inf', 'l'].filter(function (a) { return va(kind, a); });
       function donne(x) { mettre(n, k, x); fermer(); suivante(n); maj(); }
       if (choix.length) { var c = el('div', 'qa-choix'); choix.forEach(function (a) { var b = el('button', 'qa-choix-b' + (/^[uvw]$/.test(a) ? ' qa-suite' : ''), '\\(' + ATE.atomes[a] + '\\)'); b.type = 'button'; b.addEventListener('click', function () { donne(a); }); c.appendChild(b); }); l.appendChild(c); }
-      if (kind !== 's') {
+      if (kind !== 's' && kind !== 'x') {
         var t = el('div', 'qa-pave'), i = el('input', 'qa-champ'); i.type = 'text'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Nombre'); i.placeholder = 'nombre'; i.setAttribute('inputmode', 'none');
         if (ateEstNb(n.v[k])) i.value = n.v[k].slice(2).replace('.', ',');
         var ok = function () { if (ateNombre(i.value) == null) { i.classList.add('ko'); return; } donne('n:' + i.value.trim().replace(/−/g, '-').replace(/\s/g, '')); };
@@ -3873,44 +3914,63 @@
       var f = l.querySelector('input'); if (f) { f.focus({ preventScroll: true }); f.select(); } else l.querySelector('button').focus({ preventScroll: true });
     }
     function trousDe(n) { var o = []; n.D.p.forEach(function (p, k) { if (p.m) return; if (n.v[k] == null) o.push({ n: n, k: k }); else if (typeof n.v[k] === 'object') o = o.concat(trousDe(n.v[k])); }); return o; }
-    function suivante(n) { var r = racine(n), o = trousDe(r); vise = o.length ? o[0] : null; choisi = r.u; if (!r.D.c) dans = contenant(r); }
+    function suivante(n) { var r = racine(n), o = trousDe(r); vise = o.length ? o[0] : null; choisi = r.u; if (sorte(r) === 'S') { dans = contenant(r); apres = dans || apres; } }
 
-    /* ---- modèle ---- */
-    function contenant(n) { for (var i = 0; i < pile.length; i++) if (pile[i].e.indexOf(n) >= 0) return pile[i]; return null; }
+    /* ---- modèle : la pile sous « Début », et des groupes posés librement dans l'atelier (iles), comme dans Scratch (M. Colin, 24 déc. 2026).
+       ile = { k: 'C' (Je sais que, Donc) | 'S' (hypothèses) | 'R' (expression ou pastille), l: [blocs], x, y, el } ; seule la pile est lue. ---- */
+    function sorte(n) { return typeof n === 'string' || n.D.rond ? 'R' : n.D.c || n.D.h ? 'C' : 'S'; }
+    function tousC() { return iles.reduce(function (o, I) { return I.k === 'C' ? o.concat(I.l) : o; }, pile); }
+    function contenant(n) { return tousC().filter(function (c) { return c.e.indexOf(n) >= 0; })[0] || null; }
+    function ileDe(n) { return iles.filter(function (I) { return I.l.indexOf(n) >= 0; })[0] || null; }
+    function listeDe(n) { if (pile.indexOf(n) >= 0) return pile; var c = contenant(n), I = c ? null : ileDe(n); return c ? c.e : I ? I.l : null; }
+    function suite(n) { var l = !n.D.rond && listeDe(n); return l ? l.slice(l.indexOf(n)) : [n]; }      // tirer un bloc emporte ceux qui sont accrochés dessous
     function detacher(n) {
       if (n.pere) { var p = n.pere; mettre(p.n, p.k, null); return; }
-      var i = pile.indexOf(n), c; if (i >= 0) pile.splice(i, 1); else if ((c = contenant(n))) c.e.splice(c.e.indexOf(n), 1);
+      var l = listeDe(n); if (l) l.splice(l.indexOf(n), 1);
     }
-    function placerBloc(n, c, i) { if (c) { c.e.splice(i, 0, n); dans = c; } else { pile.splice(i, 0, n); dans = n; } choisi = n.u; var o = trousDe(n); vise = o.length ? o[0] : null; effacer(); }
-    function retirer(n) { detacher(n); if (dans === n) dans = pile[pile.length - 1] || null; if (choisi === n.u) choisi = null; vise = null; effacer(); }
+    function poserLibre(l, x, y) {                  // l : blocs d'une même sorte ; x, y : coin en haut à gauche, dans l'atelier
+      var I = { k: sorte(l[0]), l: l, x: x, y: y, el: el('div', 'qa-ile') };
+      if (typeof l[0] === 'string') { I.at = atome(l[0]); rendre(I.at); ecouter(I.at, function () { return { a: l[0], de: { ile: I } }; }); }
+      iles.push(I); zone.appendChild(I.el); effacer(); return I;
+    }
+    function poserACote(n) { var b = 0; [chapeau].concat(pile.map(function (c) { return c.el; })).forEach(function (e) { b = Math.max(b, e.getBoundingClientRect().bottom); }); return poserLibre([n], 20, b - zone.getBoundingClientRect().top + 26); }
+    function oterAtome(de) { if (de.ile) iles.splice(iles.indexOf(de.ile), 1)[0].el.remove(); else mettre(de.n, de.k, null); }
+    function placerBloc(n, c, i) { if (c) { c.e.splice(i, 0, n); dans = c; } else { pile.splice(i, 0, n); dans = n.D.c ? n : null; apres = n; } choisi = n.u; var o = trousDe(n); vise = o.length ? o[0] : null; effacer(); }
+    function dernier() { return pile.filter(function (c) { return c.D.c; }).pop() || null; }
+    function oublier(l) { l.forEach(function (n) { if (dans === n) dans = dernier(); if (apres === n) apres = null; if (choisi === n.u) choisi = null; }); vise = null; effacer(); }
+    function retirer(n) { detacher(n); oublier([n]); }
     function toucherPalette(t) {
       if (fige) return; fermer(); var D = ATE.blocs[t], n;
-      if (D && D.c) { n = creer(t); var i = dans && pile.indexOf(dans) >= 0 ? pile.indexOf(dans) + 1 : pile.length; placerBloc(n, null, i); maj(); montrer(n); return; }
+      if (D && (D.c || D.h)) { n = creer(t); var i = pile.indexOf(apres) >= 0 ? pile.indexOf(apres) + 1 : pile.length; placerBloc(n, null, i); maj(); montrer(n); return; }
       if (D && !D.rond) {
-        if (!dans || pile.indexOf(dans) < 0) dans = pile[pile.length - 1];
-        if (!dans) { aide('Commence par poser « Je sais que » : les hypothèses se rangent dedans.'); return; }
-        n = creer(t); var ch = choisi && N[choisi], j = ch && dans.e.indexOf(ch); placerBloc(n, dans, j != null && j >= 0 ? j + 1 : dans.e.length); maj(); montrer(n); return;
+        if (!dans || tousC().indexOf(dans) < 0) dans = dernier();
+        n = creer(t);
+        if (!dans) { poserACote(n); suivante(n); maj(); montrer(n); return; }                    // pas encore de « Je sais que » : le bloc attend à côté
+         var ch = choisi && N[choisi], j = ch && dans.e.indexOf(ch); placerBloc(n, dans, j != null && j >= 0 ? j + 1 : dans.e.length); maj(); montrer(n); return;
       }
       var x = D ? { objet: 1 } : t, v = vise && va(vise.n.D.p[vise.k], D ? {} : t) ? vise : null;
-      if (!v) { var o = []; pile.forEach(function (c) { [c].concat(c.e).forEach(function (m) { o = o.concat(trousDe(m)); }); }); v = o.filter(function (y) { return va(y.n.D.p[y.k], D ? {} : t); })[0]; }
-      if (!v) { aide('Cette pastille se met dans une place vide d’un bloc de l’atelier.'); return; }
+      if (!v) { var o = []; tousC().forEach(function (c) { [c].concat(c.e).forEach(function (m) { o = o.concat(trousDe(m)); }); }); iles.forEach(function (I) { if (I.k === 'S' || I.k === 'R' && !I.at) I.l.forEach(function (m) { o = o.concat(trousDe(m)); }); }); v = o.filter(function (y) { return va(y.n.D.p[y.k], D ? {} : t); })[0]; }
+      if (!v) { n = poserACote(D ? creer(t) : t); maj(); if (D) montrer(n.l[0]); return; }
       if (D) { n = creer(t); mettre(v.n, v.k, n); suivante(n); } else { mettre(v.n, v.k, t); suivante(v.n); }
       maj();
     }
     function toucher(o, ev) {
       if (fige) return;
       if (o.t || (o.a && !o.de)) { toucherPalette(o.t || o.a); return; }
-      if (o.a) { ouvrirPlace(o.de.n, o.de.k); return; }
-      var r = racine(o.n); choisi = r.u; dans = r.D.c ? r : contenant(r); vise = null; maj();
+      if (o.a) { if (o.de.n) ouvrirPlace(o.de.n, o.de.k); return; }
+      var r = racine(o.n); choisi = r.u; dans = r.D.c ? r : contenant(r) || dans; apres = sorte(r) === 'C' ? r : contenant(r) || apres; vise = null; maj();
     }
     function clavier(ev, n) {
-      if (fige) return; var c = contenant(n), l = n.D.c ? pile : c && c.e, i = l ? l.indexOf(n) : -1;
+      if (fige) return; var c = contenant(n), l = listeDe(n), I = c ? null : ileDe(n), i = l ? l.indexOf(n) : -1;
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toucher({ n: n }); }
       else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); ev.stopPropagation(); retirer(n); maj(); }
       else if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && i >= 0) {
         ev.preventDefault(); ev.stopPropagation(); var s = ev.key === 'ArrowUp' ? -1 : 1, j = i + s;
         if (j >= 0 && j < l.length) { l.splice(i, 1); l.splice(j, 0, n); }
-        else if (c) { var d = pile[pile.indexOf(c) + s]; if (d) { l.splice(i, 1); d.e.splice(s < 0 ? d.e.length : 0, 0, n); dans = d; } }
+        else if (I && s < 0 && I.k !== 'R') {                                                      // tout en haut d'un groupe libre : on l'accroche à la pile
+          var p = pile[pile.length - 1]; if (I.k === 'C') { pile = pile.concat(I.l); if (n.D.c) dans = n; apres = n; } else if ((p = dernier())) { p.e = p.e.concat(I.l); dans = p; } else return; I.l = [];
+        }
+        else if (c) { var lc = listeDe(c), d = lc[lc.indexOf(c) + s]; while (d && !d.D.c) d = lc[lc.indexOf(d) + s]; if (d) { l.splice(i, 1); d.e.splice(s < 0 ? d.e.length : 0, 0, n); dans = d; } }
         choisi = n.u; effacer(); maj(); n.el.focus({ preventScroll: true });
       }
     }
@@ -3928,12 +3988,31 @@
     }
     function ranger(cont, els) { els.forEach(function (e, i) { if (cont.children[i] !== e) cont.insertBefore(e, cont.children[i] || null); }); while (cont.children.length > els.length) cont.removeChild(cont.lastChild); }
     function maj() {
-      ranger(pileEl, pile.map(function (n) { return n.el; })); pile.forEach(function (c) { ranger(c.corps, c.e.map(function (n) { return n.el; })); });
-      vide.hidden = pile.length > 0; if (!pile.length) pileEl.appendChild(vide); bVider.disabled = fige || !pile.length;
-      Array.prototype.forEach.call(pileEl.querySelectorAll('.choisi, .vise'), function (e) { if (!ouvert || ouvert.s !== e) e.classList.remove('choisi', 'vise'); });
+      ranger(pileEl, pile.map(function (n) { return n.el; }));
+      iles = iles.filter(function (I) { if (!I.l.length) I.el.remove(); return I.l.length; });
+      iles.forEach(function (I) { ranger(I.el, I.at ? [I.at] : I.l.map(function (n) { return n.el; })); });
+      tousC().forEach(function (c) { if (c.corps) ranger(c.corps, c.e.map(function (n) { return n.el; })); });
+      vide.hidden = pile.length > 0; if (!pile.length) pileEl.appendChild(vide); bVider.disabled = fige || !pile.length && !iles.length;
+      Array.prototype.forEach.call(zone.querySelectorAll('.choisi, .vise'), function (e) { if (!ouvert || ouvert.s !== e) e.classList.remove('choisi', 'vise'); });
       if (!fige && choisi && N[choisi] && N[choisi].el.isConnected) N[choisi].el.classList.add('choisi');
       if (!fige && vise && vise.n.places[vise.k]) vise.n.places[vise.k].classList.add('vise');
-      pile.forEach(function (c) { c.e.forEach(function (n) { tracer(n.el); }); tracer(c.el); }); aide('');
+      tousC().forEach(function (c) { c.e.forEach(function (n) { tracer(n.el); }); tracer(c.el); }); iles.forEach(function (I) { if (I.k === 'S') I.l.forEach(function (n) { tracer(n.el); }); });
+      caler(); aide('');
+    }
+    /* les groupes libres restent dans l'atelier et ne cachent ni la pile ni un autre groupe ; l'atelier s'agrandit vers le bas */
+    function caler() {
+      var L = zone.clientWidth, z = zone.getBoundingClientRect(), bas = 0, pris = []; if (!L) return;
+      function cadre(e) { var b = e.getBoundingClientRect(); return { g: b.left - z.left, h: b.top - z.top, d: b.right - z.left, b: b.bottom - z.top }; }
+      [chapeau].concat(pile.length ? pile.map(function (c) { return c.el; }) : [vide], [outils]).forEach(function (e) { var c = cadre(e); pris.push(c); bas = Math.max(bas, c.b); });
+      iles.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (I) {
+        var w = I.el.offsetWidth, h = I.el.offsetHeight, x = Math.max(6, Math.min(I.x, L - w - 8)), y = Math.max(6, I.y);
+        for (var tour = 0; tour < 24; tour++) {
+          var o = pris.filter(function (c) { return x < c.d + 8 && x + w > c.g - 8 && y < c.b + 8 && y + h > c.h - 8; })[0]; if (!o) break;
+          var dx = o.d + 14 - x, dy = o.b + 14 - y; if (dx < dy && o.d + 14 + w <= L - 8) x = o.d + 14; else y = o.b + 14;
+        }
+        I.x = x; I.y = y; I.el.style.left = x + 'px'; I.el.style.top = y + 'px'; pris.push({ g: x, h: y, d: x + w, b: y + h }); bas = Math.max(bas, y + h);
+      });
+      zone.style.minHeight = Math.ceil(bas + (iles.length || pile.length ? 110 : 40)) + 'px';
     }
     function aide(t) { aideEl.textContent = t; aideEl.hidden = !t; }
     function effacer() { Array.prototype.forEach.call(box.querySelectorAll('.qs-faux, .qs-trop, .qs-trou-vide, .qa-lu'), function (e) { e.classList.remove('qs-faux', 'qs-trop', 'qs-trou-vide', 'qa-lu'); }); }
@@ -3967,20 +4046,23 @@
     }
     function partir() {
       var g = glisse, o = g.o, r = g.e.getBoundingClientRect(); clearTimeout(g.attente); g.attente = null; fermer(); effacer(); vise = null; aide('');
-      g.dx = g.x0 - r.left; g.dy = g.y0 - r.top; g.w = r.width; g.h = r.height; g.neuf = !!(o.t || o.a && !o.de);
-      var D = o.t ? ATE.blocs[o.t] : o.n ? o.n.D : null; g.rond = !D || D.rond; g.C = D && D.c;
-      g.fantome = el('div', 'qs-fantome qa-fantome'); var c = g.e.cloneNode(true); c.classList.remove('choisi'); c.removeAttribute('tabindex'); g.fantome.appendChild(c); g.fantome.style.width = r.width + 'px'; g.fantome.style.fontSize = getComputedStyle(g.e).fontSize;
-      box.classList.add('qa-glisse'); box.style.minHeight = box.offsetHeight + 'px'; if (!g.neuf) g.e.classList.add(g.rond ? 'qs-pris' : 'qs-parti');
+      g.dx = g.x0 - r.left; g.dy = g.y0 - r.top; g.neuf = !!(o.t || o.a && !o.de);
+      var D = o.t ? ATE.blocs[o.t] : o.n ? o.n.D : null; g.rond = !D || D.rond; g.C = D && (D.c || D.h); g.lot = o.n ? suite(o.n) : [];
+      var els = g.lot.length ? g.lot.map(function (n) { return n.el; }) : [g.e], fin = els[els.length - 1].getBoundingClientRect(); g.els = els; g.w = r.width; g.h = fin.bottom - r.top;
+      g.fantome = el('div', 'qs-fantome qa-fantome'); g.fantome.style.width = Math.max.apply(null, els.map(function (e) { return e.offsetWidth; })) + 'px'; g.fantome.style.fontSize = getComputedStyle(g.e).fontSize;
+      els.forEach(function (e) { var c = e.cloneNode(true); c.classList.remove('choisi'); c.removeAttribute('tabindex'); g.fantome.appendChild(c); });
+      box.classList.add('qa-glisse'); box.style.minHeight = box.offsetHeight + 'px'; if (!g.neuf) els.forEach(function (e) { e.classList.add(g.rond ? 'qs-pris' : 'qs-parti'); });
       document.body.appendChild(g.fantome); document.body.classList.add('qs-en-cours');
       if (!g.rond) {
-        if (!g.neuf && pile.length === 1 && pile[0] === o.n) { pileEl.appendChild(vide); vide.hidden = false; }
-        g.places = []; var ajoute = function (l, cont, C) {
-          var rc = cont.getBoundingClientRect(), y = rc.top + 2;
-          l.forEach(function (n, i) { if (n === o.n) return; var b = n.el.getBoundingClientRect(); g.places.push({ c: C, i: i, x: rc.left + scrollX, y: b.top + scrollY, avant: n.el, cont: cont }); y = b.bottom; });
-          g.places.push({ c: C, i: l.length, x: rc.left + scrollX, y: y + scrollY, avant: null, cont: cont });
+        if (!g.neuf && pile.length && pile[0] === o.n) { pileEl.appendChild(vide); vide.hidden = false; }
+        g.places = [];                               // où le groupe peut s'accrocher : sous « Début », dans un « Je sais que », ou à un groupe libre
+        var ajoute = function (l, cont, C, I) {
+          var rc = cont.getBoundingClientRect(), y = rc.top + 2, reste = l.filter(function (n) { return g.lot.indexOf(n) < 0; }); if (I && !reste.length) return;
+          reste.forEach(function (n, i) { var b = n.el.getBoundingClientRect(); g.places.push({ l: l, c: C, i: i, x: rc.left + scrollX, y: (I && !i ? b.top - g.h : b.top) + scrollY, avant: n.el, cont: cont }); y = b.bottom; });
+          g.places.push({ l: l, c: C, i: reste.length, x: rc.left + scrollX, y: y + scrollY, avant: null, cont: cont });
         };
-        if (g.C) ajoute(pile, pileEl, null); else pile.forEach(function (n) { ajoute(n.e, n.corps, n); });
-        if (!g.C && !pile.length) aide('Pose d’abord « Je sais que » : les hypothèses se rangent dedans.');
+        if (g.C) ajoute(pile, pileEl, null); else tousC().forEach(function (n) { if (n.corps && g.lot.indexOf(n) < 0) ajoute(n.e, n.corps, n); });
+        iles.forEach(function (I) { if (I.k === (g.C ? 'C' : 'S')) ajoute(I.l, I.el, null, I); });
         ombre.style.setProperty('--qs-large', Math.max(90, Math.min(r.width, 420)) + 'px');
       }
       suivre();
@@ -3988,22 +4070,25 @@
     function suivre() {
       var g = glisse; if (!g || !g.fantome) return; var o = g.o;
       g.fantome.style.transform = 'translate(' + (g.x - g.dx) + 'px,' + (g.y - g.dy) + 'px)';
-      var a = zone.getBoundingClientRect(), pr = palette.getBoundingClientRect(), surPal = g.x > pr.left && g.x < pr.right && g.y > pr.top && g.y < pr.bottom;
+      function sur(e, m) { var b = e.getBoundingClientRect(); m = m || 0; return b.width && g.x > b.left - m && g.x < b.right + m && g.y > b.top - m && g.y < b.bottom + m; }
+      var a = zone.getBoundingClientRect(), surPal = sur(palette) || sur(bVider, 4); g.jeter = surPal; g.dedans = !surPal && !sur(cats) && sur(zone, 12);
       if (g.rond) {
-        var mieux = null, md = 44, x = o.t ? {} : o.n || o.a;
-        Array.prototype.forEach.call(pileEl.querySelectorAll('.qa-trou'), function (t) {
+        var mieux = null, md = 34, x = o.t ? {} : o.n || o.a;
+        Array.prototype.forEach.call(zone.querySelectorAll('.qa-trou'), function (t) {
           t.classList.remove('vise'); if (g.e.contains(t)) return; var h = N[t.closest('.qa-bloc').dataset.u]; if (!h || !va(h.D.p[+t.dataset.k], x)) return;
           var r = t.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - g.x, 0, g.x - r.right), Math.max(r.top - g.y, 0, g.y - r.bottom)) - (t.querySelector('.qa-trou') ? 0 : .5);
           if (d < md) { md = d; mieux = { n: h, k: +t.dataset.k, s: t }; }
         });
         g.trou = surPal ? null : mieux; if (g.trou) g.trou.s.classList.add('vise');
-      } else {
+      } else {                                       // aimanté seulement près d'un emplacement ; ailleurs, le bloc reste où on le lâche
         var gx = g.x - g.dx, gy = g.y - g.dy, best = null, bd = Infinity;
-        if (!surPal && gx + Math.min(g.w, 120) > a.left - 10 && Math.min(gx, g.x) < a.right && g.y > a.top - 50 && g.y < a.bottom + 90)
-          g.places.forEach(function (p) { var d = Math.abs(gy - (p.y - scrollY)) + .45 * Math.abs(gx - (p.x - scrollX)); if (d < bd) { bd = d; best = p; } });
+        if (g.dedans) g.places.forEach(function (p) {
+          var dy = Math.abs(gy - (p.y - scrollY)), dx = Math.abs(gx - (p.x - scrollX)), d = dy + .45 * dx, dessus = p.c ? sur(p.c.el) : p.l === pile && !vide.hidden && sur(vide);
+          if ((dy <= 46 && dx <= 120 || dessus) && d < bd) { bd = d; best = p; }
+        });
         if (best !== g.place) { g.place = best; if (best) best.cont.insertBefore(ombre, best.avant); else ombre.remove(); }
       }
-      palette.classList.toggle('qa-corbeille', surPal && !g.neuf);
+      palette.classList.toggle('qa-corbeille', surPal && !g.neuf); bVider.classList.toggle('qa-jette', !g.neuf && sur(bVider, 4));
       var bas = empile() ? Math.min(innerHeight, cats.getBoundingClientRect().top) : innerHeight, v = 0;
       if (g.x > a.left && g.x < a.right) { if (g.y < 96 && a.top < 60) v = -9; else if (g.y > bas - 46 && g.y < bas + (empile() ? 0 : 60) && a.bottom > bas + 6) v = 9; }
       if (v && !g.defile) g.defile = setInterval(function () { if (!glisse || !glisse.v) return; window.scrollBy({ top: glisse.v, behavior: 'instant' }); suivre(); }, 16);
@@ -4012,21 +4097,35 @@
     function finir(poser) {
       var g = glisse; if (!g) return; clearTimeout(g.attente); clearInterval(g.defile); glisse = null;
       if (!g.fantome) return;
-      var f = g.fantome.getBoundingClientRect(), o = g.o, n = o.n, cible = null;
-      ombre.remove(); box.style.minHeight = ''; g.e.classList.remove('qs-parti', 'qs-pris'); palette.classList.remove('qa-corbeille'); document.body.classList.remove('qs-en-cours'); box.classList.remove('qa-glisse');
+      var f = g.fantome.getBoundingClientRect(), z = zone.getBoundingClientRect(), o = g.o, n = o.n, bouge = [], X = f.left - z.left - zone.clientLeft, Y = f.top - z.top - zone.clientTop;
+      ombre.remove(); box.style.minHeight = ''; g.els.forEach(function (e) { e.classList.remove('qs-parti', 'qs-pris'); }); palette.classList.remove('qa-corbeille'); bVider.classList.remove('qa-jette'); document.body.classList.remove('qs-en-cours'); box.classList.remove('qa-glisse');
       if (poser && g.rond) {
+        var x = o.t ? null : n || o.a, de = o.de || n && (n.pere || ileDe(n) && { ile: ileDe(n) }), I;
         if (g.trou) {
-          var t = g.trou, avant = t.n.v[t.k], x = o.t ? creer(o.t) : n || o.a, de = o.de || n && n.pere;
-          if (!(de && de.n === t.n && de.k === t.k)) { if (de) mettre(de.n, de.k, null); if (avant != null) mettre(t.n, t.k, null); mettre(t.n, t.k, x); if (de && avant != null && va(de.n.D.p[de.k], avant)) mettre(de.n, de.k, avant); }
-          suivante(t.n); cible = typeof x === 'object' ? x.el : t.s.firstChild;
-        } else if (!g.neuf) { if (n) retirer(n); else { mettre(o.de.n, o.de.k, null); vise = null; } }
+          var t = g.trou, avant = t.n.v[t.k]; if (!x) x = creer(o.t);
+          if (!(de && de.n === t.n && de.k === t.k)) {
+            if (de) oterAtome(de); if (avant != null) mettre(t.n, t.k, null); mettre(t.n, t.k, x);
+            if (de && de.n && avant != null && va(de.n.D.p[de.k], avant)) mettre(de.n, de.k, avant); else if (avant && typeof avant === 'object') poserLibre([avant], X + 24, Y + 46);      // l'expression remplacée se pose à côté
+          }
+          suivante(t.n); bouge = [typeof x === 'object' ? x.el : t.s.firstChild];
+        } else if (g.jeter) { if (de) { oterAtome(de); oublier(n ? [n] : []); } }
+        else if (g.dedans) {
+          if (de && de.ile) { I = de.ile; I.x = X; I.y = Y; } else { if (de) oterAtome(de); I = poserLibre([x || creer(o.t)], X, Y); }
+          vise = null; choisi = I.at ? null : I.l[0].u; bouge = [I.at || I.l[0].el];
+        }
       } else if (poser) {
-        if (g.place) { var p = g.place, i = p.i; if (!g.neuf) { var l = p.c ? p.c.e : pile, w = l.indexOf(n); if (w >= 0 && w < i) i--; detacher(n); } else n = creer(o.t); placerBloc(n, p.c, i); cible = n.el; }
-        else if (!g.neuf) retirer(n);
+        var lot = g.lot;
+        if (g.place) {
+          var p = g.place; if (g.neuf) lot = [creer(o.t)]; else lot.forEach(detacher);
+          Array.prototype.splice.apply(p.l, [p.i, 0].concat(lot)); choisi = lot[0].u; dans = g.C ? lot.filter(function (m) { return m.D.c; }).pop() || dans : p.c; if (g.C) apres = lot[lot.length - 1]; var tr = trousDe(lot[0]); vise = tr[0] || null; effacer(); bouge = lot.map(function (m) { return m.el; });
+        } else if (g.jeter) { if (!g.neuf) { lot.forEach(detacher); oublier(lot); } }
+        else if (g.dedans) {
+          var J = !g.neuf && ileDe(n); if (J && J.l[0] === n) { J.x = X; J.y = Y; effacer(); } else { if (g.neuf) lot = [creer(o.t)]; else lot.forEach(detacher); poserLibre(lot, X, Y); }
+          choisi = lot[0].u; dans = g.C ? lot.filter(function (m) { return m.D.c; }).pop() || null : null; vise = trousDe(lot[0])[0] || null; bouge = lot.map(function (m) { return m.el; });
+        }
       }
-      var garde = aideEl.textContent; maj(); if (poser && !g.rond && !g.place && g.neuf && garde) aide(garde);
-      g.fantome.remove(); var r = cible && cible.getBoundingClientRect();
-      if (r && r.width && cible.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) cible.animate([{ transform: 'translate(' + (f.left - r.left) + 'px,' + (f.top - r.top) + 'px)' }, { transform: 'none' }], { duration: 140, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
+      maj(); g.fantome.remove(); var r = bouge[0] && bouge[0].getBoundingClientRect();
+      if (r && r.width && bouge[0].animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) bouge.forEach(function (e) { e.animate([{ transform: 'translate(' + (f.left - r.left) + 'px,' + (f.top - r.top) + 'px)' }, { transform: 'none' }], { duration: 140, easing: 'cubic-bezier(.2,.9,.3,1.15)' }); });
     }
 
     /* ---- montage ---- */
@@ -4034,16 +4133,16 @@
       var n = creer(x[0]); (x[1] || []).forEach(function (v, k) { if (v == null) return; if (n.D.p[k].m) { n.v[k] = v; peindre(n, k); } else mettre(n, k, Array.isArray(v) ? batir(v) : v); });
       n.e = (x[2] || []).map(batir); return n;
     }
-    function lire(n) { return [n.t, n.v.map(function (v) { return v && typeof v === 'object' ? lire(v).slice(0, 2) : v; }), n.e.map(lire)]; }
+    function lire(n) { var v = n.v.map(function (v) { return v && typeof v === 'object' ? lire(v).slice(0, 2) : v; }), p = n.D.p; if (p.length && p[p.length - 1].m === 'sens' && v[v.length - 1] === 'le') v.pop(); return [n.t, v, n.e.map(lire)]; }      // ⩽ : sens par défaut, non écrit
     function parRang() { var o = []; pile.forEach(function (c) { o.push(c); c.e.forEach(function (n) { o.push(n); }); }); return o; }
-    function toutRetirer() { pile = []; dans = null; choisi = null; vise = null; effacer(); }
+    function toutRetirer() { pile = []; iles.forEach(function (I) { I.el.remove(); }); iles = []; dans = apres = null; choisi = null; vise = null; effacer(); }
     bVider.addEventListener('click', function () { if (fige) return; fermer(); toutRetirer(); maj(); });
     bGo.addEventListener('click', function () { if (!fige && ctx && ctx.valider) { fermer(); ctx.valider(); } });
-    if (suivi) suivi.observe(chapeau);
-    rendre(palette); activer('rais'); if (q.depart) pile = q.depart.map(batir); dans = pile[pile.length - 1] || null; maj();
+    if (suivi) { suivi.observe(chapeau); var large = 0; new ResizeObserver(function () { if (zone.clientWidth !== large) { large = zone.clientWidth; if (iles.length) caler(); } }).observe(zone); }
+    rendre(palette); activer('rais'); if (q.depart) pile = q.depart.map(batir); dans = dernier(); maj();
     var bSol = null;
     return {
-      el: box, lire: function () { fermer(); return pile.map(lire); }, poser: function (sol) { toutRetirer(); pile = (sol || []).map(batir); dans = pile[pile.length - 1] || null; maj(); },
+      el: box, lire: function () { fermer(); var l = pile.map(lire); if (iles.length) l.libres = iles.length; return l; }, poser: function (sol) { toutRetirer(); pile = (sol || []).map(batir); dans = dernier(); maj(); },
       marquer: function (r) {
         effacer(); var l = parRang();
         if (r.bloc != null && l[r.bloc]) {
@@ -4060,7 +4159,7 @@
         bSol.addEventListener('click', function () {
           if (box._film) return; toutRetirer(); maj(); var gel = fige, pas = []; fige = true;
           q.solution.forEach(function (c) { pas.push([c[0], c[1], []]); (c[2] || []).forEach(function (x) { pas.push(x); }); });
-          (function tour() { if (!pas.length) { box._film = null; fige = gel; maj(); return; } var x = pas.shift(), n = batir(x); if (n.D.c) pile.push(n); else pile[pile.length - 1].e.push(n); maj(); n.el.classList.add('qa-lu'); n.el.style.setProperty('--qs-i', 0); box._film = setTimeout(tour, 620); })();
+          (function tour() { if (!pas.length) { box._film = null; fige = gel; maj(); return; } var x = pas.shift(), n = batir(x); if (sorte(n) === 'C') pile.push(n); else pile[pile.length - 1].e.push(n); maj(); n.el.classList.add('qa-lu'); n.el.style.setProperty('--qs-i', 0); box._film = setTimeout(tour, 620); })();
         });
       }
     };
@@ -5041,6 +5140,12 @@
     var f = el('figure', 'qv-fig qv-e'), im = el('img'); im.src = srcFigure(q.figureCorrection); im.alt = 'Figure de la correction'; im.decoding = 'async';
     f.appendChild(im); f.dataset.e = ctx.ajouter(); racine.appendChild(f);
   }
+  /* « Dans les corrections, il faut que tu mettes la suite de blocs qui était attendue » (M. Colin, 24 déc. 2026, 23 h 26) : après la
+     rédaction, l'assemblage de q.solution sous « Début », tel qu'à l'écran, non modifiable. */
+  function blocsAttendus(q, racine, ctx) {
+    var b = el('div', 'qv-blocs qv-e', '<p>Les blocs attendus :</p>'), a = saisieAtelier(q, { modele: true });
+    a.poser(q.solution); a.figer(); b.appendChild(a.el); b.dataset.e = ctx.ajouter(); racine.appendChild(b);
+  }
   function etapesQuestion(q, racine, ctx, titre) {
     var aComp = (q.type === 'arbre' && q.arbre) || (q.type === 'tableau' && q.tableau);
     ctx.devs = q.devs || null;                     // développements fléchés de CETTE question (une partie d'exercice : les siens)
@@ -5070,6 +5175,7 @@
     var srcT = q.tableauCorrection || ((q.type === 'variations' && q.fleches) || (q.type === 'signes' && q.ligne) ? q : null);
     var pose = false, tab = srcT ? function () { if (!pose) { pose = true; racine.appendChild(tableauCorrection(srcT, ctx.ajouter)); } } : null;
     etapesTexte(q.dev ? '' : q.correction || '', racine, ctx, fig, tab, gr, code);
+    if (q.type === 'atelier' && q.solution) blocsAttendus(q, racine, ctx);
     if (q.dev) racine.appendChild(etapesDev(q.dev, ctx.ajouter, ctx.trans, ctx.majs));   // développement pas à pas (M. Colin, 14 nov. 2026)
     if (tab) tab();
     if (fig) fig.finir(ctx.n());

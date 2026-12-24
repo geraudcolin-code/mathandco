@@ -90,7 +90,8 @@
     { type: 'expr', enonce: p(R`Écrire \(4^{-3}\times7^{-3}\) sous la forme d’une seule puissance.`), prefixe: R`\(4^{-3}\times7^{-3}=\)`, attendu: '28^{-3}', forme: 'puissance',
       pieges: [{ si: '28^{-6}', msg: 'Les deux puissances ont le même exposant : on le garde, aⁿ × bⁿ = (a × b)ⁿ (on n’additionne pas les exposants).' }, { si: '11^{-3}', msg: 'On multiplie 4 et 7, on ne les additionne pas : aⁿ × bⁿ = (a × b)ⁿ.' }],
       correction: p(R`Les deux puissances ont le même exposant : \(a^n\times b^n=(a\times b)^n\).`) + al(R`4^{-3}\times7^{-3}&=(4\times7)^{-3}`, R`&=\boxed{28^{-3}}`) },
-    { type: 'expr', enonce: p(R`Écrire \(A=\sqrt{\dfrac25}\times\sqrt{\dfrac{12}{5}}\) sans racine au dénominateur, avec une racine simplifiée.`), prefixe: R`\(A=\)`, attendu: R`\frac{2\sqrt6}{5}`, forme: 'radicaux',
+    { type: 'expr', enonce: p(R`Mettre \(A=\sqrt{\dfrac25}\times\sqrt{\dfrac{12}{5}}\) sous la forme \(\dfrac{a\sqrt b}{c}\), avec \(a\), \(b\), \(c\) entiers positifs, \(b\) et \(c\) les plus petits possible.`), prefixe: R`\(A=\)`, attendu: R`\frac{2\sqrt6}{5}`, forme: 'radicaux',
+      indiceForme: 'C’est égal, mais il faut l’écrire sous la forme demandée, avec b et c les plus petits possible.',
       pieges: [{ si: R`\frac{\sqrt{24}}{5}`, msg: 'C’est égal, mais √24 se simplifie : 24 = 4 × 6.' }, { si: R`\frac{\sqrt{24}}{\sqrt{25}}`, msg: 'C’est égal, mais √25 = 5 et √24 se simplifie (24 = 4 × 6).' }],
       correction: p(R`Pour des nombres positifs : \(\sqrt a\times\sqrt b=\sqrt{ab}\) et \(\sqrt{\dfrac ab}=\dfrac{\sqrt a}{\sqrt b}\).`) + al(R`A&=\sqrt{\dfrac25}\times\sqrt{\dfrac{12}{5}}`, R`&=\sqrt{\dfrac25\times\dfrac{12}{5}}`, R`&=\sqrt{\dfrac{24}{25}}`, R`&=\dfrac{\sqrt{24}}{\sqrt{25}}`, R`&=\dfrac{\sqrt{4\times6}}{5}`, R`&=\dfrac{\sqrt4\times\sqrt6}{5}`, R`&=\boxed{\dfrac{2\sqrt6}{5}}`) }
   ]);

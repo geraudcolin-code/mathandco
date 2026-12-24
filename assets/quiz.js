@@ -1499,7 +1499,7 @@
       if (q.type === 'intervalles' && !pre) pre = '\\(S=\\)';
       if (pre) { var pf = el('span', 'quiz-prefixe', pre); ligne.appendChild(pf); rendre(pf); }
       ligne.appendChild(mf);
-      if (suf) { var sf = el('span', 'quiz-prefixe quiz-suffixe', suf); ligne.appendChild(sf); rendre(sf); }
+      if (suf) rendre(avecSuffixe(mf, suf));
       if (typeof q.aucun === 'string' && q.type !== 'ensemble' && q.type !== 'intervalles') ligne.appendChild(boutonAucun(q, mf));   // « Aucune » (TERM CH02)
       zone.appendChild(ligne);
       if (q.type === 'ensemble') { zone.appendChild(el('p', 'quiz-aide-tab', 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).')); }
@@ -2121,7 +2121,7 @@
       var pre = q.ecriture === 'ensemble' ? (q.prefixe || '\\(S=\\)') + '<span class="quiz-accolade">\\(\\{\\)</span>' : (q.prefixe || '\\(S=\\)');
       var pf = el('span', 'quiz-prefixe', pre); lg.appendChild(pf);
       mf = entree(nouveauChamp('quiz-champ', 'Ensemble des solutions (question ' + (n + 1) + ')')); lg.appendChild(mf);
-      if (q.ecriture === 'ensemble') lg.appendChild(el('span', 'quiz-prefixe quiz-suffixe', '<span class="quiz-accolade">\\(\\}\\)</span>'));
+      if (q.ecriture === 'ensemble') avecSuffixe(mf, '<span class="quiz-accolade">\\(\\}\\)</span>');
       zone.appendChild(el('p', 'quiz-droite-puis', q.ecriture === 'intervalles' ? 'Puis écris l’ensemble des solutions sous forme d’intervalle(s) :' : 'Puis écris l’ensemble des solutions :'));
       zone.appendChild(lg); rendre(lg);
       zone.appendChild(el('p', 'quiz-aide-tab', q.ecriture === 'ensemble' ? 'Sépare les solutions par un point-virgule « ; » (touche ; du clavier 123).'
@@ -2472,9 +2472,20 @@
   /* Une ligne de cases « texte {0} texte {1} » : le texte qui PRÉCÈDE une case lui reste collé (span.qz-case-paire), de
      même que le texte qui suit la dernière (unité) : au retour à la ligne, « Membre de droite : » ne se sépare plus de sa
      case (relecture du quiz TERM CH02, 19 nov. 2026) ; un long texte passe à la ligne DANS sa paire. champ(i) crée la case i. */
+  /* L'unité écrite juste après une case (« {0} h {1} min », « {0} degrés, c’est-à-dire {1} radians ») va avec CETTE case, pas
+     avec la suivante : sur téléphone, « h » passait à la ligne avec les minutes (M. Colin, 24 déc. 2026). */
+  var UNITE_CASE = /^\s*((?:\\\(\s*(?:\\%|\^\\circ|\^\{\\circ\})\s*\\\)|(?:heures?|minutes?|secondes?|jours?|ans|degrés?|radians?|rad|km\/h|m\/s|[ckdm]?m[²³]?|[mk]?g|[cm]?L|kWh|min|ms|h|s|j|J|%|€|°C?)(?![\wÀ-ÿ\/]))[,;.]?)([\s\S]*)$/;
   function poserCases(ligne, modele, champ) {
     var texte = null, dernier = null;
-    morceauxModele(String(modele)).forEach(function (m) {
+    function coller(t, unite) {                  // t rejoint la case précédente (même paire) ; une unité lui est liée (bloc insécable),
+      if (!dernier.classList.contains('qz-case-paire')) {   // et un long texte de tête passe alors au-dessus de « case + unité »
+        var g = el('span', 'qz-case-paire'); ligne.replaceChild(g, dernier); g.appendChild(dernier); dernier = g;
+      }
+      if (!unite) { dernier.appendChild(t); return; }
+      var c = dernier.lastChild, bl = el('span', 'qz-case-bloc'); dernier.replaceChild(bl, c); bl.appendChild(c); bl.appendChild(t);
+      dernier.classList.add('qz-avec-unite');
+    }
+    morceauxModele(String(modele)).forEach(function (m, k, tous) {
       var x = /^\{(\d+)\}$/.exec(m);
       if (x) {
         var mf = champ(+x[1]);
@@ -2483,6 +2494,8 @@
         ligne.appendChild(dernier);
       } else if (m) {
         if (texte) ligne.appendChild(texte);
+        var u = dernier && k < tous.length - 1 && UNITE_CASE.exec(m);
+        if (u) { coller(el('span', 'quiz-prefixe', u[1]), true); m = u[2]; if (!m.trim()) { texte = null; return; } }
         // « \\(\\qquad\\) Membre de droite : » : l'espace de tête devient une marge à droite de ce qui précède (invisible en
         // fin de ligne) ; au retour à la ligne, l'étiquette ne commence plus par un blanc
         var e = /^\s*\\\(\s*\\(q?quad)(?![a-zA-Z])\s*/.exec(m);
@@ -2495,9 +2508,14 @@
       }
     });
     if (!texte) return;
-    if (dernier && dernier.classList.contains('qz-case-paire')) dernier.appendChild(texte);
-    else if (dernier) { var g = el('span', 'qz-case-paire'); ligne.replaceChild(g, dernier); g.appendChild(dernier); g.appendChild(texte); }
-    else ligne.appendChild(texte);
+    var fin = UNITE_CASE.exec(texte.innerHTML);
+    if (dernier) coller(texte, !!fin && !fin[2].trim()); else ligne.appendChild(texte);
+  }
+  /* Cadre + ce qui le suit (unité, « % », accolade fermante) : un seul bloc insécable, l'unité ne passe jamais seule à la ligne */
+  function avecSuffixe(mf, suf) {
+    var g = el('span', 'quiz-champ-unite'), sf = el('span', 'quiz-prefixe quiz-suffixe', suf);
+    mf.parentNode.replaceChild(g, mf); g.appendChild(mf); g.appendChild(sf);
+    return sf;
   }
   function morceauxModele(s) {                  // « texte {0} texte {1} » ; un {k} DANS une formule \( … \) n'est pas une case
     var out = [], re = /\\\([\s\S]*?\\\)|\{(\d+)\}/g, m, d = 0;
@@ -3259,7 +3277,7 @@
     var ligne = el('div', 'quiz-ligne'), mf = ctx.champ('quiz-champ', 'Ta réponse (' + ctx.label + ')');
     if (q.prefixe) ligne.appendChild(el('span', 'quiz-prefixe', q.prefixe));
     ligne.appendChild(mf);
-    if (q.suffixe) ligne.appendChild(el('span', 'quiz-prefixe quiz-suffixe', q.suffixe));
+    if (q.suffixe) avecSuffixe(mf, q.suffixe);
     var bA = typeof q.aucun === 'string' && q.type !== 'intervalles' ? boutonAucun(q, mf) : null;   // « Aucune » (TERM CH02)
     if (bA) ligne.appendChild(bA);
     rendre(ligne);
@@ -5863,8 +5881,17 @@
     this.fin.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
 
+  /* Nombre de questions de chaque thème : pour le PROFESSEUR seulement (M. Colin, 24 déc. 2026, tous les quiz). Même
+     reconnaissance que l'espace élèves : connecté dans l'Espace professeur sur cet appareil, et pas en « vue élève ».
+     Simple affichage, pas un secret (les banques de l'accès libre sont publiques). */
+  function vueProf() {
+    try {
+      return !!JSON.parse(localStorage.getItem('colineaire.admin') || sessionStorage.getItem('colineaire.admin') || 'null')
+        && sessionStorage.getItem('colineaire.vue') !== 'eleve';
+    } catch (e) { return false; }
+  }
   function Reglages(racine, cfg) {
-    this.racine = racine; this.cfg = cfg;
+    this.racine = racine; this.cfg = cfg; this.prof = vueProf();
     this.n = cfg.defaut || 20;
     this.coches = {}; var self = this;
     cfg.themes.forEach(function (id) { self.coches[id] = true; });
@@ -5929,7 +5956,7 @@
       l.appendChild(i);
       l.appendChild(el('span', 'qr-case', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'));
       l.appendChild(el('span', 'qr-nom', (cfg.noms && cfg.noms[id]) || d.titre));
-      l.appendChild(el('span', 'qr-taille', self.banque(id) + ' questions'));
+      if (self.prof) l.appendChild(el('span', 'qr-taille', self.banque(id) + ' questions'));
       parent.appendChild(l); self.cases.push(i);
       return i;
     }
@@ -5939,7 +5966,7 @@
         ig.type = 'checkbox'; tg.appendChild(ig);
         tg.appendChild(el('span', 'qr-case', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>'));
         tg.appendChild(el('span', 'qr-nom', g.titre));
-        var tt = el('span', 'qr-taille'); tg.appendChild(tt);
+        var tt = self.prof ? el('span', 'qr-taille') : null; if (tt) tg.appendChild(tt);
         bloc.appendChild(tg);
         var sous = el('div', 'qr-sous'); bloc.appendChild(sous);
         g.themes.forEach(function (id) { caseTheme(id, sous); });
@@ -5965,7 +5992,7 @@
     (this.casesGroupes || []).forEach(function (cg) {        // case d'un groupe : cochée, vide ou « en partie » (tiret)
       var n = cg.g.themes.filter(function (id) { return self.coches[id]; }).length;
       cg.input.checked = n === cg.g.themes.length; cg.input.indeterminate = n > 0 && n < cg.g.themes.length;
-      cg.taille.textContent = cg.g.themes.reduce(function (t, id) { return t + self.banque(id); }, 0) + ' questions';
+      if (cg.taille) cg.taille.textContent = cg.g.themes.reduce(function (t, id) { return t + self.banque(id); }, 0) + ' questions';
     });
     (this.casesNiveaux || []).forEach(function (cn) {
       var n = cn.g.themes.filter(function (id) { return self.coches[id]; }).length;
@@ -5973,10 +6000,12 @@
     });
     this.bLancer.disabled = !ch.length;
     this.resume.classList.toggle('alerte', !ch.length);
+    var ou = tous ? 'dans tous les thèmes.' : 'dans ' + (ch.length === 1 ? 'le thème choisi.' : this.cfg.niveaux ? 'les thèmes et les niveaux choisis.' : 'les ' + ch.length + ' thèmes choisis.');
+    // élève : ni la taille des banques, ni le nombre exact quand il n'y en a pas assez (« 40 questions au plus »)
     this.resume.innerHTML = !ch.length ? 'Coche au moins un thème.'
-      : '<strong>' + Math.min(this.n, serv) + ' questions</strong> tirées au hasard parmi ' + dispo +
-        (tous ? ', dans tous les thèmes.' : ', dans ' + (ch.length === 1 ? 'le thème choisi.' : this.cfg.niveaux ? 'les thèmes et les niveaux choisis.' : 'les ' + ch.length + ' thèmes choisis.')) +
-        (this.n > serv ? (serv < dispo ? ' (Pas davantage : deux questions trop proches ne sont jamais posées ensemble.)' : ' (Il n’y en a pas davantage.)') : '');
+      : !this.prof ? '<strong>' + this.n + ' questions' + (this.n > serv ? ' au plus' : '') + '</strong>, tirées au hasard ' + ou
+      : '<strong>' + Math.min(this.n, serv) + ' questions</strong> tirées au hasard parmi ' + dispo + ', ' + ou +
+        (this.n > serv ? (serv < dispo ? ' (Pas davantage : deux questions trop proches ne sont jamais posées ensemble.)' : ' (Il n’y en a pas davantage.)') : '') + ' Vue du professeur : les élèves ne voient pas ces nombres.';
   };
   Reglages.prototype.lancer = function () {
     var self = this, ch = this.choisis(); if (!ch.length) return;

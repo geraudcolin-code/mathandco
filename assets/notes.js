@@ -374,7 +374,7 @@
       case 'qcm': return (Array.isArray(r) ? r : [r]).map(function (i) { return choix(q, +i); }).join(' ; ');
       case 'vf': return r === true ? 'Vrai' : r === false ? 'Faux' : String(r);
       case 'associer': if (!Array.isArray(r)) return String(r); return (Array.isArray(q.gauche) ? q.gauche : r).map(function (g, i) { return (Array.isArray(q.gauche) ? texteBrut(g) : String(i + 1)) + ' → ' + (r[i] == null ? '?' : Array.isArray(q.droite) ? texteBrut(q.droite[r[i]]) : String(r[i])) + (c ? (c[i] ? ' ✓' : ' ✗') : ''); }).join(' | ');
-      case 'scratch': return (function plat(l) { return (Array.isArray(l) ? l : []).map(function (x) { var b = Array.isArray(x) ? blocRap(q, x) : null; return b ? texteBrut(b.t) + (b.dedans.length ? ' [ ' + plat(b.dedans) + ' ]' : '') : ''; }).filter(Boolean).join(' / '); })(r);
+      case 'scratch': case 'atelier': return (function plat(l) { return (Array.isArray(l) ? l : []).map(function (x) { var b = Array.isArray(x) ? blocRap(q, x) : null; return b ? texteBrut(b.t) + (b.dedans.length ? ' [ ' + plat(b.dedans) + ' ]' : '') : ''; }).filter(Boolean).join(' / '); })(r);
       case 'exercice': return (Array.isArray(r) ? r : []).map(function (x, i) { var pa = (q.parties || [])[i] || {}; return (i + 1) + '. ' + texteReponse(pa, x, c && c[i] && c[i].c); }).join(' || ');
       default: return typeof r === 'string' ? texLisible(r) : JSON.stringify(r);
     }
@@ -384,6 +384,7 @@
   function erreurUtile(m) { return m && !GENERIQUE.test(String(m)) ? m : ''; }
   /* démonstration en blocs (type « scratch », 23 déc. 2026) : r = [[id, réglages, blocs contenus], …] ; les textes viennent de q (passés par sur()) */
   function blocRap(q, x) {                        // le texte d'un bloc, ses trous remplis (HTML déjà filtré)
+    if (q.type === 'atelier') { var K = C(), y = K && K.atePropre && K.atePropre(x); return y ? { t: K.atePhrase(y, false, q.ens === 'n\\geqslant1' ? q.ens : ''), bas: '', dedans: y[2] } : null; }   // « Je sais que … Donc … » (24 déc. 2026)
     var p = (q.pieces || []).filter(function (y) { return y.id === x[0]; })[0]; if (!p) return null;
     var v = Array.isArray(x[1]) ? x[1] : [];
     var t = String(p.t || '').split(/(\\\([\s\S]*?\\\)|\{\d\})/).map(function (m) {
@@ -559,7 +560,7 @@
         L = ligne('Réponse de l’élève'); L.appendChild(r == null ? tx('span', 'nt-rien', 'pas de réponse') : tx('span', 'nt-val ' + cls, r ? 'Vrai' : 'Faux')); b.appendChild(L);
         L = ligne('Bonne réponse'); L.appendChild(tx('span', 'nt-val nt-bon', a ? 'Vrai' : 'Faux')); b.appendChild(L);
         break;
-      case 'scratch':
+      case 'scratch': case 'atelier':
         L = ligne('Réponse de l’élève'); b.appendChild(L);
         if (r == null) L.appendChild(tx('span', 'nt-rien', 'pas de réponse')); else b.appendChild(pileRap(q, r));
         b.appendChild(ligne(juste ? 'Bonne réponse : la démonstration est juste.' : 'Bonne réponse (une démonstration juste)')); if (!juste) b.appendChild(pileRap(q, a));
@@ -639,7 +640,7 @@
         break;
       case 'qcm': { var l = (Array.isArray(r) ? r : [r]).map(Number).sort(); ajout('p' + l.join(','), l.join(','), false, quoi, l.map(function (i) { return (q.propositions || [])[i] || '?'; }).join(' ; ')); break; }
       case 'vf': ajout(String(r), r ? 'Vrai' : 'Faux', false, quoi); break;
-      case 'scratch': ajout('m' + (d.m || ''), d.m ? texteBrut(d.m) : 'démonstration inachevée', false, quoi); break;
+      case 'scratch': case 'atelier': ajout('m' + (d.m || ''), d.m ? texteBrut(d.m) : 'démonstration inachevée', false, quoi); break;
       case 'associer': { if (!Array.isArray(r)) break; var det = detailAssocier(d); (Array.isArray(q.gauche) ? q.gauche : []).forEach(function (g, i) { if (det[i] || r[i] == null) return; ajout('d' + r[i], texteBrut((Array.isArray(q.droite) ? q.droite : [])[r[i]]), false, pre + texteBrut(g)); }); break; }
       case 'exercice': if (!Array.isArray(r)) break; (Array.isArray(q.parties) ? q.parties : []).forEach(function (pa, i) {
         var xi = (Array.isArray(c) ? c : [])[i] || {};

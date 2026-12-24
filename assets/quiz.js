@@ -6028,20 +6028,21 @@
     if (!def.tirage || !def.tirage.depuis) return def.questions.length;
     return def.tirage.depuis.reduce(function (n, id) { var d = (window.QUIZ || {})[id]; return n + (d ? d.questions.length : 0); }, 0);
   }
-  function majTuiles() {                       // « 20 questions au hasard parmi 73 » : calculé, jamais écrit à la main
+  function majTuiles() {                       // calculé, jamais écrit à la main ; taille de la banque : professeur seulement (M. Colin, 24 déc. 2026)
+    var prof = vueProf();
     Array.prototype.forEach.call(document.querySelectorAll('.ch-tuile[data-ouvre]'), function (t) {
       var bloc = document.getElementById(t.dataset.ouvre), c = t.querySelector('.ch-tuile-compte');
       var rc = bloc && bloc.querySelector('.quiz[data-quiz-config]'), cfg = rc && (window.QUIZ_CONFIG || {})[rc.dataset.quizConfig];
       if (cfg && c) {                            // quiz à thèmes : taille totale de la banque
         var tot = cfg.themes.reduce(function (s, id) { var d = (window.QUIZ || {})[id]; return s + (d ? d.questions.length : 0); }, 0);
-        c.textContent = tot + ' questions · ' + (cfg.niveaux ? cfg.groupes.length + ' thèmes, ' + cfg.niveaux.length + ' niveaux' : cfg.themes.length + ' thèmes');
+        c.textContent = (prof ? tot + ' questions · ' : '') + (cfg.niveaux ? cfg.groupes.length + ' thèmes, ' + cfg.niveaux.length + ' niveaux' : cfg.themes.length + ' thèmes');
         return;
       }
       var r = bloc && bloc.querySelector('.quiz[data-quiz]');
       var def = r && (window.QUIZ || {})[r.dataset.quiz];
       if (!def || !c) return;
       var n = compter(def);
-      c.textContent = def.tirage ? Math.min(def.tirage.n || 20, n) + ' questions au hasard parmi ' + n : n + ' questions';
+      c.textContent = def.tirage ? Math.min(def.tirage.n || 20, n) + ' questions au hasard' + (prof ? ' parmi ' + n : '') : n + ' questions';
     });
   }
   function demarrer() {

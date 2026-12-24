@@ -634,6 +634,9 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 /* une ligne de saisie avec un long préfixe passe à la ligne plutôt que d'écraser le cadre */
 .quiz-ligne:not(.quiz-cases):not(.quiz-coords):not(.quiz-comparer) { flex-wrap: wrap; row-gap: 8px; }
 .quiz-ligne > math-field.quiz-champ:not(.petit) { min-width: min(100%, 9em); }
+/* cadre + unité : jamais l'un sans l'autre au retour à la ligne (24 déc. 2026) */
+.quiz-champ-unite { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: min(100%, 15rem); }
+.quiz-champ-unite > math-field.quiz-champ { min-width: 3em; }
 .quiz-var .tcell.timg, .quiz-var .tcell.tint:not(.tx) { min-height: 112px; }
 .quiz-var .tcell.timg { flex-direction: column; padding: 4px; }
 .quiz-var .tcell.timg math-field { flex: none; }
@@ -737,6 +740,7 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .qr-theme input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .qr-theme:has(input:checked) { border-color: var(--bleu); background: var(--bleu-fond); }
 .qr-theme:has(input:focus-visible) { outline: 3px solid var(--bleu); outline-offset: 2px; }
+.qr-theme:not(:has(.qr-taille)) .qr-case { grid-row: auto; }   /* sans nombre de questions (vue des élèves, 24 déc. 2026) */
 .qr-case { grid-row: span 2; width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--filet); background: var(--papier); display: grid; place-items: center;
   transition: background-color .2s, border-color .2s; }
 .qr-case svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
@@ -992,6 +996,8 @@ math-field.quiz-champ.petit.vide { border-style: dashed; border-width: 2px; bord
 .qv-dl.qv-dl-cadre { margin-top: 7px; margin-bottom: 6px; }   /* ligne encadrée : le cadre ne touche pas la fraction du dessus */
 .qz-case-paire { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-width: 0; }   /* étiquette + case, jamais séparées */
 .qz-case-paire > .quiz-prefixe { flex: 0 1 auto; min-width: 0; }
+.qz-case-paire.qz-avec-unite { flex-wrap: wrap; row-gap: 8px; }   /* un long texte de tête passe au-dessus, jamais l'unité seule en dessous */
+.qz-case-bloc { display: inline-flex; align-items: center; gap: 10px; flex: none; }
 .quiz-cases > .qz-case-loin { margin-right: .4em; } .quiz-cases > .qz-case-tres-loin { margin-right: 1.4em; }   /* \quad, \qquad de tête */
 .qv-dfl-lab { fill: #D62828; font: 700 15px var(--f-texte); }
 .qv-dfl.trace .qv-dfl-lab { opacity: 0; animation: qv-pointe .15s .75s forwards; }

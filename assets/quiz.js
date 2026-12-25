@@ -5331,10 +5331,40 @@
     o.a.concat(o.b).forEach(function (n) { (n.cls = n.cls || []).push('qv-c', classe); });
     return true;
   }
-  function Chaine(ajouter, trans) { this.aj = ajouter; this.trans = trans; this.prec = null; this.attente = null; this.membres = []; }
+  /* Facteurs communs barrés d'une fraction (charte § 3 bis, M. Colin, 25 déc. 2026) : la décomposition s'écrit d'abord SANS les barres
+     (l'élève cherche ce qui se simplifie), puis chaque clic trace en rouge UNE paire de barres, en haut et en bas, sur la même ligne (pas
+     d'égalité en plus). Dans les banques : \\mathord{\\cancel{3}} (docs/quiz/simplifier.py) ; une barre écrite dans un \\textcolor (quiz de
+     chapitre de Terminale) reste affichée avec sa ligne, comme avant. */
+  function reBarre() { return /(\\textcolor\{[^{}]*\}\{\s*)?\\mathord\{\\cancel\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}\}/g; }
+  function pairesBarres(tex) {                   // pour chaque facteur barré, dans l'ordre d'écriture : le numéro de sa paire
+    var L = [], pile = [], attend = null, id = 0, i = 0, re = reBarre(), m = re.exec(tex), n = 0;
+    if (!m) return null;
+    while (i < tex.length) {
+      if (m && i === m.index) {
+        if (!m[1]) { for (var j = pile.length - 1; j >= 0 && !pile[j]; j--); L.push({ x: m[2], f: j >= 0 ? pile[j].id : 0, bas: j >= 0 && pile[j].bas, p: -1 }); }
+        else pile.push(null);                     // l'accolade fermante du \\textcolor
+        i += m[0].length; m = re.exec(tex); continue;
+      }
+      var c = /^\\([dt]?frac(?![a-zA-Z])|[a-zA-Z]+|.)/.exec(tex.substr(i, 24));
+      if (c) { if (/frac$/.test(c[1])) attend = { id: ++id, bas: false }; i += c[0].length; continue; }
+      if (tex[i] === '{') { pile.push(attend); attend = null; }
+      else if (tex[i] === '}') { var f = pile.pop(); attend = f && !f.bas ? { id: f.id, bas: true } : null; }
+      i++;
+    }
+    L.forEach(function (a, ia) {
+      if (a.p >= 0) return;
+      var libres = L.filter(function (b, ib) { return ib > ia && b.p < 0 && b.x === a.x; });
+      var b = libres.filter(function (b) { return b.f === a.f && b.bas !== a.bas; })[0] || libres.filter(function (b) { return Math.abs(b.f - a.f) === 1 && b.bas !== a.bas || !a.f && !b.f; })[0];   // 3/2 × 4/3 : d'une fraction à la suivante ; hors fraction : x + 3 − 3
+      if (b) { a.p = b.p = n; n++; }
+    });
+    var seuls = L.filter(function (a) { return a.p < 0; });         // vis-à-vis caché dans « ⋯ » : ensemble, au dernier clic
+    seuls.forEach(function (a) { a.p = n; }); if (seuls.length) n++;
+    return L.length ? { n: n, p: L.map(function (a) { return a.p; }) } : null;
+  }
+  function Chaine(ajouter, trans, majs) { this.aj = ajouter; this.trans = trans; this.majs = majs; this.prec = null; this.attente = null; this.membres = []; }
   Chaine.prototype.preparer = function (tex) {  // AVANT de prendre l'étape du membre : l'étape « on surligne » vient d'abord
     var n = arbreTeX(tex), t = null;
-    if (this.prec) {
+    if (this.prec && !this.prec.barres) {         // les barres ont déjà montré ce qui change
       var id = this.trans.length;
       if (marquer(this.prec.n, n, 'qv-t' + id)) { t = { id: id, pre: this.aj(), show: null }; this.trans.push(t); }
     }
@@ -5344,10 +5374,24 @@
     var a = this.attente; if (a.t) a.t.show = k;
     var m = { n: a.n, span: span, avant: avant || '', apres: apres || '' };
     this.membres.push(m); this.prec = m;
+    var pb = this.majs ? pairesBarres(a.n.tex) : null;
+    if (pb) {                                   // une paire de barres par clic, après la ligne
+      var pas = []; for (var i = 0; i < pb.n; i++) pas.push(this.aj());
+      m.barres = pb.p.map(function (p) { return pas[p]; });
+      this.majs.push(function (e) {
+        Array.prototype.forEach.call(span.querySelectorAll('.qv-b'), function (b) {
+          var n = /\bqv-b(\d+)\b/.exec(b.getAttribute('class')); b.classList.toggle('vue', !!n && e >= +n[1]);
+        });
+      });
+    }
   };
   Chaine.prototype.rompre = function () { this.prec = null; };
   Chaine.prototype.ecrire = function (D) {
-    this.membres.forEach(function (m) { m.span.innerHTML = '\\(' + (D || '') + m.avant + texArbre(m.n) + m.apres + '\\)'; });
+    this.membres.forEach(function (m) {
+      var t = texArbre(m.n), i = 0;
+      if (m.barres) t = t.replace(reBarre(), function (tout, couleur, x) { return couleur ? tout : '\\class{qv-b qv-b' + m.barres[i++] + '}{' + x + '}'; });   // barre tracée par site.css : \\cancel laissait un blanc autour du nombre
+      m.span.innerHTML = '\\(' + (D || '') + m.avant + t + m.apres + '\\)';
+    });
   };
   function membresEgalite(m) {                  // « A=B=C » → [{tex:'A', apres:'=\;'}, …] ; un « = » en tête passe au membre suivant
     var t = couper(m, function (u) { return u === '='; }), r = [], report = '';
@@ -5362,7 +5406,7 @@
   function morceau(parent, html, k, classe) {
     var s = el('span', 'qv-e' + (classe ? ' ' + classe : ''), html); s.dataset.e = k; parent.appendChild(s); return s;
   }
-  function etapesParagraphe(html, ajouter, trans) {
+  function etapesParagraphe(html, ajouter, trans, majs) {
     var p = el('p', 'qv-p'), re = /\\\(([\s\S]*?)\\\)/g, m, dernier = 0, jetons = [];
     while ((m = re.exec(html))) { if (m.index > dernier) jetons.push({ t: html.slice(dernier, m.index) }); jetons.push({ m: m[1] }); dernier = re.lastIndex; }
     if (dernier < html.length) jetons.push({ t: html.slice(dernier) });
@@ -5387,7 +5431,7 @@
         if ((!cur && suite == null) || cad || (avecMaths && MOTS.test(t))) nouvelle();
         courante().insertAdjacentHTML('beforeend', cad ? t.replace(/^\s+/, '') : t);
       } else {
-        var membres = membresEgalite(j.m), vrais = membres.filter(function (x) { return x.tex.trim(); }), ch = new Chaine(ajouter, trans);
+        var membres = membresEgalite(j.m), vrais = membres.filter(function (x) { return x.tex.trim(); }), ch = new Chaine(ajouter, trans, majs);
         if (vrais.length > 1) {
           // une égalité « P(B₁) = 0,45 » : ses membres restent ENSEMBLE sur la ligne (conteneur insécable, 14 nov. 2026),
           // chacun à son étape ; une égalité trop longue pour la ligne passe entière à la ligne suivante (réduite au besoin)
@@ -5417,8 +5461,8 @@
        une flèche courbe qui va de l'une à l'autre (charte § 4 et § 9, M. Colin 5 et 12 nov. 2026) ; elle apparaît à son
        propre clic, AVANT la ligne qu'elle justifie (l'élève cherche le résultat). */
   var PRE = /^\s*(\\iff|\\Leftrightarrow|\\Longleftrightarrow)(?![a-zA-Z])\s*/;
-  function etapesAligne(tex, ajouter, trans) {
-    var g = el('div', 'qv-al'), ch = new Chaine(ajouter, trans), D = '\\displaystyle ';
+  function etapesAligne(tex, ajouter, trans, majs) {
+    var g = el('div', 'qv-al'), ch = new Chaine(ajouter, trans, majs), D = '\\displaystyle ';
     var lignes = couper(tex, function (u) { return u === '\\\\'; }).map(function (ligne) {
       ligne = ligne.replace(/^\s*\[[^\]]*\]/, '');
       if (!ligne.trim()) return null;
@@ -6020,10 +6064,10 @@
     while ((m = re.exec(html))) {
       libre(html.slice(dernier, m.index));
       var f1 = bloc0();
-      if (m[1] != null) { racine.appendChild(etapesParagraphe(m[1], ctx.ajouter, ctx.trans)); f1(); }
+      if (m[1] != null) { racine.appendChild(etapesParagraphe(m[1], ctx.ajouter, ctx.trans, ctx.majs)); f1(); }
       else if (m[2] != null) {
         var a = m[2].match(/^\s*\\begin\{aligned\}([\s\S]*)\\end\{aligned\}\s*$/);
-        if (a) racine.appendChild(etapesAligne(a[1], ctx.ajouter, ctx.trans));
+        if (a) racine.appendChild(etapesAligne(a[1], ctx.ajouter, ctx.trans, ctx.majs));
         else { var b = el('div', 'qv-disp'); morceau(b, '\\[' + m[2] + '\\]', ctx.ajouter()); racine.appendChild(b); }
         f1();
       }

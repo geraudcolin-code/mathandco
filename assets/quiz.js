@@ -3786,7 +3786,7 @@
     var menus = {
       rel: rel, sens: [['le', '\\(\\leqslant\\)'], ['ge', '\\(\\geqslant\\)']], cote: [['g', '\\(\\lt\\)'], ['d', '\\(\\gt\\)']],
       est: [['o', 'est continue'], ['n', 'n’est pas continue']],
-      nat: [['pol', 'une fonction polynôme'], ['ops', 'une somme, un produit, un quotient ou une composée de fonctions usuelles']],
+      nat: [['pol', 'une fonction polynôme'], ['usu', 'la racine carrée, l’exponentielle ou la valeur absolue'], ['ops', 'une somme, un produit, un quotient ou une composée de fonctions usuelles']],
       monos: [['c', 'strictement croissante'], ['d', 'strictement décroissante']], mono: [['c', 'croissante'], ['d', 'décroissante']],
       nb: [['a', 'au moins une solution'], ['u', 'une unique solution']], cvx: [['x', 'convexe'], ['v', 'concave']], ext: [['M', 'maximum'], ['m', 'minimum']],
       der: [['1', 'dérivable'], ['2', 'deux fois dérivable']],
@@ -3865,7 +3865,7 @@
         cats: [['rais', 'Raisonnement', ['pose', 'sait', 'donc']], ['lim', 'Limites', ['lim', 'limc']], ['ineg', 'Inégalités', ['le', 'enc']], ['cou', 'Courbe', ['ash', 'asv']],
           ['ope', 'Expressions', ['eg', 'plus', 'moins', 'fois', 'sur', 'puis', 'exp', 'rac']], ['val', 'Fonctions et valeurs', ['f', 'g', 'h', 'x', 'X', 'cos', 'sin', '+inf', '-inf', '0+', '0-']]] },
       deriv: { nom: 'dérivation', th: ['sgn', 'vari', 'dext', 'cvd', 'usc', 'dcv', 'pti', 'tan'], fonctions: ['f', 'f1', 'f2', 'g', 'g1', 'g2'], valeurs: [],
-        cats: [['rais', 'Raisonnement', ['sait', 'donc']], ['var', 'Fonction', ['deriv2', 'mono', 'cvx', 'ext', 'chg', 'img']], ['ineg', 'Inégalités', ['le']], ['cou', 'Courbe', ['tang', 'tpos', 'infl']],
+        cats: [['rais', 'Raisonnement', ['sait', 'donc']], ['var', 'Fonction', ['deriv2', 'mono', 'cvx', 'ext', 'chg']], ['lim', 'Images', ['img']], ['ineg', 'Inégalités', ['le']], ['cou', 'Courbe', ['tang', 'tpos', 'infl']],
           ['ope', 'Expressions', ['eg', 'plus', 'moins', 'fois', 'sur', 'puis', 'exp', 'rac']], ['val', 'Fonctions', ['f', 'f1', 'f2', 'g', 'g1', 'g2', 'x']]] }
     };
     var atomes = { x: 'x', X: 'X', cos: '\\cos(x)', sin: '\\sin(x)', un: 'u_n', un1: 'u_{n+1}', '+inf': '+\\infty', '-inf': '-\\infty', '0+': '0^+', '0-': '0^-', l: '\\ell' };
@@ -3874,6 +3874,7 @@
       var o = pal[k], bl = {}, me = {}, r; o.cats.forEach(function (c) { c[2].forEach(function (t) { if (blocs[t]) bl[t] = blocs[t]; }); });
       for (r in menus) me[r] = menus[r]; me.th = o.th.map(function (t) { return [t, th[t][0]]; }); o.blocs = bl; o.menus = me; o.atomes = atomes; o.cle = k;
     }
+    pal.indices = { est: 'continue ?', nat: 'sorte de fonction', monos: 'variation', mono: 'variation', nb: 'solutions', cvx: 'convexité', ext: 'extremum', der: 'dérivable ?', pos: 'position' };      // ce qu'on lit dans un menu pas encore réglé
     pal.blocs = blocs; pal.theoremes = th; pal.atomes = atomes; pal.menus = menus;
     return pal;
   })();
@@ -3886,6 +3887,7 @@
     var a = fctBorne(m[2]), b = fctBorne(m[3]); if (a == null || b == null || !(a < b)) return null;
     return { a: a, b: b, ga: m[1] === '[' && isFinite(a), gb: m[4] === ']' && isFinite(b) };
   }
+  function fctPiece(x) { var m = /^i:\[([^;]+);([^;]+)\]$/.exec(x || ''), a = m && fctBorne(m[1]); return m && a != null && a === fctBorne(m[2]) ? { a: a, b: a, ga: true, gb: true } : fctI(x); }      // [2 ; 2] : une valeur isolée (q.def)
   function fctDans(v, I) { return v != null && isFinite(v) && (v > I.a || v === I.a && I.ga) && (v < I.b || v === I.b && I.gb); }
   function fctInclus(I, J) { return (I.a > J.a || I.a === J.a && (J.ga || !I.ga)) && (I.b < J.b || I.b === J.b && (J.gb || !I.gb)); }
   function fctMemeI(I, J) { return fctInclus(I, J) && fctInclus(J, I); }
@@ -3937,7 +3939,7 @@
   /* ---- valeurs : un environnement par question (fonctions données, fonctions inconnues tirées au hasard) ---- */
   function fctEnv(q) {
     var D = q.def || {}, pieces = {};
-    Object.keys(D).forEach(function (n) { pieces[n] = D[n].map(function (p) { return { I: fctI(p[0]), e: p[1] }; }); });
+    Object.keys(D).forEach(function (n) { pieces[n] = D[n].map(function (p) { return { I: fctPiece(p[0]), e: p[1] }; }); });
     function val(n, x) {
       var P = pieces[n]; if (P) { for (var i = 0; i < P.length; i++) if (fctDans(x, P[i].I)) return ev(P[i].e, x); return NaN; }
       var h = n.charCodeAt(0) * 7 + (n.length > 1 ? 31 * +n.charAt(1) : 0); return 2.3 * Math.sin(x * (0.71 + h % 5 * 0.13) + h) + 0.37 * x + (h % 7) - 2.6;
@@ -4046,7 +4048,7 @@
     function cherche(t, p) { for (var j = B.length - 1; j >= 0; j--) if (B[j].f.t === t && p(B[j].f)) return B[j]; return null; }
     if ('I' in f && !f.I) return null;
     switch (f.t) {
-      case 'nat': return un(function (g) { return g.F === f.F && (g.k === f.k || g.k === 'pol' && f.k === 'ops') && fctInclus(f.I, g.I); });
+      case 'nat': return un(function (g) { return g.F === f.F && (g.k === f.k || f.k === 'ops') && fctInclus(f.I, g.I); });
       case 'deriv': return un(function (g) { return g.F === f.F && g.n >= f.n && fctInclus(f.I, g.I); });
       case 'cont':
         if (f.o === 'n') { x = cherche('conta', function (g) { return g.F === f.F && g.o === 'n' && g.a.charAt(0) === '#' && fctDans(ateVal(g.a), fctOuvert(f.I)); }); return un(function (g) { return g.F === f.F && g.o === 'n' && fctInclus(g.I, f.I); }) || (x ? [x] : null); }
@@ -4139,7 +4141,7 @@
         f = Object.assign({}, f, { F0: f.t === 'lim' ? f.e : f.F, a0: f.t === 'conta' ? ateVal(f.a) : f.a });
         if (f.t === 'cont') {
           if (T === 'lgd') return null;
-          if (f.o === 'n') { x = S.filter(function (z) { return (z.f.t === 'nolim' && fctDans(z.f.a, fctOuvert(f.I)) || z.f.t === 'conta' && z.f.o === 'n' && fctDans(ateVal(z.f.a), fctOuvert(f.I))) && z.f.F === f.F; })[0]; return x ? [x] : null; }
+          if (f.o === 'n') { x = S.filter(function (z) { return (z.f.t === 'nolim' && fctDans(z.f.a, fctOuvert(f.I)) || z.f.t === 'conta' && z.f.o === 'n' && fctDans(ateVal(z.f.a), fctOuvert(f.I))) && z.f.F === f.F; }).pop(); return x ? [x] : null; }
           x = S.filter(function (z) { return z.f.F === f.F && z.f.o === 'o' && (z.f.t === 'cont' || z.f.t === 'conta' && z.f.a.charAt(0) === '#'); });
           y = x.map(function (z) { if (z.f.t === 'conta') { var v = ateVal(z.f.a); return { a: v, b: v, ga: true, gb: true }; } return { a: z.f.I.a, b: z.f.I.b, ga: z.f.I.ga && z.f.I.a === f.I.a, gb: z.f.I.gb && z.f.I.b === f.I.b }; });
           if (!fctCouvre(f.I, y)) return null; return x.filter(function (z, n) { return !fctCouvre(f.I, y.filter(function (_, m) { return m !== n; })); });
@@ -4483,7 +4485,7 @@
         s = el(n ? 'button' : 'span', 'qa-menu qa-sens', '<span class="qa-sens-v">\\(' + (p.m === 'cote' ? '\\lt' : '\\leqslant') + '\\)</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4h8.5M7.6 1.6L10 4 7.6 6.4M10.5 8.6H2M4.4 6.2L2 8.6 4.4 11"/></svg>');
         if (n) { s.type = 'button'; s.title = p.m === 'cote' ? 'À gauche ou à droite' : 'Retourner l’inégalité'; s.addEventListener('click', function (ev) { ev.stopPropagation(); if (fige) return; fermer(); n.v[k] = p.m === 'cote' ? (n.v[k] === 'd' ? 'g' : 'd') : n.v[k] === 'ge' ? 'le' : 'ge'; choisi = racine(n).u; peindre(n, k); effacer(); maj(); }); }
       } else if (p.m) {
-        s = el(n ? 'button' : 'span', 'qa-menu', '<span class="qa-menu-v"></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>');
+        s = el(n ? 'button' : 'span', 'qa-menu' + (p.m === 'rel' ? ' qa-rel' : ''), '<span class="qa-menu-v"></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>');
         if (n) { s.type = 'button'; s.setAttribute('aria-haspopup', 'listbox'); s.addEventListener('click', function (ev) { ev.stopPropagation(); if (!fige) ouvrirMenu(n, k, p.m); }); }
       } else {
         s = el('span', 'qa-trou qa-t-' + p);
@@ -4513,7 +4515,7 @@
       var s = n.places[k], x = n.v[k], p = n.D.p[k];
       if (p.m === 'cote') { s.firstChild.innerHTML = mot('cote', x || 'g'); s.setAttribute('aria-label', (x === 'd' ? 'à droite' : 'à gauche') + ' ; changer de côté'); rendre(s.firstChild); return; }
       if (p.m === 'sens') { [s, s.jumeau].forEach(function (y) { if (!y) return; y.firstChild.innerHTML = mot('sens', x || 'le'); y.setAttribute('aria-label', (x === 'ge' ? 'supérieur' : 'inférieur') + ' ou égal ; retourner l’inégalité'); rendre(y.firstChild); }); return; }
-      if (p.m) { s.classList.toggle('regle', x != null); s.firstChild.innerHTML = x == null ? (p.m === 'rel' ? '…' : 'choisir') : mot(p.m, x); rendre(s.firstChild); return; }
+      if (p.m) { s.classList.toggle('regle', x != null); s.firstChild.innerHTML = x == null ? (p.m === 'rel' ? '…' : FO && FCT.indices[p.m] || 'choisir') : mot(p.m, x); rendre(s.firstChild); return; }
       while (s.firstChild) s.removeChild(s.firstChild); s.classList.toggle('rempli', x != null);
       if (x == null) return;
       if (typeof x === 'string') { var a = atome(x, p); s.appendChild(a); rendre(s); ecouter(a, function () { return { a: x, de: { n: n, k: k } }; }); }
@@ -4546,7 +4548,7 @@
       var rang = el('div', 'qa-rang');
       c[2].forEach(function (t) {
         var e;
-        if (P.blocs[t]) { e = forme(t, null); e.setAttribute('aria-label', 'Ajouter le bloc : ' + titre(P.blocs[t])); Array.prototype.forEach.call(e.querySelectorAll('.qa-menu-v'), function (v) { v.textContent = ' '; }); }
+        if (P.blocs[t]) { e = forme(t, null); e.setAttribute('aria-label', 'Ajouter le bloc : ' + titre(P.blocs[t])); Array.prototype.forEach.call(e.querySelectorAll('.qa-menu-v'), function (v) { var m = FO && P.blocs[t].p[+v.parentNode.dataset.k]; v.textContent = m && FCT.indices[m.m] || ' '; }); }
         else { e = atome(t); e.tabIndex = 0; e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Pastille ' + texteSimple('\\(' + P.atomes[t] + '\\)')); }
         ecouter(e, function () { return P.blocs[t] ? { t: t } : { a: t }; });
         e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toucherPalette(t); } });
@@ -6925,7 +6927,7 @@
     verifierCercle: verifierCercle, cercleSVG: cercleSVG,                                  // Première CH08 (23 déc. 2026)
     verifierDroite: verifierDroite, verifierInegalite: verifierInegalite, lireInegalite: lireInegalite,   // 2nde CH01 (9 déc. 2026)
     // TOUS les types (quiz de chapitre, 14 nov. 2026) : réponse au format de reponseAttendue(q), voir la section 2 bis
-    verifierReponse: verifierReponse, reponseAttendue: reponseAttendue, verifierScratch: verifierScratch, scrJuger: scrJuger, ateJuger: ateJuger, atePhrase: atePhrase, atePropre: atePropre, ATE: ATE,
+    verifierReponse: verifierReponse, reponseAttendue: reponseAttendue, verifierScratch: verifierScratch, scrJuger: scrJuger, ateJuger: ateJuger, atePhrase: atePhrase, atePropre: atePropre, ATE: ATE, FCT: FCT,
     // pour les tests : monter un quiz sans tuile, découper une correction en étapes
     monter: function (r, def, opts) { return (r._quiz = new Quiz(r, def, opts)); }, etapes: construireEtapes, tirageEquilibre: tirageEquilibre, pointsCases: pointsCases, pointQuestion: pointQuestion,
     pointsGrille: pointsGrille, detailGrille: detailGrille, pointsReponse: pointsReponse, attenduRapport: attenduRapport,

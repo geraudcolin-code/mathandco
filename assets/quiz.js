@@ -3798,7 +3798,7 @@
       sait: { c: 1, cat: 'rais', t: 'Je sais que', p: [] },
       donc: { c: 1, cat: 'rais', t: 'Donc, d’après {0}', p: [{ m: 'th' }] },
       pose: { h: 1, cat: 'rais', t: 'On pose, pour tout \\(x\\in\\) {0} , {1} \\(=\\) {2}', p: ['i', 'N', 'E'] },
-      nat: { cat: 'var', t: 'sur {2} , {0} est {1}', p: ['F', { m: 'nat' }, 'i'] },
+      nat: { cat: 'var', t: '{0} est {1} sur {2}', p: ['F', { m: 'nat' }, 'i'] },
       cont: { cat: 'var', t: '{0} {1} sur {2}', p: ['F', { m: 'est' }, 'i'] },
       conta: { cat: 'var', t: '{0} {1} en {2}', p: ['F', { m: 'est' }, 'r1'] },
       deriv: { cat: 'var', t: '{0} est dérivable sur {1}', p: ['F', 'i'] },
@@ -3819,9 +3819,9 @@
       eqr: { cat: 'sui', t: '{0} \\(=\\) {1}', p: ['r', 'r'] },
       cvx: { cat: 'var', t: '{0} est {1} sur {2}', p: ['F', { m: 'cvx' }, 'i'] },
       chg: { cat: 'var', t: '{0} s’annule en changeant de signe en {1}', p: ['F', 'n'] },
-      ext: { cat: 'var', t: 'sur {0} , {1} admet un {2} en {3}', p: ['i', 'F', { m: 'ext' }, 'n'] },
+      ext: { cat: 'var', t: '{1} admet un {2} en {3} sur {0}', p: ['i', 'F', { m: 'ext' }, 'n'] },
       tang: { cat: 'cou', t: 'la tangente à la courbe de {0} au point d’abscisse {1} a pour équation \\(y=\\) {2}', p: ['F', 'n', 'E'] },
-      tpos: { cat: 'cou', t: 'sur {2} , la courbe de {0} est {1}', p: ['F', { m: 'pos' }, 'i'] },
+      tpos: { cat: 'cou', t: 'la courbe de {0} est {1} sur {2}', p: ['F', { m: 'pos' }, 'i'] },
       infl: { cat: 'cou', t: 'le point d’abscisse {1} de la courbe de {0} est un point d’inflexion', p: ['F', 'n'] },
       ash: { cat: 'cou', t: 'la droite d’équation \\(y=\\) {1} est asymptote à la courbe de {0} en {2}', p: ['F', 'n', 'inf'] },
       asv: { cat: 'cou', t: 'la droite d’équation \\(x=\\) {1} est asymptote à la courbe de {0}', p: ['F', 'n'] },
@@ -4335,7 +4335,7 @@
     switch (b[0]) {
       case 'sait': return 'Je sais que'; case 'donc': return 'Donc, d’après ' + (FCT.theoremes[v[0]] || ['…'])[0];
       case 'pose': return 'On pose, ' + pt(0) + M(T(1) + '=' + T(2));
-      case 'nat': return 'sur \\(' + T(2) + '\\), ' + F(0) + ' est ' + fctMot('nat', v[1]);
+      case 'nat': return F(0) + ' est ' + fctMot('nat', v[1]) + sur(2);
       case 'cont': return F(0) + ' ' + X(fctMot('est', v[1])) + sur(2);
       case 'conta': return F(0) + ' ' + X(fctMot('est', v[1])) + ' en \\(' + T(2) + '\\)';
       case 'deriv': return F(0) + ' est dérivable' + sur(1); case 'deriv2': return F(0) + ' est ' + fctMot('der', v[1]) + sur(2);
@@ -4353,9 +4353,9 @@
       case 'eqr': return M(T(0) + '=' + T(1));
       case 'cvx': return F(0) + ' est ' + X(fctMot('cvx', v[1])) + sur(2);
       case 'chg': return F(0) + ' s’annule en changeant de signe en \\(' + T(1) + '\\)';
-      case 'ext': return 'sur \\(' + T(0) + '\\), ' + F(1) + ' admet un ' + (cadre ? '\\(\\boxed{\\text{' + fctMot('ext', v[2]) + ' en }' + T(3) + '}\\)' : fctMot('ext', v[2]) + ' en \\(' + T(3) + '\\)');
+      case 'ext': return F(1) + ' admet un ' + (cadre ? '\\(\\boxed{\\text{' + fctMot('ext', v[2]) + ' en }' + T(3) + '}\\)' : fctMot('ext', v[2]) + ' en \\(' + T(3) + '\\)') + sur(0);
       case 'tang': return 'la tangente à la courbe de ' + F(0) + ' au point d’abscisse \\(' + T(1) + '\\) a pour équation ' + M('y=' + T(2));
-      case 'tpos': return 'sur \\(' + T(2) + '\\), la courbe de ' + F(0) + ' est ' + X(fctMot('pos', v[1]));
+      case 'tpos': return 'la courbe de ' + F(0) + ' est ' + X(fctMot('pos', v[1])) + sur(2);
       case 'infl': return 'le point d’abscisse \\(' + T(1) + '\\) de la courbe de ' + F(0) + ' est ' + X('un point d’inflexion');
       case 'ash': return 'la droite d’équation ' + M('y=' + T(1)) + ' est asymptote à la courbe de ' + F(0) + ' en \\(' + T(2) + '\\)';
       case 'asv': return 'la droite d’équation ' + M('x=' + T(1)) + ' est asymptote à la courbe de ' + F(0);
@@ -4656,7 +4656,7 @@
       var l = el('div', 'qs-options'); l.setAttribute('role', 'listbox');
       P.menus[m].forEach(function (o) {
         var b = el('button', 'qs-option', o[1]); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', n.v[k] === o[0] ? 'true' : 'false');
-        b.addEventListener('click', function () { n.v[k] = o[0]; peindre(n, k); effacer(); fermer(); suivante(n); maj(); }); l.appendChild(b);
+        b.addEventListener('click', function () { n.v[k] = o[0]; peindre(n, k); effacer(); fermer(); suivante(n); maj(); if (!vise && empile()) requestAnimationFrame(function () { if (n.el.isConnected) montrer(n); }); }); l.appendChild(b);      // le mot choisi peut être long : la fin de la phrase reste visible
       });
       l.addEventListener('keydown', function (ev) { var os = Array.prototype.slice.call(l.children), i = os.indexOf(document.activeElement); if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); os[(i + (ev.key === 'ArrowDown' ? 1 : os.length - 1)) % os.length].focus(); } });
       poserFenetre(l, s); (l.querySelector('[aria-selected="true"]') || l.firstChild).focus({ preventScroll: true });
@@ -4707,7 +4707,8 @@
       }); l.appendChild(t); regler();
       poserFenetre(l, s); vise = { n: n, k: k }; maj(); ins[0].focus({ preventScroll: true }); ins[0].select();
     }
-    function trousDe(n) { var o = []; n.D.p.forEach(function (p, k) { if (p.m) return; if (n.v[k] == null) o.push({ n: n, k: k }); else if (typeof n.v[k] === 'object') o = o.concat(trousDe(n.v[k])); }); return o; }
+    /* les places vides, dans l'ordre où on les lit (l'intervalle vient à la fin de la phrase : M. Colin, 25 déc. 2026, 13 h 30) */
+    function trousDe(n) { var o = [], D = n.D, r = D.p.map(function (p, k) { return k; }); if (!D.lim) r.sort(function (a, b) { return D.t.indexOf('{' + a + '}') - D.t.indexOf('{' + b + '}'); }); r.forEach(function (k) { if (D.p[k].m) return; if (n.v[k] == null) o.push({ n: n, k: k }); else if (typeof n.v[k] === 'object') o = o.concat(trousDe(n.v[k])); }); return o; }
     function suivante(n) { var r = racine(n), o = trousDe(r); vise = o.length ? o[0] : null; choisi = r.u; if (sorte(r) === 'S') { dans = contenant(r); apres = dans || apres; } if (vise) requestAnimationFrame(montrerVise); }
 
     /* ---- modèle : la pile sous « Début », et des groupes posés librement dans l'atelier (iles), comme dans Scratch (M. Colin, 24 déc. 2026).

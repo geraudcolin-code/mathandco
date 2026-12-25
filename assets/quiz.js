@@ -4545,6 +4545,7 @@
     while (i < tex.length) {
       if (m && i === m.index) {
         if (!m[1]) { for (var j = pile.length - 1; j >= 0 && !pile[j]; j--); L.push({ x: m[2], f: j >= 0 ? pile[j].id : 0, bas: j >= 0 && pile[j].bas, p: -1 }); }
+        else pile.push(null);                     // l'accolade fermante du \\textcolor
         i += m[0].length; m = re.exec(tex); continue;
       }
       var c = /^\\([dt]?frac(?![a-zA-Z])|[a-zA-Z]+|.)/.exec(tex.substr(i, 24));
@@ -4556,7 +4557,7 @@
     L.forEach(function (a, ia) {
       if (a.p >= 0) return;
       var libres = L.filter(function (b, ib) { return ib > ia && b.p < 0 && b.x === a.x; });
-      var b = libres.filter(function (b) { return b.f === a.f && b.bas !== a.bas; })[0] || libres.filter(function (b) { return b.f !== a.f && b.bas !== a.bas; })[0];
+      var b = libres.filter(function (b) { return b.f === a.f && b.bas !== a.bas; })[0] || libres.filter(function (b) { return b.f !== a.f && b.bas !== a.bas || !a.f && !b.f; })[0];   // 3/2 × 4/3 : d'une fraction à l'autre ; hors fraction : x + 3 − 3
       a.p = n; if (b) b.p = n; n++;
     });
     return L.length ? { n: n, p: L.map(function (a) { return a.p; }) } : null;

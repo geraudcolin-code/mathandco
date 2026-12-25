@@ -1211,9 +1211,9 @@ math-field.quiz-champ.qz-illisible { border-color: var(--rouge); border-style: d
 .qz-exo svg line[vector-effect="non-scaling-stroke"] { stroke-width: 2.5px; }
 /* Simplifications de l'accès libre (25 déc. 2026, charte § 3 bis) : la ligne s'écrit sans les barres, puis chaque clic trace une paire de
    barres rouges, en haut et en bas ; les nombres restent noirs, comme dans les corrections de M. Colin */
-.quiz-volet .qv-b { position: relative; display: inline-block; }
+.quiz-volet .qv-b { position: relative; display: inline-block; isolation: isolate; }
 .quiz-volet .qv-b::after {
-  content: ''; position: absolute; left: -.1em; right: -.1em; top: 50%; height: .98em; margin-top: -.49em; pointer-events: none;
+  content: ''; position: absolute; z-index: -1; left: -.1em; right: -.1em; top: 50%; height: .98em; margin-top: -.49em; pointer-events: none;
   background: linear-gradient(to bottom right, transparent calc(50% - 1.3px), var(--rouge) calc(50% - 1px), var(--rouge) calc(50% + 1px), transparent calc(50% + 1.3px));
   clip-path: inset(0 100% 0 0); transition: clip-path .45s var(--courbe);
 }

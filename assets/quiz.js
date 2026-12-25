@@ -3786,7 +3786,7 @@
     var menus = {
       rel: rel, sens: [['le', '\\(\\leqslant\\)'], ['ge', '\\(\\geqslant\\)']], cote: [['g', '\\(\\lt\\)'], ['d', '\\(\\gt\\)']],
       est: [['o', 'est continue'], ['n', 'n’est pas continue']],
-      nat: [['pol', 'une fonction polynôme'], ['usu', 'la racine carrée, l’exponentielle ou la valeur absolue'], ['ops', 'une somme, un produit, un quotient ou une composée de fonctions usuelles']],
+      nat: [['pol', 'une fonction polynôme'], ['usu', 'une fonction usuelle (racine carrée, exponentielle, valeur absolue)'], ['ops', 'une somme, un produit, un quotient ou une composée de fonctions usuelles']],
       monos: [['c', 'strictement croissante'], ['d', 'strictement décroissante']], mono: [['c', 'croissante'], ['d', 'décroissante']],
       nb: [['a', 'au moins une solution'], ['u', 'une unique solution']], cvx: [['x', 'convexe'], ['v', 'concave']], ext: [['M', 'maximum'], ['m', 'minimum']],
       der: [['1', 'dérivable'], ['2', 'deux fois dérivable']],
@@ -4331,7 +4331,7 @@
   function fctPhrase(b, cadre, C) {
     var v = b[1] || [], T = function (k) { return fctTex(v[k]); }, F = function (k) { return '\\(' + fctTex(v[k], 0, true) + '\\)'; }, M = function (t) { return cadre ? '\\(\\boxed{' + t + '}\\)' : '\\(' + t + '\\)'; }, X = function (t) { return cadre ? '\\(\\boxed{\\text{' + t + '}}\\)' : t; };
     var sur = function (k) { return ' sur \\(' + T(k) + '\\)'; }, pt = function (k) { return 'pour tout \\(x\\in' + T(k) + '\\), '; }, R = { lt: '\\lt ', le: '\\leqslant ', gt: '\\gt ', ge: '\\geqslant ' }, w = function (k) { return JSON.stringify(v[k] == null ? '' : v[k]).indexOf('"X"') >= 0 ? 'X' : 'x'; };
-    var lim = function (c) { var e = Array.isArray(v[0]) && (v[0][0] === 'plus' || v[0][0] === 'moins') ? '\\left(' + T(0) + '\\right)' : T(0), a = T(1), z = w(0); return M((c ? '\\lim\\limits_{\\begin{smallmatrix}' + z + '\\to ' + a + '\\\\' + z + c + a + '\\end{smallmatrix}}' : '\\lim\\limits_{' + z + '\\to ' + a + '}') + e + '=' + T(2)); };
+    var lim = function (c) { var e = Array.isArray(v[0]) && (v[0][0] === 'plus' || v[0][0] === 'moins' || T(0).charAt(0) === '-') ? '\\left(' + T(0) + '\\right)' : T(0), a = T(1), z = w(0); return M((c ? '\\lim\\limits_{\\begin{smallmatrix}' + z + '\\to ' + a + '\\\\' + z + c + a + '\\end{smallmatrix}}' : '\\lim\\limits_{' + z + '\\to ' + a + '}') + e + '=' + T(2)); };
     switch (b[0]) {
       case 'sait': return 'Je sais que'; case 'donc': return 'Donc, d’après ' + (FCT.theoremes[v[0]] || ['…'])[0];
       case 'pose': return 'On pose, ' + pt(0) + M(T(1) + '=' + T(2));

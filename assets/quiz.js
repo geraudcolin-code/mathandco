@@ -4708,7 +4708,7 @@
       poserFenetre(l, s); vise = { n: n, k: k }; maj(); ins[0].focus({ preventScroll: true }); ins[0].select();
     }
     function trousDe(n) { var o = []; n.D.p.forEach(function (p, k) { if (p.m) return; if (n.v[k] == null) o.push({ n: n, k: k }); else if (typeof n.v[k] === 'object') o = o.concat(trousDe(n.v[k])); }); return o; }
-    function suivante(n) { var r = racine(n), o = trousDe(r); vise = o.length ? o[0] : null; choisi = r.u; if (sorte(r) === 'S') { dans = contenant(r); apres = dans || apres; } }
+    function suivante(n) { var r = racine(n), o = trousDe(r); vise = o.length ? o[0] : null; choisi = r.u; if (sorte(r) === 'S') { dans = contenant(r); apres = dans || apres; } if (vise) requestAnimationFrame(montrerVise); }
 
     /* ---- modèle : la pile sous « Début », et des groupes posés librement dans l'atelier (iles), comme dans Scratch (M. Colin, 24 déc. 2026).
        ile = { k: 'C' (Je sais que, Donc) | 'S' (hypothèses) | 'R' (expression ou pastille), l: [blocs], x, y, el } ; seule la pile est lue. ---- */
@@ -4811,6 +4811,9 @@
     function aide(t) { aideEl.textContent = t; aideEl.hidden = !t; }
     function effacer() { Array.prototype.forEach.call(box.querySelectorAll('.qs-faux, .qs-trop, .qs-trou-vide, .qa-lu'), function (e) { e.classList.remove('qs-faux', 'qs-trop', 'qs-trou-vide', 'qa-lu'); }); }
     function montrer(n) { var r = n.el.getBoundingClientRect(), bas = empile() ? cats.getBoundingClientRect().top : innerHeight; if (r.bottom > bas - 16) window.scrollBy({ top: r.bottom - bas + 40, behavior: 'smooth' }); }
+    function montrerVise() {                         // téléphone : la prochaine place à remplir ne reste pas cachée sous la palette
+      var e = vise && !fige && empile() && vise.n.places[vise.k]; if (!e || !e.isConnected) return; var r = e.getBoundingClientRect(), bas = cats.getBoundingClientRect().top; if (r.bottom > bas - 12 && r.top < innerHeight) window.scrollBy({ top: r.bottom - bas + 60, behavior: 'smooth' });
+    }
     function empile() { return getComputedStyle(box).getPropertyValue('--qa-empile').trim() === '1'; }
 
     /* ---- glisser ---- */

@@ -3751,7 +3751,7 @@
     if (j.creux >= 0) return { etat: 'lecture', msg: rep[0] && j.creux === 0 && rep[0][0] === 'sait' ? 'Ce bloc est vide : mets dedans les hypothèses utiles.' : 'Ce bloc est vide.', bloc: j.creux, gris: true };
     var part = Math.min(j.justes / n, 0.9);
     if (j.erreur) return { etat: 'faux', msg: j.erreur.msg, bloc: j.erreur.k, part: part };
-    if (j.incomplet) return { etat: 'lecture', msg: 'Tout ce qui est écrit est juste, mais la question n’a pas encore sa réponse.', incomplet: true, part: part };
+    if (j.incomplet) return { etat: 'lecture', msg: j.calcul ? 'Tout est juste. Il reste à calculer cette image.' : 'Tout ce qui est écrit est juste, mais la question n’a pas encore sa réponse.', incomplet: true, part: part };
     if (j.trop.length) return { etat: 'lecture', msg: j.trop.length > 1 ? 'La démonstration est juste, mais ' + j.trop.length + ' informations ne servent pas ici : retire-les.' : 'La démonstration est juste, mais une information ne sert pas ici : retire-la.', trop: j.trop };
     return { etat: 'juste' };
   }
@@ -3834,7 +3834,7 @@
     };
     var th = {                                   // [dans le menu, au début d'une phrase, « de … », rappel des hypothèses]
       usu: ['la continuité des fonctions usuelles', 'La continuité des fonctions usuelles', 'de la continuité des fonctions usuelles', 'Il faut dire de quelle sorte de fonction il s’agit.'],
-      dc: ['le lien entre dérivabilité et continuité', 'Le lien entre dérivabilité et continuité', 'du lien entre dérivabilité et continuité', 'Il faut une fonction dérivable sur l’intervalle.'],
+      dc: ['le lien entre continuité et dérivabilité', 'Le lien entre continuité et dérivabilité', 'du lien entre continuité et dérivabilité', 'Il faut une fonction dérivable sur l’intervalle.'],
       sgn: ['le signe de la dérivée', 'Le signe de la dérivée', 'du signe de la dérivée', 'Il faut le signe de la dérivée sur tout l’intervalle.'],
       lgd: ['les limites à gauche et à droite', 'La comparaison des limites à gauche et à droite', 'de la comparaison des limites à gauche et à droite', 'Il faut la limite à gauche et la limite à droite.'],
       defc: ['la définition de la continuité', 'La définition de la continuité', 'de la définition de la continuité', 'Il faut comparer la limite de la fonction en ce point et son image.'],
@@ -3851,10 +3851,10 @@
       asy: ['la définition d’une asymptote', 'La définition d’une asymptote', 'de la définition d’une asymptote', 'Il faut une limite de la fonction : finie en \\(+\\infty\\) ou en \\(-\\infty\\), infinie en un nombre.'],
       vari: ['les variations de la fonction', 'Les variations de la fonction', 'des variations de la fonction', 'Il faut le sens de variation de la fonction sur tout l’intervalle.'],
       dext: ['la définition d’un extremum', 'La définition d’un extremum', 'de la définition d’un extremum', 'Il faut savoir où la fonction atteint son extremum, et sa valeur.'],
-      cvd: ['le lien entre convexité et dérivées', 'Le lien entre convexité et dérivées', 'du lien entre convexité et dérivées', 'Il faut le signe de la dérivée seconde, ou les variations de la dérivée, ou la position de la courbe par rapport à ses tangentes.'],
+      cvd: ['la convexité des fonctions deux fois dérivables', 'Le théorème sur la convexité des fonctions deux fois dérivables', 'du théorème sur la convexité des fonctions deux fois dérivables', 'Il faut le signe de la dérivée seconde, ou les variations de la dérivée, ou la position de la courbe par rapport à ses tangentes.'],
       usc: ['la convexité des fonctions de référence', 'La convexité des fonctions de référence', 'de la convexité des fonctions de référence', 'Il faut l’expression de la fonction.'],
       dcv: ['la définition de la convexité', 'La définition de la convexité', 'de la définition de la convexité', 'Il faut savoir si la fonction est convexe ou concave sur l’intervalle.'],
-      pti: ['la propriété du point d’inflexion', 'La propriété du point d’inflexion', 'de la propriété du point d’inflexion', 'Il faut que la dérivée seconde s’annule en changeant de signe, c-à-d que la convexité change.'],
+      pti: ['la définition ou la propriété du point d’inflexion', 'La définition ou la propriété du point d’inflexion', 'de la définition ou de la propriété du point d’inflexion', 'Il faut que la convexité change en ce point, ou que la dérivée seconde s’annule en changeant de signe.'],
       tan: ['l’équation d’une tangente', 'La propriété donnant l’équation d’une tangente', 'de la propriété donnant l’équation d’une tangente', 'Il faut l’image et le nombre dérivé en ce point.']
     };
     var pal = {
@@ -3915,6 +3915,7 @@
     var B = function (t) { return t === '+inf' ? '+\\infty' : t === '-inf' ? '-\\infty' : ateTex('n:' + t); };
     return (m[1] === '[' ? '\\left[' : '\\left]') + B(m[2]) + '\\,;' + B(m[3]) + (m[4] === ']' ? '\\right]' : '\\right[');
   }
+  function fctPar(t) { return /\\dfrac/.test(t) ? '\\left(' + t + '\\right)' : '(' + t + ')'; }
   function fctTex(x, prio, seule) {                // une place en LaTeX ; prio 1 : dans un produit ; seule : « f » et non « f(x) »
     if (x == null) return '\\ldots'; if (ateEstNb(x)) return ateTex(x, prio); var v = JSON.stringify(x).indexOf('"X"') >= 0 ? 'X' : 'x';
     if (typeof x === 'string') return x.slice(0, 2) === 'i:' ? fctTexI(x) : FCT_NOMS[x] ? FCT_NOMS[x] + (seule ? '' : '(x)') : FCT.atomes[x] || x;
@@ -3922,24 +3923,41 @@
     var neg = function (y) { return ateEstNb(y) && /^n:\s*[-−]/.test(y) || Array.isArray(y) && y[0] === 'fois' && ateEstNb(y[1][0]) && /^n:\s*[-−]/.test(y[1][0]); };
     switch (x[0]) {
       case 'ap': return fctTex(a[0], 0, true) + '(' + T(1) + ')';
-      case 'plus': r = T(0) + '+' + T(1, neg(a[1]) ? 1 : 0); if (neg(a[1])) r = T(0) + '+(' + fctTex(a[1]) + ')'; break;
-      case 'moins': r = T(0) + '-' + (neg(a[1]) || Array.isArray(a[1]) && (a[1][0] === 'plus' || a[1][0] === 'moins') ? '(' + fctTex(a[1]) + ')' : T(1)); break;
+      case 'plus': r = T(0) + '+' + T(1, neg(a[1]) ? 1 : 0); if (neg(a[1])) r = T(0) + '+' + fctPar(fctTex(a[1])); break;
+      case 'moins': r = T(0) + '-' + (neg(a[1]) || Array.isArray(a[1]) && (a[1][0] === 'plus' || a[1][0] === 'moins') ? fctPar(fctTex(a[1])) : T(1)); break;
       case 'fois':
-        if (num && a[0].replace(/\s/g, '') === 'n:-1') return prio ? '(-' + T(1, 1) + ')' : '-' + T(1, 1);
-        r = T(0, num ? 0 : 1) + (ateEstNb(a[1]) || Array.isArray(a[1]) && (a[1][0] === 'sur' || a[1][0] === 'fois' && ateEstNb(a[1][1][0])) ? '\\times ' : num || a[0] === v || Array.isArray(a[1]) && a[1][0] === 'exp' ? '' : '\\times ') + T(1, 1);
-        return prio && num && neg(a[0]) ? '(' + r + ')' : r;
-      case 'sur': return '\\dfrac{' + T(0) + '}{' + T(1) + '}';
+        if (num && a[0].replace(/\s/g, '') === 'n:-1') return prio ? fctPar('-' + T(1, 1)) : '-' + T(1, 1);
+        r = T(0, num ? 0 : 1) + (ateEstNb(a[1]) || Array.isArray(a[1]) && (a[1][0] === 'sur' || a[1][0] === 'fois' && ateEstNb(a[1][1][0])) ? '\\times ' : num || a[0] === v || Array.isArray(a[1]) && /^(exp|plus|moins)$/.test(a[1][0]) ? '' : '\\times ') + T(1, 1);
+        return prio && num && neg(a[0]) ? fctPar(r) : r;
+      case 'sur': if (num && /^n:\s*[-−]/.test(a[0])) return prio ? fctPar('-\\dfrac{' + fctTex('n:' + a[0].slice(2).replace(/^\s*[-−]/, '')) + '}{' + T(1) + '}') : '-\\dfrac{' + fctTex('n:' + a[0].slice(2).replace(/^\s*[-−]/, '')) + '}{' + T(1) + '}'; return '\\dfrac{' + T(0) + '}{' + T(1) + '}';
       case 'puis': return (Array.isArray(a[0]) && a[0][0] !== 'rac' || ateEstNb(a[0]) && !/^n:\d+$/.test(a[0]) ? '\\left(' + T(0) + '\\right)' : T(0)) + '^{' + T(1) + '}';
       case 'exp': return '\\mathrm{e}^{' + T(0).replace(/\\dfrac/g, '\\frac') + '}';
       case 'rac': return '\\sqrt{' + T(0) + '}';
     }
-    return prio ? '(' + r + ')' : r;
+    return prio ? fctPar(r) : r;
   }
+
+  function fctDer(e) {                             // dérivée d'une expression (null si on ne sait pas)
+    if (ateEstNb(e) || typeof e === 'number') return 'n:0'; if (e === 'x') return 'n:1'; if (e === 'sin') return 'cos'; if (e === 'cos') return ['fois', ['n:-1', 'sin']]; if (typeof e === 'string') return null;
+    var u = e[1][0], v = e[1][1], du = fctDer(u), dv = e[1].length > 1 ? fctDer(v) : 'n:0'; if (du == null || dv == null) return null;
+    switch (e[0]) {
+      case 'plus': case 'moins': return [e[0], [du, dv]]; case 'fois': return ['plus', [['fois', [du, v]], ['fois', [u, dv]]]];
+      case 'sur': return ['sur', [['moins', [['fois', [du, v]], ['fois', [u, dv]]]], ['puis', [v, 'n:2']]]];
+      case 'puis': var n = ateEstNb(v) ? ateNombre(v.slice(2)) : null; if (n == null || n !== Math.round(n) || n < 1) return null; return n === 1 ? du : ['fois', [['fois', [v, ['puis', [u, 'n:' + (n - 1)]]]], du]];
+      case 'exp': return ['fois', [du, e]]; case 'rac': return ['sur', [du, ['fois', ['n:2', e]]]];
+    }
+    return null;
+  }
+  function fctPol(e) { return ateEstNb(e) || e === 'x' || Array.isArray(e) && (/^(plus|moins|fois)$/.test(e[0]) && e[1].every(fctPol) || e[0] === 'puis' && fctPol(e[1][0]) && ateEstNb(e[1][1]) || e[0] === 'sur' && fctPol(e[1][0]) && ateEstNb(e[1][1])); }      // une fonction polynôme ?
 
   /* ---- valeurs : un environnement par question (fonctions données, fonctions inconnues tirées au hasard) ---- */
   function fctEnv(q) {
     var D = q.def || {}, pieces = {};
     Object.keys(D).forEach(function (n) { pieces[n] = D[n].map(function (p) { return { I: fctPiece(p[0]), e: p[1] }; }); });
+    ['f', 'g', 'h'].forEach(function (n) { [n + '1', n + '2'].forEach(function (d, i) {      // f′, puis f″ : sur l'intérieur de chaque morceau, et au bord du domaine quand elle y existe
+      var P = pieces[i ? n + '1' : n]; if (!P || pieces[d]) return; var L = P.filter(function (p) { return p.I.a < p.I.b; }).map(function (p) { var y = fctDer(p.e); if (y == null) return null;
+        var seul = function (v) { return P.every(function (o) { return o === p || o.I.a > v || o.I.b < v; }) && isFinite(ev(y, v)); };
+        return { I: { a: p.I.a, b: p.I.b, ga: p.I.ga && seul(p.I.a), gb: p.I.gb && seul(p.I.b) }, e: y }; }); if (L.length && L.every(Boolean)) pieces[d] = L; }); });
     function val(n, x) {
       var P = pieces[n]; if (P) { for (var i = 0; i < P.length; i++) if (fctDans(x, P[i].I)) return ev(P[i].e, x); return NaN; }
       var h = n.charCodeAt(0) * 7 + (n.length > 1 ? 31 * +n.charAt(1) : 0); return 2.3 * Math.sin(x * (0.71 + h % 5 * 0.13) + h) + 0.37 * x + (h % 7) - 2.6;
@@ -3954,9 +3972,10 @@
     return { pieces: pieces, ev: ev, val: val };
   }
   function fctProche(p, q) { return isFinite(p) && isFinite(q) && Math.abs(p - q) <= 1e-8 * (1 + Math.abs(p) + Math.abs(q)); }
+  function fctPareil(p, q) { var m = Math.max(Math.abs(p), Math.abs(q)); return m < 1e-6 ? isFinite(m) && Math.abs(p - q) <= 1e-8 * m : fctProche(p, q); }
   function fctEgal(A, B, pts, E) {                 // deux expressions égales aux points donnés (au moins trois où elles existent)
     if (JSON.stringify(A) === JSON.stringify(B)) return true; var n = 0;
-    return pts.every(function (x) { var p = E.ev(A, x), q = E.ev(B, x); if (!isFinite(p) && !isFinite(q)) return true; if (!fctProche(p, q)) return false; n++; return true; }) && n >= 3;
+    return pts.every(function (x) { var p = E.ev(A, x), q = E.ev(B, x); if (!isFinite(p) && !isFinite(q)) return true; if (!fctPareil(p, q)) return false; n++; return true; }) && n >= 3;
   }
   function fctPres(a, c) {                         // points voisins de a (c : 'g', 'd' ou les deux côtés)
     if (a === Infinity) return [4.3, 5.1, 6.7, 8.2, 11.4]; if (a === -Infinity) return [-4.3, -5.1, -6.7, -8.2, -11.4];
@@ -3987,6 +4006,7 @@
         var v = morceau(e, a), p = E.ev(e, a + s * 1e-5), q = E.ev(e, a + s * 1e-7); if (!isFinite(v) || !isFinite(p) || !isFinite(q) || Math.abs(q - v) > 1e-3 * (1 + Math.abs(v))) return null;
         v = Math.abs(v) < 1e-12 ? 0 : v; return { n: v, s: v === 0 ? (p > 0 && q > 0 ? 1 : p < 0 && q < 0 ? -1 : 0) : 0 };
       };
+      if (a === 0 && (c === 'g' || c === 'd')) for (var n = 1; n < 4; n++) { var zs = fctPres(0, c), k0 = E.ev(e, zs[0]) * Math.pow(zs[0], n); if (k0 && zs.every(function (z) { return fctProche(E.ev(e, z) * Math.pow(z, n), k0); })) return { n: k0 * (c === 'g' && n % 2 ? -1 : 1) > 0 ? Infinity : -Infinity, s: 0 }; }      // k/xⁿ en 0
       if (c === 'g' || c === 'd') return un(c === 'g' ? -1 : 1);
       s1 = un(-1); s2 = un(1); if (!s1 || !s2 || !fctProche(s1.n, s2.n)) return null; return { n: s1.n, s: s1.s === s2.s ? s1.s : 0 };
     }
@@ -3997,8 +4017,8 @@
       if (a < 0 && h[0] !== Math.round(h[0])) return null; return { n: P[h[0]] * (a < 0 && h[0] % 2 ? -1 : 1) > 0 ? Infinity : -Infinity, s: 0 };
     }
     if (typeof e === 'string' && E.pieces[e]) { var pi = E.pieces[e].filter(function (y) { return a > 0 ? y.I.b === a : y.I.a === a; })[0]; return pi ? fctRefLim(pi.e, a, c, E) : null; }
-    if (JSON.stringify(e).indexOf('"exp"') < 0) return null; var q = [1.3, 2.1, 3.4, -1.7, -0.4].map(function (x) { return E.ev(e, x) / Math.exp(x); });      // k·eˣ
-    if (!q.every(function (y) { return fctProche(y, q[0]); }) || /"(sur|plus|moins|puis)"/.test(JSON.stringify(e))) return null; return a > 0 ? { n: q[0] > 0 ? Infinity : -Infinity, s: 0 } : { n: 0, s: q[0] > 0 ? 1 : -1 };
+    var t = JSON.stringify(e); if (t.indexOf('"exp"') < 0 || /"(sur|puis|rac|cos|sin)"/.test(t)) return null; var q = [1.3, 2.1, 3.4, -1.7, -0.4], y0 = E.ev(e, 0), k1 = (E.ev(e, 1) - y0) / (Math.E - 1), m = y0 - k1; if (Math.abs(m) < 1e-12) m = 0;      // k·eˣ + m
+    if (!isFinite(k1) || Math.abs(k1) < 1e-12 || !q.every(function (x) { return fctProche(E.ev(e, x), k1 * Math.exp(x) + m); })) return null; return a > 0 ? { n: k1 > 0 ? Infinity : -Infinity, s: 0 } : { n: m, s: m ? 0 : k1 > 0 ? 1 : -1 };
   }
 
   /* ---- un bloc → les faits qu'il énonce ---- */
@@ -4041,6 +4061,16 @@
     return nul;
   }
 
+  function fctNature(E) {                          // ce que la formule donne d'elle-même : la sorte de fonction, la dérivabilité
+    var o = []; ['f', 'g', 'h'].forEach(function (n) { (E.pieces[n] || []).forEach(function (p) { if (!(p.I.a < p.I.b)) return; var t = JSON.stringify(p.e); o.push({ f: { t: 'nat', F: n, k: fctPol(p.e) ? 'pol' : t === '["exp",["x"]]' || t === '["rac",["x"]]' ? 'usu' : 'ops', I: p.I }, k: -1 }); });
+      ['1', '2'].forEach(function (d) { (E.pieces[n + d] || []).forEach(function (p) { o.push({ f: { t: 'deriv', F: n, n: +d, I: p.I }, k: -1 }); }); }); }); return o;
+  }
+  function fctPur(f) { var z = function (y) { return ateEstNb(y) && ateNombre(y.slice(2)) === 0; }, p = function (y) { return !ateEstNb(y) && !/"([fgh][12]?|X)"/.test(JSON.stringify(y)); }; return z(f.A) && p(f.B) || z(f.B) && p(f.A); }
+  function fctOrdre(F) { return +F.charAt(1) || 0; }
+  function fctChange(e, a, E) {                    // la formule change-t-elle en a ?
+    var P = typeof e === 'string' && E.pieces[e]; if (!P) return false; var g = P.filter(function (p) { return p.I.a < a && p.I.b >= a; })[0], d = P.filter(function (p) { return p.I.b > a && p.I.a <= a; })[0]; return !!g && !!d && g !== d && JSON.stringify(g.e) !== JSON.stringify(d.e);
+  }
+
   /* ---- f est-il connu dans B ? → les éléments de B qui servent, ou null ; calcul : ce qui se calcule est admis (images, limites en un point, fonctions de référence) ---- */
   function fctTrouver(f, B, C, calcul) {
     var E = C.E, i, x, L;
@@ -4049,7 +4079,7 @@
     if ('I' in f && !f.I) return null;
     switch (f.t) {
       case 'nat': return un(function (g) { return g.F === f.F && (g.k === f.k || f.k === 'ops') && fctInclus(f.I, g.I); });
-      case 'deriv': return un(function (g) { return g.F === f.F && g.n >= f.n && fctInclus(f.I, g.I); });
+      case 'deriv': return un(function (g) { return g.F.charAt(0) === f.F.charAt(0) && fctOrdre(g.F) <= fctOrdre(f.F) && fctOrdre(g.F) + g.n >= fctOrdre(f.F) + f.n && fctInclus(f.I, g.I); });
       case 'cont':
         if (f.o === 'n') { x = cherche('conta', function (g) { return g.F === f.F && g.o === 'n' && g.a.charAt(0) === '#' && fctDans(ateVal(g.a), fctOuvert(f.I)); }); return un(function (g) { return g.F === f.F && g.o === 'n' && fctInclus(g.I, f.I); }) || (x ? [x] : null); }
         return un(function (g) { return g.F === f.F && g.o === 'o' && fctInclus(f.I, g.I); });
@@ -4062,7 +4092,12 @@
         }
         return null;
       case 'mono': return un(function (g) { return g.F === f.F && g.d === f.d && (g.s || !f.s) && fctInclus(f.I, g.I); });
-      case 'le': return fctIneg(f, B, E);
+      case 'le':
+        x = fctIneg(f, B, E); if (x || !calcul) return x; if (fctPur(f)) { var gr = fctPoints(f.I); for (i = -40; i <= 40; i++) if (fctDans(i / 4, f.I)) gr.push(i / 4); if (f.I.ga) gr.push(f.I.a); if (f.I.gb) gr.push(f.I.b); if (gr.every(function (z) { var d = E.ev(f.B, z) - E.ev(f.A, z); return f.s ? d > 0 : d >= -1e-12; })) return []; }      // signe d'une expression en x : « pour tout x ⩽ 3, x − 3 ⩽ 0 »
+        var ex = function (y) { return ateEstNb(y) || typeof y === 'string' && !!E.pieces[y]; };
+        if (!ex(f.A) || !ex(f.B)) return null; var ec = function (z) { return E.ev(f.B, z) - E.ev(f.A, z); };
+        if (f.s && (x = fctIneg(Object.assign({}, f, { s: false }), B, E)) && fctPoints(f.I).concat([f.I.a, f.I.b, 0, 1, -1, 2, -2, 3, -3].filter(function (z) { return fctDans(z, f.I); })).every(function (z) { return ec(z) > 1e-9; })) return x;      // large et jamais nulle : stricte
+        x = fctIneg(Object.assign({}, f, { I: fctOuvert(f.I) }), B, E); return x && [f.I.ga && f.I.a, f.I.gb && f.I.b].every(function (z) { return z === false || (f.s ? ec(z) > 1e-9 : ec(z) >= -1e-9); }) ? x : null;      // vraie à l'intérieur, et vérifiée aux bornes
       case 'img':
         x = un(function (g) { return g.F === f.F && g.a === f.a && fctProche(g.b, f.b); }); if (x) return x;
         return calcul && E.pieces[f.F] && f.a != null && f.b != null && fctProche(E.val(f.F, f.a), f.b) ? [] : null;
@@ -4070,6 +4105,8 @@
         if (!f.v || f.a == null) return null;
         x = un(function (g) { return g.a === f.a && (g.c === '' || g.c === f.c) && fctVeq(g.v, f.v) && fctEgal(g.e, f.e, fctPres(f.a, f.c), E); }); if (x) return x;
         if (f.c === '' && isFinite(f.a) && C.pal !== 'cont') { x = ['g', 'd'].map(function (c) { return un(function (g) { return g.a === f.a && g.c === c && fctVeq(g.v, f.v) && fctEgal(g.e, f.e, fctPres(f.a, c), E); }); }); if (x[0] && x[1]) return x[0].concat(x[1]); }
+        if (C.pal === 'cont' && f.c === '' && fctChange(f.e, f.a, E)) return null;      // la formule change en ce point : étudier chaque côté
+        if (calcul && C.pal === 'limf' && !isFinite(f.a) && ['f', 'g', 'h'].some(function (n) { return (E.pieces[n] || []).some(function (p) { var y = fctPoly(p.e, E, f.a); return fctVoisin(p.I, f.a, '') && (y ? Object.keys(y).length > 1 : p.e[0] !== 'exp') && fctEgal(p.e, f.e, fctPres(f.a), E); }); })) return null;      // la limite de f elle-même se démontre
         return calcul && fctVeq(fctRefLim(f.e, f.a, f.c, E), f.v) ? [] : null;
       case 'nolim': return un(function (g) { return g.F === f.F && g.a === f.a; });
       case 'entre': x = un(function (g) { return g.k === f.k && g.p === f.p && g.q === f.q; }); return x || (calcul && f.k != null && f.p !== f.q && f.k >= f.p && f.k <= f.q ? [] : null);
@@ -4091,8 +4128,9 @@
       case 'infl': case 'asv': return un(function (g) { return g.F === f.F && g.a === f.a; });
       case 'ash': return un(function (g) { return g.F === f.F && g.y === f.y && g.e === f.e; });
       case 'eg':
-        x = un(function (g) { return g.F === f.F && fctInclus(f.I, g.I) && fctEgal(g.e, f.e, fctPoints(f.I), E); }); if (x) return x;
-        L = fctPoints(f.I); return calcul && E.pieces[f.F] && fctDefinie(f.F, f.I, E) && fctDefinie(f.e, f.I, E) && fctEgal(f.F, f.e, L, E) ? [] : null;
+        x = un(function (g) { return g.F === f.F && fctInclus(f.I, g.I) && fctEgal(g.e, f.e, fctPoints(f.I), E) && fctDefinie(f.e, f.I, E); }); if (x) return x;
+        L = fctPoints(f.I); if (calcul && Array.isArray(f.F)) return fctDefinie(f.F, f.I, E) && fctDefinie(f.e, f.I, E) && fctEgal(f.F, f.e, L, E) ? [] : null;      // fonction posée plus haut
+        return calcul && E.pieces[f.F] && fctDefinie(f.F, f.I, E) && fctDefinie(f.e, f.I, E) && fctEgal(f.F, f.e, L, E) ? [] : null;
     }
     return null;
   }
@@ -4104,6 +4142,11 @@
     if (na != null && nb != null) return na < nb || na === nb && !f.s ? [] : null;
     if (na != null && (f.B === 'cos' || f.B === 'sin') && (na < -1 || na === -1 && !f.s) || nb != null && (f.A === 'cos' || f.A === 'sin') && (nb > 1 || nb === 1 && !f.s)) return [];
     if (na != null && na <= 0 && Array.isArray(f.B) && f.B[0] === 'exp') return [];
+    if (![f.A, f.B].every(function (y) { return typeof y === 'string' && !E.pieces[y] || fctDefinie(y, f.I, E); })) return null;
+    if (na != null || nb != null) {                  // f(x) ⩾ 2, donc f(x) > 0
+      var plus = B.filter(function (b) { var h = b.f; return h.t === 'le' && h.I && (na != null && JSON.stringify(h.B) === JSON.stringify(f.B) && ateEstNb(h.A) && ateNombre(h.A.slice(2)) > na || nb != null && JSON.stringify(h.A) === JSON.stringify(f.A) && ateEstNb(h.B) && ateNombre(h.B.slice(2)) < nb); });
+      for (var u = plus.length - 1; u >= 0; u--) if (fctInclus(f.I, plus[u].f.I)) return [plus[u]]; if (plus.length && fctCouvre(f.I, plus.map(function (b) { return b.f.I; }))) return plus;
+    }
     var ecart = P.map(function (x) { return E.ev(f.B, x) - E.ev(f.A, x); });
     L = B.filter(function (b) {
       var g = b.f; if (g.t !== 'le' || !g.I || f.s && !g.s) return false; var k = null, n = 0;
@@ -4128,7 +4171,7 @@
     function contient(F, I) { return su({ t: 'cont', F: F, o: 'o', I: I }, tout) || su({ t: 'deriv', F: F, n: 1, I: I }, tout) || su({ t: 'nat', F: F, k: 'ops', I: I }, tout); }      // continuité admise aux bornes
     function auxBornes(g, F, I) { var z = su(g(I)); if (z) return z; if (fctMemeI(I, fctOuvert(I))) return null; z = su(g(fctOuvert(I))); return z && contient(F, I) ? z : null; }      // vrai à l'intérieur, et fonction continue aux bornes
     function mono(F, d, s, I) { return auxBornes(function (H) { return { t: 'mono', F: F, d: d, s: s, I: H }; }, F, I); }
-    function cont(F, I) { return auxBornes(function (H) { return { t: 'cont', F: F, o: 'o', I: H }; }, F, I); }
+    function cont(F, I) { return su({ t: 'cont', F: F, o: 'o', I: I }); }      // continuité ÉCRITE, bornes comprises : c'est le piège des crochets
     if ('I' in f && !f.I) return null;
     switch (T) {
       case 'usu': return f.t === 'cont' && f.o === 'o' ? su({ t: 'nat', F: f.F, k: 'ops', I: f.I }) : null;
@@ -4146,6 +4189,7 @@
           y = x.map(function (z) { if (z.f.t === 'conta') { var v = ateVal(z.f.a); return { a: v, b: v, ga: true, gb: true }; } return { a: z.f.I.a, b: z.f.I.b, ga: z.f.I.ga && z.f.I.a === f.I.a, gb: z.f.I.gb && z.f.I.b === f.I.b }; });
           if (!fctCouvre(f.I, y)) return null; return x.filter(function (z, n) { return !fctCouvre(f.I, y.filter(function (_, m) { return m !== n; })); });
         }
+        if (T === 'defc' && f.t === 'conta' && f.o === 'o' && (x = su({ t: 'conta', F: f.F, o: 'o', a: f.a })) && x.every(function (z) { return z.f.t !== 'conta'; })) return x;      // continue sur I, donc en chaque point de I
         if (f.a0 == null) return null; var g1 = cote('g'), d1 = cote('d'), tt = cote(''), im = liste('img', function (g) { return g.F === f.F0 && g.a === f.a0; }).pop();
         if (T === 'lgd' && f.t === 'lim') return f.c === '' && g1 && d1 && fctVeq(g1.f.v, f.v) && fctVeq(d1.f.v, f.v) ? [g1, d1] : null;
         if (f.t === 'nolim' || f.t === 'conta' && f.o === 'n') {
@@ -4161,7 +4205,7 @@
         for (i = V.length - 1; i >= 0; i--) for (j = V.length - 1; j >= 0; j--) {
           var P = V[i], Q = V[j]; if (!(P.p < Q.p) || P.c === 'g' || Q.c === 'd') continue;
           var lo = Math.min(P.v, Q.v), hi = Math.max(P.v, Q.v), strict = f.k > lo && f.k < hi; if (!strict && !(P.plein && f.k === P.v || Q.plein && f.k === Q.v)) continue;
-          J = { a: P.p, b: Q.p, ga: !!P.plein, gb: !!Q.plein }; if (!fctInclus(strict ? fctOuvert(J) : J, f.I)) continue;
+          J = { a: P.p, b: Q.p, ga: !!P.plein, gb: !!Q.plein }; if (!fctInclus(strict ? fctOuvert(J) : J, f.I) || f.n === 'u' && (f.I.a !== J.a || f.I.b !== J.b)) continue;
           var place = S.filter(function (z) { return z.f.t === 'entre' && z.f.k === f.k && z.f.p === lo && z.f.q === hi || z.f.t === 'app' && ateVal(z.f.k) === f.k && z.f.I && z.f.I.a === lo && z.f.I.b === hi; }).pop();
           x = tous([cont(f.F, J), place ? [place] : null, [P.z, Q.z], T === 'tvi' ? [] : mono(f.F, 'c', true, f.n === 'u' ? f.I : J) || mono(f.F, 'd', true, f.n === 'u' ? f.I : J)]); if (x) return x;
         }
@@ -4184,8 +4228,8 @@
       case 'compo':
         if (f.t !== 'lim' || !f.v || f.a == null) return null; var arbres = fctArbres(f.e, S, C, f.a, f.c), L = S.filter(function (z) { return z.f.t === 'lim' && z.f.v; });
         for (i = 0; i < L.length; i++) { var gi = L[i].f; if (gi.a !== f.a || gi.c !== '' && gi.c !== f.c || ateEstNb(gi.e)) continue;
-          for (j = 0; j < L.length; j++) { var he = L[j].f; if (he.a !== gi.v.n || !(he.c === '' || he.c === 'd' && gi.v.s > 0 || he.c === 'g' && gi.v.s < 0) || !fctVeq(he.v, f.v) || i === j || he.e === 'x' || he.e === 'X') continue;
-            for (var n = 0; n < arbres.length; n++) { var ptsC = fctPres(f.a, f.c), nC = 0; if (ptsC.every(function (z) { var u = E.ev(arbres[n].e, z), w = E.ev(he.e, E.ev(gi.e, z)); if (!isFinite(u) && !isFinite(w)) return true; nC++; return fctProche(u, w) || Math.abs(u) < 1e-12 && Math.abs(w) < 1e-12; }) && nC >= 3) return tous([[L[i], L[j]], arbres[n].sert]); } } }
+          for (j = 0; j < L.length; j++) { var he = L[j].f; if (he.a !== gi.v.n || !(he.c === '' || he.deux && fctVeq(fctRefLim(he.e, he.a, '', E), he.v) || he.c === 'd' && gi.v.s > 0 || he.c === 'g' && gi.v.s < 0) || !fctVeq(he.v, f.v) || i === j || he.e === 'x' || he.e === 'X') continue;
+            for (var n = 0; n < arbres.length; n++) { var ptsC = fctPres(f.a, f.c), nC = 0; if (ptsC.every(function (z) { var u = E.ev(arbres[n].e, z), w = E.ev(he.e, E.ev(gi.e, z)); if (!isFinite(u) && !isFinite(w)) return true; nC++; return fctPareil(u, w); }) && nC >= 3) return tous([[L[i], L[j]], arbres[n].sert]); } } }
         return null;
       case 'comp': case 'gend':
         if (f.t !== 'lim' || !f.v || f.a == null) return null; var fini = isFinite(f.v.n); if (fini !== (T === 'gend')) return null;
@@ -4193,30 +4237,31 @@
           var cste = fini ? [{ f: { t: 'lim', e: 'n:' + String(f.v.n).replace('.', ','), a: f.a, c: f.c, v: { n: f.v.n, s: 0 } }, cste: 1 }] : [], SC = cste.concat(S);
           for (var m = SC.length - 1; m >= 0; m--) { var g = SC[m].f; if (g.t !== 'lim' || !g.v || g.a !== f.a || g.c !== '' && g.c !== f.c || !fctVeq(g.v, f.v)) continue;
             if (fctEgal(g.e, f.e, fctPres(f.a, f.c), E)) continue; var W = f.a === Infinity ? [{ a: 0, b: f.a }] : f.a === -Infinity ? [{ a: f.a, b: 0 }] : (f.c === 'd' ? [] : [{ a: f.a - 1, b: f.a }]).concat(f.c === 'g' ? [] : [{ a: f.a, b: f.a + 1 }]);
-            var us = tous([SC[m].cste ? [] : [SC[m]]].concat(W.map(function (w) { return S.reduce(function (o, z) { if (o || z.f.t !== 'le' || !z.f.I) return o; var K = z.f.I, bord = w.b === f.a ? K.a < f.a && K.b >= f.a : K.b > f.a && K.a <= f.a; if (!bord) return null;
+            var us = tous([SC[m].cste ? [] : [SC[m]]].concat(W.map(function (w) { return S.reduceRight(function (o, z) { if (o || z.f.t !== 'le' || !z.f.I) return o; var K = z.f.I, bord = w.b === f.a ? K.a < f.a && K.b >= f.a : K.b > f.a && K.a <= f.a; if (!bord) return null;
               var In = { a: Math.max(w.a, K.a), b: Math.min(w.b, K.b), ga: false, gb: false }; return In.a < In.b ? fctIneg({ t: 'le', A: s < 0 ? g.e : f.e, B: s < 0 ? f.e : g.e, s: false, I: In }, [z], E) : null; }, null); }))); if (us) return us; }
           return null;
         };
         if (T === 'comp') return bornes(f.v.n > 0 ? -1 : 1); return tous([bornes(-1), bornes(1)]);
       case 'cc':
         if (f.t !== 'lim' || !f.v) return null; var modele = []; for (i = 1; i < 7; i++) { if (f.a === Infinity) modele.push([['sur', ['exp', i]], Infinity]); if (f.a === -Infinity) modele.push([['fois', ['exp', i]], 0]); }
-        for (i = 0; i < modele.length; i++) { var po = modele[i][0][1][1], di = modele[i][0][0] === 'sur'; if (fctVeq({ n: modele[i][1], s: modele[i][1] === 0 ? (po % 2 ? -1 : 1) : 0 }, f.v) && fctArbres(f.e, S, C, f.a, f.c).some(function (A) { return fctPres(f.a).every(function (z) { return fctProche(E.ev(A.e, z), di ? Math.exp(z) / Math.pow(z, po) : Math.exp(z) * Math.pow(z, po)); }); })) return []; }
+        for (i = 0; i < modele.length; i++) { var po = modele[i][0][1][1], di = modele[i][0][0] === 'sur'; if (fctVeq({ n: modele[i][1], s: modele[i][1] === 0 ? (po % 2 ? -1 : 1) : 0 }, f.v) && fctArbres(f.e, S, C, f.a, f.c).some(function (A) { return fctPres(f.a).every(function (z) { return fctPareil(E.ev(A.e, z), di ? Math.exp(z) / Math.pow(z, po) : Math.exp(z) * Math.pow(z, po)); }); })) return []; }
         return f.a === 0 && fctVeq({ n: 1, s: 0 }, f.v) && fctArbres(f.e, S, C, f.a, f.c).some(function (A) { return fctPres(0, f.c).every(function (z) { return fctProche(E.ev(A.e, z), (Math.exp(z) - 1) / z) || Math.abs(E.ev(A.e, z) - (Math.exp(z) - 1) / z) < 1e-9; }); }) ? [] : null;
       case 'asy':
+        if (f.t === 'lim') { x = f.v && liste('ash', function (g) { return g.F === f.e && fctVeq({ n: g.y, s: 0 }, f.v) && f.a === (g.e === '+inf' ? Infinity : -Infinity); }).pop(); return x ? [x] : null; }
         if (f.t === 'ash') { x = liste('lim', function (g) { return fctEgal(g.e, f.F, fctPres(f.e === '+inf' ? Infinity : -Infinity), E) && g.a === (f.e === '+inf' ? Infinity : -Infinity) && g.v && fctProche(g.v.n, f.y); }).pop(); return x ? [x] : null; }
         if (f.t === 'asv') { x = liste('lim', function (g) { return g.a === f.a && g.v && !isFinite(g.v.n) && fctEgal(g.e, f.F, fctPres(f.a, g.c), E); }).pop(); return x ? [x] : null; }
         return null;
       case 'vari':
         if (f.t === 'ext') { if (!fctDans(f.a, f.I)) return null; a = f.k === 'm' ? 'd' : 'c'; x = [];
           if (f.I.a < f.a) x.push(mono(f.F, a, false, { a: f.I.a, b: f.a, ga: f.I.ga, gb: true })); if (f.I.b > f.a) x.push(mono(f.F, a === 'd' ? 'c' : 'd', false, { a: f.a, b: f.I.b, ga: true, gb: f.I.gb })); return tous(x); }
-        return fctMinore(f, S, function (F, p, s, I) { var l = []; if (I.a < p) l.push(mono(F, s > 0 ? 'd' : 'c', false, { a: I.a, b: p, ga: I.ga, gb: true })); if (I.b > p) l.push(mono(F, s > 0 ? 'c' : 'd', false, { a: p, b: I.b, ga: true, gb: I.gb })); return tous(l); });
-      case 'dext': return fctMinore(f, S, function (F, p, s, I) { x = liste('ext', function (g) { return g.F === F && g.a === p && g.k === (s > 0 ? 'm' : 'M') && fctInclus(I, g.I); }).pop(); return x ? [x] : null; });
+        return fctMinore(f, S, C, function (F, p, s, I) { var l = []; if (I.a < p) l.push(mono(F, s > 0 ? 'd' : 'c', false, { a: I.a, b: p, ga: I.ga, gb: true })); if (I.b > p) l.push(mono(F, s > 0 ? 'c' : 'd', false, { a: p, b: I.b, ga: true, gb: I.gb })); return tous(l); });
+      case 'dext': return fctMinore(f, S, C, function (F, p, s, I) { x = liste('ext', function (g) { return g.F === F && g.a === p && g.k === (s > 0 ? 'm' : 'M') && fctInclus(I, g.I); }).pop(); return x ? [x] : null; });
       case 'cvd':
         var formes = function (F, k, I) { var F1 = FCT_DERIVEE[F], F2 = FCT_DERIVEE[F1], s = k === 'x' ? 1 : -1; return [{ t: 'cvx', F: F, k: k, I: I }].concat(F1 ? [{ t: 'mono', F: F1, d: s > 0 ? 'c' : 'd', s: false, I: I }] : [], F2 ? [fctSigne(F2, s, false, I)] : [], [{ t: 'tpos', F: F, k: s > 0 ? 'ht' : 'bt', I: I }]); };
         if (!f.I) return null;
-        for (var F in { f: 1, g: 1 }) for (i = 0; i < 2; i++) { var fo = formes(F, i ? 'v' : 'x', f.I), but = fo.map(function (z) { return !!fctTrouver(f, [{ f: z }], C); }), nn = but.indexOf(true); if (nn < 0) continue;
-          for (j = 0; j < fo.length; j++) if (j !== nn) { x = su(fo[j]) || !fctMemeI(f.I, fctOuvert(f.I)) && contient(F, f.I) && su(formes(F, i ? 'v' : 'x', fctOuvert(f.I))[j]); if (x) return x; } }
-        if (f.t === 'le' && !f.s) for (i = S.length - 1; i >= 0; i--) { var tg = S[i].f; if (tg.t !== 'tang') continue; var sens = f.B === tg.F && fctEgal(f.A, tg.e, fctPoints(f.I), E) ? 1 : f.A === tg.F && fctEgal(f.B, tg.e, fctPoints(f.I), E) ? -1 : 0; if (!sens) continue;
+        for (var F in { f: 1, g: 1 }) for (i = 0; i < 2; i++) { var fo = formes(F, i ? 'v' : 'x', f.I), but = fo.map(function (z) { return !!fctTrouver(f, [{ f: z }], C); }), nn = but.indexOf(true); if (nn < 0) continue; var tard = null, rg = function (l) { return Math.max.apply(null, l.map(function (z) { return z.k; }).concat(-1)); };
+          for (j = 0; j < fo.length; j++) if (j !== nn) { x = su(fo[j]) || !fctMemeI(f.I, fctOuvert(f.I)) && contient(F, f.I) && su(formes(F, i ? 'v' : 'x', fctOuvert(f.I))[j]); if (x && (!tard || rg(x) > rg(tard))) tard = x; } if (tard) return tard; }      // l'hypothèse écrite en dernier
+        if (f.t === 'le' && !f.s) for (i = S.length - 1; i >= 0; i--) { var tg = S[i].f; if (tg.t !== 'tang') continue; var est = function (y) { return y === tg.F || Array.isArray(y) && !!E.pieces[tg.F] && fctDefinie(y, f.I, E) && fctEgal(y, tg.F, fctPoints(f.I), E); }, sens = est(f.B) && fctEgal(f.A, tg.e, fctPoints(f.I), E) ? 1 : est(f.A) && fctEgal(f.B, tg.e, fctPoints(f.I), E) ? -1 : 0; if (!sens) continue;
           x = S.filter(function (z) { return z.f.I && z.f.F === tg.F && (z.f.t === 'cvx' && z.f.k === (sens > 0 ? 'x' : 'v') || z.f.t === 'tpos' && z.f.k === (sens > 0 ? 'ht' : 'bt')) && fctInclus(f.I, z.f.I) && fctDans(tg.a, z.f.I); }).pop(); if (x) return [S[i], x]; }
         return null;
       case 'usc':
@@ -4235,8 +4280,9 @@
     return null;
   }
   /* « m ⩽ F(x) sur I » (ou F(x) ⩽ m) à partir d'une image de F ; prouve(F, p, sens, I) : F est la plus petite (sens 1) ou la plus grande en p, sur I */
-  function fctMinore(f, S, prouve) {
-    if (f.t !== 'le') return null; var s = ateEstNb(f.A) && FCT_NOMS[f.B] ? 1 : ateEstNb(f.B) && FCT_NOMS[f.A] ? -1 : 0; if (!s) return null; var F = s > 0 ? f.B : f.A, c = ateNombre((s > 0 ? f.A : f.B).slice(2));
+  function fctMinore(f, S, C, prouve) {
+    if (f.t !== 'le') return null; var nomme = function (y) { if (!Array.isArray(y)) return y; for (var n in { f: 1, g: 1 }) if (C.E.pieces[n] && fctDefinie(y, f.I, C.E) && fctEgal(y, n, fctPoints(f.I), C.E)) return n; return y; };      // l'expression à la place de f(x)
+    f = Object.assign({}, f, { A: nomme(f.A), B: nomme(f.B) }); var s = ateEstNb(f.A) && FCT_NOMS[f.B] ? 1 : ateEstNb(f.B) && FCT_NOMS[f.A] ? -1 : 0; if (!s) return null; var F = s > 0 ? f.B : f.A, c = ateNombre((s > 0 ? f.A : f.B).slice(2));
     for (var i = S.length - 1; i >= 0; i--) { var g = S[i].f; if (g.t !== 'img' || g.F !== F || s * (g.b - c) < 0 || f.s && g.b === c) continue; var l = prouve(F, g.a, s, f.I); if (l && l.length) return [S[i]].concat(l); }
     return null;
   }
@@ -4253,12 +4299,18 @@
     function lu(e) { for (var i = S.length - 1; i >= 0; i--) { var g = S[i].f; if (g.t === 'lim' && g.v && g.a === f.a && (g.c === '' || g.c === f.c) && fctEgal(g.e, e, pts, E)) return { v: g.v, sert: [S[i]] }; } return null; }
     function calc(e, haut, fond) {
       fond = fond || 0; if (fond > 12) return { manque: e };
-      if (ateEstNb(e)) return { v: { n: ateNombre(e.slice(2)), s: 0 }, sert: [] }; var x = haut ? null : lu(e); if (x) return x;
+      if (ateEstNb(e)) return { v: { n: ateNombre(e.slice(2)), s: 0 }, sert: [] }; if (!/"(x|X|cos|sin|[fgh][12]?)"/.test(JSON.stringify(e))) return { v: { n: E.ev(e, 0), s: 0 }, sert: [] }; var x = haut ? null : lu(e); if (x) return x;
       if (typeof e === 'string') { var A = fctArbres(e, S, C, f.a, f.c).slice(1), mieux = null; A.forEach(function (t) { var r = calc(t.e, true, fond + 1); if (r.v) r = { v: r.v, sert: r.sert.concat(t.sert) }; if (!mieux || !mieux.v && (r.v || r.fi && !mieux.fi) || r.v && mieux.v && r.sert.length >= mieux.sert.length) mieux = r; });      /* l'écriture qui se sert du plus de limites déjà écrites */ return mieux || { manque: e }; }
       if (e[0] === 'exp' || e[0] === 'rac') return { manque: e };
-      var a = calc(e[1][0], false, fond + 1), b = calc(e[1][1], false, fond + 1); if (!a.v) return a; if (!b.v) return b; var r = fctOperer(e[0], a.v, b.v); if (!r.v) return r; return { v: r.v, sert: a.sert.concat(b.sert.filter(function (z) { return a.sert.indexOf(z) < 0; })) };
+      var a = calc(e[1][0], false, fond + 1), b = calc(e[1][1], false, fond + 1); if (!a.v) return a; if (!b.v) return b; var r = fctOperer(e[0], a.v, b.v); if (!r.v) return r; if (e[0] === 'puis' && r.v.n === 0 && !r.v.s && b.v.n % 2 === 0 && pts.every(function (z) { return E.ev(e[1][0], z) !== 0; })) r.v.s = 1;      /* un carré non nul est positif */ return { v: r.v, sert: a.sert.concat(b.sert.filter(function (z) { return a.sert.indexOf(z) < 0; })) };
     }
-    return calc(f.e, true);
+    function voisine(e) {                            // lim (f(x) − 2) = 0, donc lim f(x) = 2 ; lim 3/x = 0, donc lim −3/x = 0
+      for (var i = S.length - 1; i >= 0; i--) { var g = S[i].f, d = null, m = null; if (g.t !== 'lim' || !g.v || g.a !== f.a || g.c !== '' && g.c !== f.c || fctEgal(g.e, e, pts, E)) continue;
+        if (pts.every(function (z) { var p = E.ev(e, z), q = E.ev(g.e, z), u = p - q, w = p / q; if (!isFinite(p) || !isFinite(q)) return false; if (d == null) { d = u; m = w; } if (!fctProche(d, u) || Math.abs(d) < 1e-9 * (1 + Math.abs(p))) d = NaN; if (!isFinite(w) || !fctProche(m, w)) m = NaN; return isFinite(d) || isFinite(m); })) return { v: isFinite(m) ? { n: g.v.n * m || 0, s: g.v.n === 0 ? g.v.s * (m > 0 ? 1 : -1) || 0 : 0 } : { n: Math.abs(g.v.n + d) < 1e-9 ? 0 : g.v.n + d, s: 0 }, sert: [S[i]] };
+      }
+      return null;
+    }
+    var R = calc(f.e, true); return R.v ? R : voisine(f.e) || R;
   }
   function fctOperer(op, x, y) {
     var inf = function (z) { return !isFinite(z.n); }, sg = function (z) { return z.n > 0 ? 1 : z.n < 0 ? -1 : z.s; }, r;
@@ -4320,31 +4372,36 @@
   /* ---- jugement ---- */
   function fctJuger(q, rep) {
     var C = { E: fctEnv(q), pal: q.palette, K: [] }, K = C.K, S = [], rang = -1, trou = -1, creux = -1, blocs = [], but = [], erreur = null, justes = 0, P = fctPal(q);
-    (q.donnees || []).forEach(function (b) { fctFaits(b).forEach(function (f) { K.push({ f: f, k: -1 }); }); });
-    (q.but || []).forEach(function (b) { but = but.concat(fctFaits(b)); });
+    var ou = Object.keys(q.def || {}).reduce(function (o, n) { return o.concat((C.E.pieces[n] || []).map(function (p) { return p.I; })); }, []); if (!ou.length) (q.donnees || []).forEach(function (b) { fctFaits(b).forEach(function (f) { if (f.I) ou.push(f.I); }); });
+    function faits(b) {                              // « lim quand x → 0 » d'une fonction définie sur ]0 ; +∞[ : c'est la limite à droite
+      return fctFaits(b).map(function (f) { if (f.t === 'lim' && f.c === '' && isFinite(f.a) && f.a != null && ou.length && JSON.stringify(f.e).indexOf('"X"') < 0) { if (ou.every(function (I) { return I.a >= f.a; })) { f.c = 'd'; f.deux = 1; } else if (ou.every(function (I) { return I.b <= f.a; })) { f.c = 'g'; f.deux = 1; } } return f; });
+    }
+    (q.donnees || []).forEach(function (b) { faits(b).forEach(function (f) { K.push({ f: f, k: -1 }); }); }); fctNature(C.E).forEach(function (x) { K.push(x); });
+    (q.but || []).forEach(function (b) { but = but.concat(faits(b)); });
     if (!rep || !rep.length) return { vide: true };
     function plein(b) { var D = P.blocs[b[0]] || FCT.blocs[b[0]]; return D.p.every(function (p, i) { var x = (b[1] || [])[i]; return p.m === 'sens' || p.m === 'cote' || x != null && (Array.isArray(x) ? plein(x) : !ateEstNb(x) || ateNombre(x.slice(2)) != null); }); }
     /* « On pose, pour tout x ∈ I, g(x) = x² » : ensuite g(x) vaut x² dans les expressions des blocs qui SUIVENT */
-    var noms = {}, quand = {}, alias = {}, connus = [q.donnees, q.but].reduce(function (o, l) { (l || []).forEach(function (b) { lettres(b, o); }); return o; }, {});
-    ['f', 'g', 'h'].forEach(function (a) { if (connus[a] || (q.def || {})[a] || new RegExp('\\b' + a + '(?=[\'(]|\\\\\\))').test(q.enonce || '')) noms[a] = 1; });
+    var noms = {}, quand = {}, alias = {}, dom = {}, connus = [q.donnees, q.but].reduce(function (o, l) { (l || []).forEach(function (b) { lettres(b, o); }); return o; }, {});
+    ['f', 'g', 'h'].forEach(function (a) { if (connus[a] || (q.def || {})[a] || (q.lettres || '').indexOf(a) >= 0 || new RegExp('\\b' + a + '(?=[\'(]|\\\\\\))').test(q.enonce || '')) noms[a] = 1; });
     function lettres(x, o) { if (typeof x === 'string') { if (FCT_NOMS[x]) o[x.charAt(0)] = 1; } else if (Array.isArray(x)) { var d = (FCT.blocs[x[0]] || { p: [] }).p; (x[1] || []).forEach(function (y, k) { if (d[k] && !d[k].m) lettres(y, o); }); (x[2] || []).forEach(function (y) { lettres(y, o); }); } return o; }
     function mis(x, D) { if (Array.isArray(x)) { var d = FCT.blocs[x[0]]; return [x[0], (x[1] || []).map(function (y, k) { return mis(y, d.p[k]); })].concat(x.length > 2 ? [(x[2] || []).map(function (y) { return mis(y); })] : []); } return typeof x === 'string' && (D === 'E' || D === 'P') && Object.prototype.hasOwnProperty.call(alias, x) ? alias[x] : x; }
     rep = rep.map(function (b, i) {
-      if (b[0] !== 'pose' || !plein(b)) return mis(b);
+      if (b[0] !== 'pose' || !plein(b)) { var M = mis(b); (b[2] || []).forEach(function (y, k) { M[2][k].poses = Object.keys(lettres(y, {})).filter(function (z) { return dom[z]; }); }); return M; }
       var a = b[1][1], l = lettres(b[1][2], {}), n = '\\(' + a + '\\)', R = ['pose', b[1], []]; R.sert = rep.slice(i + 1).some(function (c) { return lettres(c, {})[a]; });
       if (noms[a]) R.non = n + ' désigne déjà une fonction' + (noms.f && noms.g && noms.h ? '.' : ' : choisis une autre lettre.'); else if (l[a]) R.non = n + ' ne peut pas être définie avec elle-même.';
       else for (var y in l) if (!noms[y]) R.non = 'La fonction \\(' + y + '\\) n’est pas encore définie.';
       if (!R.non && !(l = fctI(b[1][0]))) R.non = 'Cet intervalle n’a pas de sens : vérifie ses bornes.'; else if (!R.non && !fctDefinie(mis(b[1][2], 'E'), l, C.E)) R.non = 'Cette expression n’est pas définie sur tout cet intervalle.';
-      if (!R.non) { alias[a] = mis(b[1][2], 'E'); noms[a] = 1; quand[a] = i; } return R;
+      if (!R.non) { alias[a] = mis(b[1][2], 'E'); noms[a] = 1; quand[a] = i; dom[a] = l; dom[a].x = b[1][0]; } return R;
     });
     rep.forEach(function (b) {
       var B = { k: ++rang, b: b, e: [] }; blocs.push(B); if (trou < 0 && !plein(b)) trou = B.k; if (creux < 0 && b[0] !== 'pose' && !(b[2] || []).length) creux = B.k;
-      (b[2] || []).forEach(function (x) { var e = { k: ++rang, b: x, f: fctFaits(x) }; B.e.push(e); if (trou < 0 && !plein(x)) trou = e.k; });
+      (b[2] || []).forEach(function (x) { var e = { k: ++rang, b: x, f: faits(x) }; B.e.push(e); if (trou < 0 && !plein(x)) trou = e.k; });
     });
     var total = rang + 1; if (trou >= 0) return { trou: trou, total: total }; if (creux >= 0) return { creux: creux, total: total };
-    var attendus = []; (q.solution || []).forEach(function (b) { (b[2] || []).forEach(function (x) { fctFaits(x).forEach(function (f) { attendus.push({ f: f, k: -1 }); }); }); });
+    var attendus = [], poses = {}; (q.solution || []).forEach(function (b) { if (b[0] === 'pose') poses[b[1][1]] = b[1][2]; (b[2] || []).forEach(function (x) { var garde = alias; alias = poses; x = mis(x); alias = garde; faits(x).forEach(function (f) { attendus.push({ f: f, k: -1 }); }); }); });
     function faux(k, msg) { erreur = { k: k, msg: msg }; }
-    function sansNom(x, i) { var l = lettres(x, {}); for (var a in l) if (!noms[a] || quand[a] > i) return 'La fonction \\(' + a + '\\) n’est ' + (noms[a] ? 'pas encore définie.' : 'définie nulle part.'); return ''; }
+    function sansNom(x, i) { var l = lettres(x, {}); for (var a in l) if (!noms[a] || quand[a] > i) return 'La fonction \\(' + a + '\\) n’est ' + (noms[a] ? 'pas encore définie.' : 'définie nulle part.');
+      var h = (x.poses || []).filter(function (a) { return faits(x).some(function (f) { return f.t === 'lim' && f.a != null ? !fctVoisin(dom[a], f.a, f.c) : f.I ? !fctInclus(f.I, dom[a]) : false; }); })[0]; return h ? 'La fonction \\(' + h + '\\) n’est posée que sur \\(' + fctTexI(dom[h].x) + '\\) : vérifie l’intervalle.' : ''; }
     function vide(f) { return f.t === 'nul' || 'I' in f && !f.I || f.t === 'lim' && (!f.v || f.a == null) || f.t === 'entre' && !(f.p < f.q); }
     for (var i = 0; i < blocs.length && !erreur; i++) {
       var B = blocs[i], j, e, src;
@@ -4359,7 +4416,7 @@
         var T = B.b[1][0], neufs = [];
         for (j = 0; j < B.e.length && !erreur; j++) {
           e = B.e[j]; src = [];
-          e.f.forEach(function (f) { if (erreur) return; var r = sansNom(e.b, i) || vide(f) ? null : fctConclut(T, f, S, C); if (!r) { faux(e.k, sansNom(e.b, i) || refus(T, f, i)); return; } r.forEach(function (x) { src.push(x); }); neufs.push({ f: f, k: e.k, src: src }); });
+          e.f.forEach(function (f) { if (erreur) return; var r = sansNom(e.b, i) || vide(f) ? null : fctConclut(T, f, S.concat(neufs), C) || (f.t === 'le' && neufs.length ? fctIneg(f, neufs, C.E) : null); if (!r) { faux(e.k, sansNom(e.b, i) || refus(T, f, i)); return; } r.forEach(function (x) { src.push(x); }); neufs.push({ f: f, k: e.k, src: src }); });
           if (!erreur) justes++;
         }
         if (!erreur) { justes++; S = S.concat(neufs); neufs.forEach(function (x) { K.push(x); }); }
@@ -4378,17 +4435,34 @@
       if (P.th.indexOf('cc') >= 0 && fctConclut('cc', f, [], C)) return 'Cette limite vient d’un résultat du cours : cite-le dans un bloc « Donc ».';
       var memes = K.concat(attendus).filter(function (x) { return x.f.t === f.t && x.f.F === f.F; });
       if (f.t === 'img') return C.E.pieces[f.F] ? (isFinite(C.E.val(f.F, f.a)) ? 'Reprends le calcul de cette image.' : 'La fonction n’est pas définie en ce nombre.') : suite || 'L’énoncé ne donne pas cette image.';
-      if (f.t === 'lim') { if (f.c === '' && isFinite(f.a) && ['g', 'd'].some(function (c) { return fctTrouver({ t: 'lim', e: f.e, a: f.a, c: c, v: f.v }, K, C, true); })) return 'À gauche et à droite de ce nombre, la fonction ne se comporte pas de la même façon : précise le côté.';
+      if (f.t === 'lim') { if (f.c === '' && C.pal === 'cont' && fctChange(f.e, f.a, C.E)) return 'La formule n’est pas la même des deux côtés de ce nombre : étudie chaque côté.'; if (f.c === '' && isFinite(f.a) && ['g', 'd'].some(function (c) { return fctTrouver({ t: 'lim', e: f.e, a: f.a, c: c, v: f.v }, K, C, true); })) return 'À gauche et à droite de ce nombre, la fonction ne se comporte pas de la même façon : précise le côté.';
         var r = fctRefLim(f.e, f.a, f.c, C.E); if (r) return r.n === 0 && f.v.n === 0 ? 'Regarde le signe de cette expression près de ce nombre.' : 'Cette limite n’est pas la bonne : reprends-la.'; if (K.some(function (x) { return x.f.t === 'lim' && x.f.a === f.a && fctEgal(x.f.e, f.e, fctPres(f.a, f.c), C.E); })) return 'Cette limite n’est pas la bonne : reprends-la.'; return suite || 'Cette limite n’est ni donnée par l’énoncé, ni une limite du cours : elle se démontre.'; }
       if (f.t === 'entre') return 'Ce nombre n’est pas compris entre ces deux bornes.'; if (f.t === 'app') return f.k === 'l' ? 'L’énoncé ne dit pas cela de \\(\\ell\\).' : 'Ce nombre n’est pas dans cet intervalle.';
       if (f.t === 'le') { if (fctTrouver({ t: 'le', A: f.B, B: f.A, s: false, I: f.I }, K, C)) return 'Relis l’énoncé : l’inégalité est dans l’autre sens.'; if (f.s && fctTrouver({ t: 'le', A: f.A, B: f.B, s: false, I: f.I }, K, C)) return 'L’inégalité est vraie, mais elle n’est pas stricte.'; var fI = f.I; if (K.some(function (x) { var g = x.f; if (g.t !== 'le' || !g.I) return false; return fctTrouver({ t: 'le', A: f.A, B: f.B, s: f.s, I: g.I }, [x], C) && !fctInclus(fI, g.I); })) return 'Vérifie l’intervalle : cette inégalité n’est pas vraie, ou pas donnée, sur tout cet intervalle.'; }
       if (f.t === 'eg') return fctDefinie(f.e, f.I, C.E) && fctDefinie(f.F, f.I, C.E) ? 'Cette égalité est fausse : développe pour vérifier.' : 'Vérifie l’intervalle : il y a une division par \\(0\\) ou un nombre où la fonction n’est pas définie.';
       if (f.t === 'mono') { if (memes.some(function (x) { return x.f.d !== f.d && fctInclus(f.I, x.f.I); })) return 'Ce n’est pas le bon sens de variation.'; if (memes.some(function (x) { return x.f.d === f.d; })) return 'Vérifie l’intervalle.'; }
+      if (f.t === 'nat' && memes.some(function (x) { return x.f.k !== f.k && fctInclus(f.I, x.f.I); })) return 'Ce n’est pas la bonne sorte de fonction.';
+      if (f.t === 'le') {                            // vraie, mais pas donnée : elle se démontre (ou s'écrit sur un autre intervalle)
+        var connue = function (y) { return ateEstNb(y) || !/"[fgh][12]?"/.test(JSON.stringify(y)) || typeof y === 'string' && !!C.E.pieces[y]; }, dv = fctPoints(f.I).concat([f.I.a, f.I.b].filter(function (z) { return fctDans(z, f.I); })).map(function (z) { return C.E.ev(f.B, z) - C.E.ev(f.A, z); });
+        if (connue(f.A) && connue(f.B) && dv.every(isFinite)) return dv.every(function (z) { return f.s ? z > 1e-9 : z >= -1e-9; }) ? 'Cette inégalité est vraie, mais l’énoncé ne la donne pas : elle se démontre.' : 'Cette inégalité est fausse sur cet intervalle.';
+      }
       if (memes.some(function (x) { return x.f.I && f.I && !fctInclus(f.I, x.f.I); })) return 'Vérifie l’intervalle.';
+      if (f.t === 'limu' || f.t === 'rec') return suite || 'Relis l’énoncé : ce n’est pas ce qu’il dit de cette suite.';
       if (memes.length) return suite || 'Relis l’énoncé : ce n’est pas ce qu’il dit de cette fonction.'; return suite || 'L’énoncé ne donne pas cette information.';
     }
     function refus(T, f, i) {
-      if (vide(f)) return nonsens(f); var nom = FCT.theoremes[T], tout = K.concat(attendus), r = fctConclut(T, f, tout, C), t;
+      if (vide(f)) return nonsens(f); var ind = T === 'ops' && f.t === 'lim' ? fctOps(f, S, C) : {};
+      if (ind.fi) return '« ' + ind.fi + ' » est une forme indéterminée : on ne peut pas conclure.'; if (ind.zero) return 'Le dénominateur tend vers \\(0\\) : précise si c’est \\(0^+\\) ou \\(0^-\\).';
+      if ((f.t === 'nolim' || f.t === 'conta' && f.o === 'n') && (T === 'lgd' || T === 'defc')) { var ga = f.t === 'conta' ? ateVal(f.a) : f.a, cg = S.filter(function (x) { return x.f.t === 'lim' && x.f.e === f.F && x.f.a === ga && x.f.v; }), lg = cg.filter(function (x) { return x.f.c === 'g'; }).pop(), ld = cg.filter(function (x) { return x.f.c === 'd'; }).pop();
+        if (lg && ld && fctVeq(lg.f.v, { n: ld.f.v.n, s: 0 }) && (f.t === 'nolim' || !S.some(function (x) { return x.f.t === 'img' && x.f.F === f.F && x.f.a === ga; }))) return 'Ces deux limites sont égales.'; }
+      if (f.t === 'cont' && f.o === 'o' && T === 'defc' && S.some(function (x) { return x.f.F === f.F && x.f.o === 'o'; })) return 'Les intervalles et les points écrits au-dessus ne recouvrent pas tout cet intervalle.';
+      if (f.t === 'sol' && f.k != null && T !== 'tvi' || f.t === 'sol' && T === 'tvi' && f.n === 'a') {
+        var bo = S.filter(function (x) { return x.f.t === 'img' && x.f.F === f.F || x.f.t === 'lim' && x.f.e === f.F; }).map(function (x) { return x.f.a; }), ouv = S.filter(function (x) { return x.f.t === 'cont' && x.f.F === f.F && x.f.o === 'o'; }).map(function (x) { return x.f.I; });
+        if (f.n === 'u') { var autre = null; bo.forEach(function (p) { bo.forEach(function (d) { if (p < d && !autre) ['[]', '[[', ']]', ']['].forEach(function (c) { var J = { a: p, b: d, ga: c[0] === '[' && isFinite(p), gb: c[1] === ']' && isFinite(d) }; if (!autre && !fctMemeI(J, f.I) && fctInclus(J, f.I) && (T === 'xt' || J.ga && J.gb) && fctConclut(T, Object.assign({}, f, { I: J }), S, C)) autre = J; }); }); });
+          if (autre && (T === 'xt' || f.I.ga && f.I.gb)) return 'Vérifie l’intervalle : ce théorème donne une unique solution entre les deux bornes dont on a écrit l’image ou la limite.'; }
+        var Sf = S.map(function (x) { return x.f.t === 'cont' && x.f.F === f.F && x.f.o === 'o' ? { f: Object.assign({}, x.f, { I: { a: x.f.I.a, b: x.f.I.b, ga: isFinite(x.f.I.a), gb: isFinite(x.f.I.b) } }), k: x.k } : x; }); if (ouv.length && fctConclut(T, f, Sf, C)) return 'Vérifie les crochets : la continuité n’est pas écrite aux bornes de l’intervalle.';
+      }
+      var nom = FCT.theoremes[T], tout = K.concat(attendus), r = fctConclut(T, f, tout, C), t;
       if (r) {
         var m = r.filter(function (x) { return !fctTrouver(x.f, S, C); }), apres = []; blocs.slice(i + 1).forEach(function (b) { if (b.b[0] === 'sait') b.e.forEach(function (e) { e.f.forEach(function (g) { apres.push({ f: g }); }); }); });
         if (m.length && m.every(function (x) { return fctTrouver(x.f, apres, C); })) return 'Les hypothèses doivent être écrites AVANT la conclusion.'; if (m.some(function (x) { return x.f.t === 'le' && x.f.s && fctTrouver(Object.assign({}, x.f, { s: false }), S, C); })) return 'Il faut ici une inégalité stricte.'; if (m.length) return fctManque(T, m, S, f, C);
@@ -4411,9 +4485,10 @@
     if (erreur) return { erreur: erreur, justes: justes, total: total };
     var D = K.filter(function (x) { return x.k >= 0; }), fins = but.map(function (g) { return fctTrouver(g, D, C); });
     if (fins.some(function (x) { return !x || !x.length; })) return { incomplet: true, justes: justes, total: total };
+    if (but.some(function (g) { return g.t === 'limu' && g.v.charAt(0) === '#' && !D.some(function (x) { return x.f.t === 'limu' && x.f.S === g.S && x.f.v.charAt(0) === '#'; }); })) return { incomplet: true, calcul: true, justes: justes, total: total };
     var utile = {}, file = []; fins.forEach(function (l) { file = file.concat(l); });
     while (file.length) { var x = file.pop(); if (x.k < 0 || utile[x.k]) continue; utile[x.k] = 1; file = file.concat(x.src || []); }
-    var trop = [], neutre = function (e) { return e.f.every(function (f) { return f.t === 'deriv' || f.t === 'rec' || f.t === 'limu' && /^un1?$/.test(f.S); }); };      // « f est dérivable sur I » : toujours permis
+    var trop = [], neutre = function (e) { return e.f.every(function (f) { return f.t === 'deriv' || f.t === 'rec' || f.t === 'eg' || f.t === 'chg' || f.t === 'img' && f.b === 0 && f.F.length > 1 || f.t === 'le' && fctPur(f) || f.t === 'le' && [f.A, f.B].some(function (y) { return y === 'cos' || y === 'sin'; }) && [f.A, f.B].some(ateEstNb) || f.t === 'lim' && ateEstNb(f.e) || f.t === 'limu' && /^un1?$/.test(f.S); }); };      // « f est dérivable sur I » : toujours permis
     blocs.forEach(function (B) { if (B.b[0] === 'pose') { if (!B.b.sert) trop.push(B.k); return; } var l = B.e.filter(function (e) { return !utile[e.k] && !(B.b[0] === 'sait' && neutre(e)); }); if (l.length === B.e.length) trop.push(B.k); else l.forEach(function (e) { trop.push(e.k); }); });
     return { ok: true, trop: trop, justes: justes, total: total };
   }
@@ -4425,11 +4500,12 @@
     return FCT.theoremes[T][1] + (/s$/.test(T === 'ops' || T === 'cc' || T === 'vari' ? 's' : '') ? ' demandent' : ' demande') + ' plus d’hypothèses. Il manque ' + (t.length > 1 ? t.slice(0, -1).join(', ') + ' et ' + t[t.length - 1] : t[0]) + '.';
   }
   function fctRediger(q, cours) {                  // la correction, comme sur une copie (HTML)
-    var out = q.avant || '', but = [], C = { E: fctEnv(q), pal: q.palette, K: [] }; (q.but || []).forEach(function (b) { but = but.concat(fctFaits(b)); });
+    var fois = {}, out = q.avant || '', but = [], C = { E: fctEnv(q), pal: q.palette, K: [] }; (q.but || []).forEach(function (b) { but = but.concat(fctFaits(b)); });
     q.solution.forEach(function (b) {
       if (b[0] === 'sait') { out += '<p>Je sais que :</p>'; b[2].forEach(function (x, i) { out += '<p>• ' + fctPhrase(x) + (i === b[2].length - 1 ? '.' : ' ;') + '</p>'; }); return; }
       if (b[0] === 'pose') { out += '<p>' + fctPhrase(b) + '.</p>'; return; }
-      out += ((cours || {})[b[1][0]] || '') + '<p>Donc, d’après ' + FCT.theoremes[b[1][0]][0] + ', ' + b[2].map(function (x) { return fctPhrase(x, fctFaits(x).some(function (f) { return but.some(function (g) { return fctTrouver(g, [{ f: f }], C) && fctTrouver(f, [{ f: g }], C); }); })); }).join(' et ') + '.</p>';
+      var cap = (cours || {})[b[1][0]] || ''; if (Array.isArray(cap)) { fois[b[1][0]] = (fois[b[1][0]] || 0) + 1; cap = cap[Math.min(fois[b[1][0]], cap.length) - 1]; }      // une capture par « Donc »
+      out += cap + '<p>Donc, d’après ' + FCT.theoremes[b[1][0]][0] + ', ' + b[2].map(function (x) { return fctPhrase(x, fctFaits(x).some(function (f) { return but.some(function (g) { return fctTrouver(g, [{ f: f }], C) && fctTrouver(f, [{ f: g }], C); }); })); }).join(' et ') + '.</p>';
     });
     return out;
   }
@@ -4591,7 +4667,7 @@
       if (kind === 'i') { ouvrirIntervalle(n, k); return; }
       var l = el('div', 'qa-saisie'), choix = (FO ? P.cats.reduce(function (o, c) { return o.concat(c[2].filter(function (a) { return !P.blocs[a]; })); }, []) : ['u', 'v', 'w', '+inf', '-inf', 'l']).filter(function (a) { return va(kind, a); });
       function donne(x) { mettre(n, k, x); fermer(); suivante(n); maj(); }
-      if (choix.length) { var c = el('div', 'qa-choix'); choix.forEach(function (a) { var b = el('button', 'qa-choix-b' + (nomme(a) ? ' qa-suite' : ''), '\\(' + tex(a, kind) + '\\)'); b.type = 'button'; b.addEventListener('click', function () { donne(a); }); c.appendChild(b); }); l.appendChild(c); }
+      if (choix.length) { var c = el('div', 'qa-choix'); choix.forEach(function (a) { var b = el('button', 'qa-choix-b' + (nomme(a) ? ' qa-suite' : ''), '\\(' + tex(a, kind) + '\\)'); b.type = 'button'; b.dataset.v = a; b.addEventListener('click', function () { donne(a); }); c.appendChild(b); }); l.appendChild(c); }
       if (FO ? va(kind, 'n:0') : kind !== 's' && kind !== 'x') {
         var t = el('div', 'qa-pave'), i = el('input', 'qa-champ'); i.type = 'text'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Nombre'); i.placeholder = 'nombre'; i.setAttribute('inputmode', 'none');
         if (ateEstNb(n.v[k])) i.value = n.v[k].slice(2).replace('.', ',');
@@ -4613,7 +4689,7 @@
       function voir(m) { m.v.forEach(function (x) { if (typeof x === 'string' && x.slice(0, 2) === 'i:' && deja.indexOf(x) < 0) deja.push(x); }); m.e.forEach(voir); }
       pile.forEach(voir); iles.forEach(function (I) { if (!I.at) I.l.forEach(voir); }); deja = deja.filter(function (x) { return x !== n.v[k] && x !== 'i:]-inf;+inf['; }).slice(-4);
       function donne(x) { mettre(n, k, x); fermer(); suivante(n); maj(); }
-      var c = el('div', 'qa-choix'); ['i:]-inf;+inf['].concat(deja).forEach(function (a) { var b = el('button', 'qa-choix-b', '\\(' + tex(a) + '\\)'); b.type = 'button'; b.addEventListener('click', function () { donne(a); }); c.appendChild(b); }); l.appendChild(c);
+      var c = el('div', 'qa-choix'); ['i:]-inf;+inf['].concat(deja).forEach(function (a) { var b = el('button', 'qa-choix-b', '\\(' + tex(a) + '\\)'); b.type = 'button'; b.dataset.v = a; b.addEventListener('click', function () { donne(a); }); c.appendChild(b); }); l.appendChild(c);
       var ligne = el('div', 'qa-bornes'), ch = [actuel[1], actuel[4]], cr = [0, 1].map(function (i) { var b = el('button', 'qa-crochet', ch[i]); b.type = 'button'; b.setAttribute('aria-label', 'Retourner le crochet'); b.addEventListener('click', function () { ch[i] = ch[i] === '[' ? ']' : '['; regler(); vu.focus({ preventScroll: true }); }); return b; });
       var ins = [actuel[2], actuel[3]].map(function (v, i) { var e = el('input', 'qa-champ'); e.type = 'text'; e.autocomplete = 'off'; e.setAttribute('inputmode', 'none'); e.setAttribute('aria-label', i ? 'Borne de droite' : 'Borne de gauche'); e.value = v.replace('+inf', '+∞').replace('-inf', '−∞').replace('-', '−'); e.addEventListener('focus', function () { vu = e; }); e.addEventListener('input', regler);
         e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ';') { ev.preventDefault(); ev.stopPropagation(); if (e === ins[0]) { ins[1].focus({ preventScroll: true }); ins[1].select(); } else if (ev.key === 'Enter') ok(); } }); return e; }), vu = ins[0];

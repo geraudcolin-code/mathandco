@@ -384,7 +384,7 @@
   function erreurUtile(m) { return m && !GENERIQUE.test(String(m)) ? m : ''; }
   /* démonstration en blocs (type « scratch », 23 déc. 2026) : r = [[id, réglages, blocs contenus], …] ; les textes viennent de q (passés par sur()) */
   function blocRap(q, x) {                        // le texte d'un bloc, ses trous remplis (HTML déjà filtré)
-    if (q.type === 'atelier') { var K = C(), y = K && K.atePropre && K.atePropre(x); return y ? { t: K.atePhrase(y, false, q.ens === 'n\\geqslant1' ? q.ens : ''), bas: '', dedans: y[2] } : null; }   // « Je sais que … Donc … » (24 déc. 2026)
+    if (q.type === 'atelier') { var K = C(), y = K && K.atePropre && K.atePropre(x, q); return y ? { t: K.atePhrase(y, false, q.ens === 'n\\geqslant1' ? q.ens : '', q), bas: '', dedans: y[2] } : null; }   // « Je sais que … Donc … » (24 déc. 2026)
     var p = (q.pieces || []).filter(function (y) { return y.id === x[0]; })[0]; if (!p) return null;
     var v = Array.isArray(x[1]) ? x[1] : [];
     var t = String(p.t || '').split(/(\\\([\s\S]*?\\\)|\{\d\})/).map(function (m) {

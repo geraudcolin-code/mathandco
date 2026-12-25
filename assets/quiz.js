@@ -4557,9 +4557,11 @@
     L.forEach(function (a, ia) {
       if (a.p >= 0) return;
       var libres = L.filter(function (b, ib) { return ib > ia && b.p < 0 && b.x === a.x; });
-      var b = libres.filter(function (b) { return b.f === a.f && b.bas !== a.bas; })[0] || libres.filter(function (b) { return b.f !== a.f && b.bas !== a.bas || !a.f && !b.f; })[0];   // 3/2 × 4/3 : d'une fraction à l'autre ; hors fraction : x + 3 − 3
-      a.p = n; if (b) b.p = n; n++;
+      var b = libres.filter(function (b) { return b.f === a.f && b.bas !== a.bas; })[0] || libres.filter(function (b) { return Math.abs(b.f - a.f) === 1 && b.bas !== a.bas || !a.f && !b.f; })[0];   // 3/2 × 4/3 : d'une fraction à la suivante ; hors fraction : x + 3 − 3
+      if (b) { a.p = b.p = n; n++; }
     });
+    var seuls = L.filter(function (a) { return a.p < 0; });         // vis-à-vis caché dans « ⋯ » : ensemble, au dernier clic
+    seuls.forEach(function (a) { a.p = n; }); if (seuls.length) n++;
     return L.length ? { n: n, p: L.map(function (a) { return a.p; }) } : null;
   }
   function Chaine(ajouter, trans, majs) { this.aj = ajouter; this.trans = trans; this.majs = majs; this.prec = null; this.attente = null; this.membres = []; }

@@ -4190,9 +4190,10 @@
       case 'comp': case 'gend':
         if (f.t !== 'lim' || !f.v || f.a == null) return null; var fini = isFinite(f.v.n); if (fini !== (T === 'gend')) return null;
         var bornes = function (s) {                 // s = −1 : une fonction plus petite que e qui a la limite f.v ; +1 : une plus grande
-          for (var m = S.length - 1; m >= 0; m--) { var g = S[m].f; if (g.t !== 'lim' || !g.v || g.a !== f.a || g.c !== '' && g.c !== f.c || !fctVeq(g.v, f.v)) continue;
+          var cste = fini ? [{ f: { t: 'lim', e: 'n:' + String(f.v.n).replace('.', ','), a: f.a, c: f.c, v: { n: f.v.n, s: 0 } }, cste: 1 }] : [], SC = cste.concat(S);
+          for (var m = SC.length - 1; m >= 0; m--) { var g = SC[m].f; if (g.t !== 'lim' || !g.v || g.a !== f.a || g.c !== '' && g.c !== f.c || !fctVeq(g.v, f.v)) continue;
             if (fctEgal(g.e, f.e, fctPres(f.a, f.c), E)) continue; var W = f.a === Infinity ? [{ a: 0, b: f.a }] : f.a === -Infinity ? [{ a: f.a, b: 0 }] : (f.c === 'd' ? [] : [{ a: f.a - 1, b: f.a }]).concat(f.c === 'g' ? [] : [{ a: f.a, b: f.a + 1 }]);
-            var us = tous([[S[m]]].concat(W.map(function (w) { return S.reduce(function (o, z) { if (o || z.f.t !== 'le' || !z.f.I) return o; var K = z.f.I, bord = w.b === f.a ? K.a < f.a && K.b >= f.a : K.b > f.a && K.a <= f.a; if (!bord) return null;
+            var us = tous([SC[m].cste ? [] : [SC[m]]].concat(W.map(function (w) { return S.reduce(function (o, z) { if (o || z.f.t !== 'le' || !z.f.I) return o; var K = z.f.I, bord = w.b === f.a ? K.a < f.a && K.b >= f.a : K.b > f.a && K.a <= f.a; if (!bord) return null;
               var In = { a: Math.max(w.a, K.a), b: Math.min(w.b, K.b), ga: false, gb: false }; return In.a < In.b ? fctIneg({ t: 'le', A: s < 0 ? g.e : f.e, B: s < 0 ? f.e : g.e, s: false, I: In }, [z], E) : null; }, null); }))); if (us) return us; }
           return null;
         };
@@ -4253,7 +4254,7 @@
     function calc(e, haut, fond) {
       fond = fond || 0; if (fond > 12) return { manque: e };
       if (ateEstNb(e)) return { v: { n: ateNombre(e.slice(2)), s: 0 }, sert: [] }; var x = haut ? null : lu(e); if (x) return x;
-      if (typeof e === 'string') { var A = fctArbres(e, S, C, f.a, f.c).slice(1), mieux = null; A.forEach(function (t) { var r = calc(t.e, true, fond + 1); if (r.v) r = { v: r.v, sert: r.sert.concat(t.sert) }; if (!mieux || !mieux.v && (r.v || r.fi && !mieux.fi)) mieux = r; }); return mieux || { manque: e }; }
+      if (typeof e === 'string') { var A = fctArbres(e, S, C, f.a, f.c).slice(1), mieux = null; A.forEach(function (t) { var r = calc(t.e, true, fond + 1); if (r.v) r = { v: r.v, sert: r.sert.concat(t.sert) }; if (!mieux || !mieux.v && (r.v || r.fi && !mieux.fi) || r.v && mieux.v && r.sert.length >= mieux.sert.length) mieux = r; });      /* l'écriture qui se sert du plus de limites déjà écrites */ return mieux || { manque: e }; }
       if (e[0] === 'exp' || e[0] === 'rac') return { manque: e };
       var a = calc(e[1][0], false, fond + 1), b = calc(e[1][1], false, fond + 1); if (!a.v) return a; if (!b.v) return b; var r = fctOperer(e[0], a.v, b.v); if (!r.v) return r; return { v: r.v, sert: a.sert.concat(b.sert.filter(function (z) { return a.sert.indexOf(z) < 0; })) };
     }
@@ -4278,7 +4279,7 @@
   function fctPhrase(b, cadre, C) {
     var v = b[1] || [], T = function (k) { return fctTex(v[k]); }, F = function (k) { return '\\(' + fctTex(v[k], 0, true) + '\\)'; }, M = function (t) { return cadre ? '\\(\\boxed{' + t + '}\\)' : '\\(' + t + '\\)'; }, X = function (t) { return cadre ? '\\(\\boxed{\\text{' + t + '}}\\)' : t; };
     var sur = function (k) { return ' sur \\(' + T(k) + '\\)'; }, pt = function (k) { return 'pour tout \\(x\\in' + T(k) + '\\), '; }, R = { lt: '\\lt ', le: '\\leqslant ', gt: '\\gt ', ge: '\\geqslant ' }, w = function (k) { return JSON.stringify(v[k] == null ? '' : v[k]).indexOf('"X"') >= 0 ? 'X' : 'x'; };
-    var lim = function (c) { var e = Array.isArray(v[0]) && (v[0][0] === 'plus' || v[0][0] === 'moins') ? '\\left(' + T(0) + '\\right)' : T(0), a = T(1), z = w(0); return M((c ? '\\lim\\limits_{\\substack{' + z + '\\to ' + a + '\\\\' + z + c + a + '}}' : '\\lim\\limits_{' + z + '\\to ' + a + '}') + e + '=' + T(2)); };
+    var lim = function (c) { var e = Array.isArray(v[0]) && (v[0][0] === 'plus' || v[0][0] === 'moins') ? '\\left(' + T(0) + '\\right)' : T(0), a = T(1), z = w(0); return M((c ? '\\lim\\limits_{\\begin{smallmatrix}' + z + '\\to ' + a + '\\\\' + z + c + a + '\\end{smallmatrix}}' : '\\lim\\limits_{' + z + '\\to ' + a + '}') + e + '=' + T(2)); };
     switch (b[0]) {
       case 'sait': return 'Je sais que'; case 'donc': return 'Donc, d’après ' + (FCT.theoremes[v[0]] || ['…'])[0];
       case 'pose': return 'On pose, ' + pt(0) + M(T(1) + '=' + T(2));

@@ -29,3 +29,15 @@ Site des corrections animées de mathématiques (GitHub Pages).
 - Le catalogue des élèves ne contient **ni titre ni consigne** pour les devoirs surveillés (seulement `ds`, `sujet`, `numero`) ;
   les intitulés sont gardés dans `assets/cle.js` (chiffré avec le mot de passe professeur) pour l'Espace professeur.
   `construire.py cle` refait donc tout le catalogue.
+
+## Bibliothèque de l'Espace professeur (26 déc. 2026)
+
+- `bibliotheque.html` (lien depuis `admin.html`) : documents personnels du professeur, lisibles avec le **mot de passe
+  professeur** seulement. Connexion reprise de l'Espace professeur (`colineaire.prof`) ; sinon le mot de passe est demandé.
+- `assets/biblio-catalogue.js` : le catalogue (titres, rubriques), chiffré avec le mot de passe professeur (PBKDF2-SHA256,
+  600 000 itérations, AES-256-GCM). Il contient, pour chaque document, l'adresse de son fichier et la clé AES qui lui est propre.
+- `prive/<identifiant>.bin` : un document par fichier (« MCBIB1 », IV de 12 octets, document chiffré). Identifiants aléatoires.
+- `assets/bibliotheque.js` : déchiffrement dans le navigateur ; films et pages interactives dans un cadre plein écran,
+  PDF affichés sur ordinateur et téléchargés sur téléphone.
+- Fabriqué par le script de l'atelier (`docs/bibliotheque/construire_bibliotheque.py`), jamais à la main. Changer le mot de
+  passe professeur : relancer ce script (seul le catalogue est rechiffré).

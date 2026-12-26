@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bibliothèque, Colinéaire</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,500;1,400;1,500&display=swap">
+<link rel="stylesheet" href="assets/site.css?v=20261225n">
+<link rel="stylesheet" href="assets/theme-cyber.css?v=20261118t">
+<link rel="stylesheet" href="assets/theme-pample.css?v=20261114a">
+<link rel="stylesheet" href="assets/theme-braquage.css?v=20261118a">
+<link rel="stylesheet" href="assets/theme-noel.css?v=20261211a">
+<link rel="stylesheet" href="assets/theme-cabinet.css?v=20261223a">
+<script src="assets/theme.js?v=20261222a"></script>
+<style>
+/* Bibliothèque de l'Espace professeur (26 déc. 2026) : documents chiffrés, lisibles avec le mot de passe professeur */
+.bi-outils { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 8px 0 22px; }
+.bi-outils .recherche { flex: 1 1 260px; max-width: 420px; }
+.bi-rub { margin: 0 0 34px; }
+.bi-rub > h2 { font-size: clamp(1.6rem, 3.6vw, 2.1rem); letter-spacing: -.02em; margin: 0 0 4px; }
+.bi-note { color: var(--gris); margin: 0 0 14px; }
+.bi-groupe { margin: 0 0 18px; }
+.bi-groupe > summary, .bi-groupe > h3 { font-size: 1.12rem; font-weight: 600; margin: 0 0 10px; cursor: default; }
+.bi-groupe > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 8px; }
+.bi-groupe > summary::-webkit-details-marker { display: none; }
+.bi-groupe > summary::before { content: '›'; display: inline-block; transition: transform .2s; color: var(--bleu); font-weight: 700; }
+.bi-groupe[open] > summary::before { transform: rotate(90deg); }
+.bi-groupe > summary .bi-nb { color: var(--gris); font-weight: 400; font-size: .95rem; }
+.bi-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
+.bi-doc { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: start; text-align: left; width: 100%; min-width: 0;
+  font: inherit; color: var(--encre); background: var(--fond); border: 1px solid var(--filet); border-radius: 14px; padding: 12px 14px; cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .1s; }
+.bi-doc:hover { border-color: var(--bleu); box-shadow: 0 4px 16px rgba(20, 30, 60, .08); }
+.bi-doc:active { transform: scale(.99); }
+.bi-doc:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
+.bi-doc:disabled { opacity: .6; cursor: progress; }
+.bi-ico { grid-row: span 3; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--bleu-fond); color: var(--bleu); }
+.bi-ico svg { width: 18px; height: 18px; }
+.bi-doc.film .bi-ico { background: color-mix(in srgb, var(--vert) 16%, transparent); color: var(--vert); }
+.bi-t { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.bi-s { color: var(--gris); font-size: .92rem; line-height: 1.35; overflow-wrap: anywhere; }
+.bi-m { color: var(--gris); font-size: .82rem; }
+.bi-vide { color: var(--gris); padding: 18px 0; }
+/* lecteur plein écran (films, quiz, PDF sur ordinateur) */
+#lecteur { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #0b1020; }
+#lecteur[hidden] { display: none; }
+.bi-barre { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-height: 38px;
+  padding: max(0px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+  background: #11182d; color: #e8ecf6; font-size: .92rem; }
+.bi-barre button { font: inherit; color: #e8ecf6; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.bi-barre button:hover { background: rgba(255, 255, 255, .16); }
+.bi-barre .bi-titre { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
+#scene { flex: 1 1 auto; position: relative; min-height: 0; }
+#scene iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+#attente { position: absolute; inset: 38px 0 0; display: grid; place-items: center; color: #e8ecf6; font-size: 1.05rem; }
+#attente[hidden] { display: none; }
+body.bi-lit { overflow: hidden; }
+</style>
+</head>
+<body>
+<header class="nav gouttiere" id="nav">
+  <div class="colonne nav-int">
+    <a class="logo" href="./" aria-label="Colinéaire, accueil">Colin<span class="esperluette">éaire</span></a>
+    <nav class="nav-liens" aria-label="Navigation"><a href="admin.html">Espace professeur</a></nav>
+    <button type="button" class="deconnexion" id="sortir" hidden>Se déconnecter</button>
+  </div>
+</header>
+
+<main>
+  <section class="porte gouttiere" id="porte">
+    <form id="formulaire" autocomplete="off">
+      <h1>Bibliothèque</h1>
+      <p class="aide">Documents chiffrés : seul le mot de passe professeur les rend lisibles.</p>
+      <div class="champ">
+        <label for="mdp" style="position:absolute;left:-9999px">Mot de passe professeur</label>
+        <input id="mdp" type="password" placeholder="Mot de passe professeur" required autocomplete="current-password">
+      </div>
+      <button class="bouton" id="entrer" type="submit">Ouvrir</button>
+      <label class="souvenir" for="souvenir"><input type="checkbox" id="souvenir" checked> Rester connecté sur cet appareil</label>
+      <p class="message" id="message" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="tableau" hidden>
+    <section class="gouttiere">
+      <div class="colonne biblio-tete"><div><h1 id="titre"></h1><p id="resume"></p></div></div>
+    </section>
+    <section class="gouttiere" style="padding-bottom:48px">
+      <div class="colonne">
+        <div class="bi-outils">
+          <div class="segments" role="group" aria-label="Choisir une rubrique" id="segments"></div>
+          <input class="recherche" id="recherche" type="search" placeholder="Rechercher : compacité, leçon 203, 2021…" aria-label="Rechercher un document">
+        </div>
+        <div id="liste"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="lecteur" hidden>
+  <div class="bi-barre">
+    <button type="button" id="retour">‹ Bibliothèque</button>
+    <span class="bi-titre" id="lec-titre"></span>
+    <button type="button" id="lec-pdf" hidden>Télécharger</button>
+  </div>
+  <div id="scene"></div>
+  <div id="attente" role="status">Ouverture…</div>
+</div>
+
+<script src="assets/biblio-catalogue.js?v=93c2a2c69e"></script>
+<script src="assets/bibliotheque.js?v=286fb72ab2"></script>
+</body>
+</html>

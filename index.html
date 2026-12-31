@@ -38,6 +38,34 @@
 </header>
 
 <main>
+  <!-- 2027 : compte à rebours, puis la bande-annonce à minuit (assets/evenement-2027.js) -->
+  <section class="annee-2027 gouttiere" id="annee-2027" aria-labelledby="titre-2027" hidden>
+    <style>
+      .annee-2027{background:radial-gradient(120% 90% at 50% 0,#2b1746 0,#0b0714 70%);color:#fff;padding-top:5rem;padding-bottom:2.8rem;text-align:center}
+      .annee-2027[hidden]{display:none}
+      .annee-2027 p[hidden]{display:none}
+      .annee-2027 h2{color:#f2c14e;margin:0 0 .3rem;font-size:clamp(1.9rem,5vw,3rem);line-height:1.15}
+      .annee-2027 p{color:#e9e4f5;margin:0 0 1.4rem}
+      .annee-2027 .rebours{display:flex;justify-content:center;gap:clamp(.5rem,2vw,1rem)}
+      .annee-2027 .rebours[hidden],.annee-2027 .ecran[hidden]{display:none}
+      .annee-2027 .rebours span{min-width:clamp(4.6rem,20vw,7rem);padding:.7rem .4rem .6rem;border-radius:14px;background:#ffffff0f;box-shadow:0 0 0 1px #f2c14e55;color:#cfc6e3;font-size:.9rem}
+      .annee-2027 .rebours b{display:block;color:#fff;font-size:clamp(2.1rem,8vw,3.6rem);line-height:1.1;font-variant-numeric:tabular-nums}
+      .annee-2027 .ecran{max-width:880px;margin:0 auto;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #f2c14e66,0 24px 70px #000a}
+      .annee-2027 .ecran iframe,.annee-2027 .ecran button{display:block;width:100%;height:100%;border:0;margin:0;padding:0}
+      .annee-2027 .ecran button{position:relative;cursor:pointer;background:#000}
+      .annee-2027 .ecran img{display:block;width:100%;height:100%;object-fit:cover}
+      .annee-2027 .lecture{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(58px,10vw,86px);aspect-ratio:1;border-radius:50%;background:#f2c14e;box-shadow:0 8px 30px #000c;transition:transform .2s}
+      .annee-2027 .lecture::after{content:"";position:absolute;left:39%;top:30%;border-style:solid;border-width:clamp(12px,2vw,18px) 0 clamp(12px,2vw,18px) clamp(19px,3vw,29px);border-color:transparent transparent transparent #1a0f2e}
+      .annee-2027 button:hover .lecture,.annee-2027 button:focus-visible .lecture{transform:translate(-50%,-50%) scale(1.1)}
+      .annee-2027 button:focus-visible{outline:3px solid #f2c14e;outline-offset:-3px}
+    </style>
+    <div class="colonne">
+      <h2 id="titre-2027">Bande-annonce 2027</h2>
+      <p>Rendez-vous le 1er janvier 2027 à minuit.</p>
+      <div class="rebours" role="timer" hidden></div>
+      <div class="ecran" hidden></div>
+    </div>
+  </section>
   <section class="hero gouttiere">
     <div class="colonne">
       <h1>Colin<span class="esperluette">éaire</span></h1>
@@ -141,5 +169,6 @@
   </div>
 </footer>
 <script src="assets/site.js"></script>
+<script src="assets/evenement-2027.js?v=20261231b"></script>
 </body>
 </html>
